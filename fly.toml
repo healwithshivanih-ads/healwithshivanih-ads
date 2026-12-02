@@ -78,9 +78,14 @@ primary_region = "sin"
     method = "GET"
     path = "/api/health"
 
+# 768MB, down from 1GB on 2026-12-02. Measured ~400MB in use (MemAvailable
+# ~580MB of 1GB). The 5 prepaid sin reservations cover $25/mo of machine time
+# and the always-on apps were using ~$29, so each 256MB step (~$1.90/mo) was
+# billed on the card. No swap: if the app gets OOM-killed, go back with
+#   fly machine update <id> -a theochretree-coach --vm-memory 1024
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "1gb"
+  memory = "768mb"
 
 # Background process group — keep this single-process for now. If we
 # ever want a separate worker for batch jobs, add a [processes] block.
