@@ -95,6 +95,27 @@ def _load_brand_map(supplements_dir: Path) -> dict[str, str]:
     return out
 
 
+def _own_product(sp: dict, client) -> str | None:
+    """For a supplement the client already takes and keeps, the name of their
+    own product ("" when it cannot be matched); None when it is not theirs.
+
+    Only `is_existing` + `continue_or_change: continue` counts: "adjust" can
+    mean a different product, and "new" is ours to choose. The name is the
+    label of the matching current_supplements entry ("Meganeuron OD Plus —
+    daily" → "Meganeuron OD Plus"), matched against the suggestion's dose and
+    rationale, where the assessment names the product.
+    """
+    if not sp.get("is_existing") or str(sp.get("continue_or_change") or "").lower() != "continue":
+        return None
+    text = f"{sp.get('dose') or ''} {sp.get('rationale') or ''}".lower()
+    for entry in getattr(client, "current_supplements", None) or []:
+        label = str(entry).split(" — ")[0].split(" - ")[0].strip()
+        short = label.split("(")[0].strip()   # "D-Rise (vitamin D)" → "D-Rise"
+        if short and short.lower() in text:
+            return short
+    return ""
+
+
 def _apply_brand_map(slug: str, brand_map: dict[str, str]) -> str:
     """Map AI-emitted supplement slug to the preferred brand variant
     when one exists. Falls through unchanged otherwise."""
@@ -608,10 +629,17 @@ def main() -> int:
             _stopped_supplements.append((slug_s, sp.get("rationale", "") or ""))
             continue
         if picks.get(f"supp_{slug_s}", True):
+            # A product the client already takes and keeps is THEIR product:
+            # no brand remap, no order button, and their own name for it.
+            # Remapping turned Sanjay's (cl-911) Meganeuron and D-Rise into
+            # VitaOne items with VitaOne buy links (5 Dec 2026).
+            own = _own_product(sp, client)
             # Remap generic → VitaOne brand variant when one exists.
-            mapped_slug = _apply_brand_map(slug_s, brand_map)
+            mapped_slug = slug_s if own is not None else _apply_brand_map(slug_s, brand_map)
             plan.supplement_protocol.append(SupplementItem(
                 supplement_slug=mapped_slug,
+                display_name=own or None,
+                no_buy_link=own is not None,
                 form=sp.get("form", "") or "",
                 dose=sp.get("dose", "") or "",
                 timing=sp.get("timing", "") or "",

@@ -225,6 +225,24 @@ def _parse_ref_range(rng: object) -> tuple[float | None, float | None]:
     return None, None
 
 
+def _unit_class(unit: object) -> str | None:
+    """What a unit measures, only where it is unmistakable: "rate" (per
+    minute: enzyme activity), "molar" (mol per volume) or "mass" (grams per
+    volume). None for anything else (%, ratios, IU, U/L, counts), so two units
+    are only ever called different measures when both are clearly classified.
+    """
+    u = str(unit or "").lower().replace("µ", "u").replace("μ", "u").replace(" ", "")
+    if not u:
+        return None
+    if "/min" in u:
+        return "rate"
+    if re.search(r"(?:^|[^a-z])(?:p|n|u|m|mc)?mol/", u):
+        return "molar"
+    if re.search(r"(?:^|[^a-z])(?:p|n|u|m|mc)?g/(?:d?l|ml)\b", u):
+        return "mass"
+    return None
+
+
 def _range_flag(num: float, lo: float | None, hi: float | None) -> str:
     if lo is not None and num < lo:
         return "low"
@@ -2520,6 +2538,30 @@ def compute_ratios(
                 num = num * 1000.0
                 lab_lo = lab_lo * 1000.0 if lab_lo is not None else None
                 lab_hi = lab_hi * 1000.0 if lab_hi is not None else None
+        # A different MEASURE, not a different spelling: the catalogue's range
+        # does not apply. Lp-PLA2 is sold as a mass test (ng/mL, catalogue
+        # 0-150) and as an activity test (nmol/min/mL, low risk under 225);
+        # Thyrocare's activity result was shown as "130 ng/mL, FM optimal"
+        # (cl-911, 5 Dec 2026), so 160-224 would have read suboptimal at low
+        # risk. Judge it by the lab's own printed range, in the lab's unit.
+        lab_unit = str(lab.get("unit") or "").strip()
+        uc_lab, uc_cat = _unit_class(lab_unit), _unit_class(cat_unit)
+        if uc_lab and uc_cat and uc_lab != uc_cat:
+            oflag = _range_flag(num, lab_lo, lab_hi)
+            name = lt.get("display_name") or nm
+            why = (f"Reported in {lab_unit}, a different measure from the catalogue's "
+                   f"{lt.get('units')}, so the catalogue's FM range does not apply.")
+            if lab_lo is None and lab_hi is None:
+                interp = f"{num:g} {lab_unit}. {why} No single lab range could be read; judge it by the report."
+            elif oflag == "high":
+                interp = f"Above the lab's range ({lab_rng.strip()}). {why} {lt.get('interpretation_high') or ''}".strip()
+            elif oflag == "low":
+                interp = f"Below the lab's range ({lab_rng.strip()}). {why} {lt.get('interpretation_low') or ''}".strip()
+            else:
+                interp = f"{num:g} {lab_unit} — within the lab's range ({lab_rng.strip()}). {why}"
+            add(name, num, lab_unit, lab_rng, oflag, _scrub_offpanel(interp) or f"{name} — {num:g} {lab_unit}.",
+                "Additional Markers")
+            continue
         fl, fh = lt.get("fm_optimal_low"), lt.get("fm_optimal_high")
         cl, ch = lt.get("conventional_low"), lt.get("conventional_high")
         flag = "normal"
