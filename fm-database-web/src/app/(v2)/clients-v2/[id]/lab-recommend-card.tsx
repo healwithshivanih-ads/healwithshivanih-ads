@@ -28,6 +28,7 @@ const SLOT_LABEL: Record<LogisticsSlot, string> = {
 
 const STATUS_META: Record<LabOrderStatus, { label: string; color: string }> = {
   recommended: { label: "Recommended · awaiting payment", color: "#b07b1e" },
+  requested: { label: "Requested · book it as Postpaid", color: "#1d6fb8" },
   paid: { label: "Paid · book with the lab", color: "#1d6fb8" },
   booked: { label: "Booked", color: "#1d6fb8" },
   sample_collected: { label: "Sample collected", color: "#1d6fb8" },
@@ -39,6 +40,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /** The next fulfilment step the coach can take from each status. */
 const ADVANCE: Partial<Record<LabOrderStatus, { to: "booked" | "sample_collected" | "results_in"; label: string }>> = {
+  requested: { to: "booked", label: "Mark booked" },
   paid: { to: "booked", label: "Mark booked" },
   booked: { to: "sample_collected", label: "Mark collected" },
   sample_collected: { to: "results_in", label: "Mark results in" },
@@ -472,13 +474,20 @@ export function LabRecommendCard({
                 const baseMeta = STATUS_META[o.status] ?? { label: o.status, color: "#8a8378" };
                 // Name the order's own lab — a Thyrocare order is booked by the coach,
                 // an Acumen one by the partner.
+                const postpaid = o.payment_mode === "postpaid"; // client pays the lab at collection
                 const meta =
                   o.status === "paid"
                     ? { ...baseMeta, label: `Paid · book with ${labName(o.provider)}` }
-                    : { ...baseMeta, label: `${baseMeta.label} · ${labName(o.provider)}` };
+                    : o.status === "requested"
+                      ? { ...baseMeta, label: `Requested · book with ${labName(o.provider)} as Postpaid` }
+                      : o.status === "recommended" && postpaid
+                        ? { ...baseMeta, label: `Recommended · client pays ${labName(o.provider)} at collection` }
+                        : { ...baseMeta, label: `${baseMeta.label} · ${labName(o.provider)}` };
                 const profileName = o.lines[0]?.label ?? "Add-ons";
-                const cancellable = o.status === "recommended"; // paid orders need a refund flow, not a silent void
-                const hasReceipt = o.status !== "recommended" && o.status !== "cancelled";
+                // Paid orders need a refund flow, not a silent void. A postpaid request
+                // took no money, so it can still be cancelled.
+                const cancellable = o.status === "recommended" || o.status === "requested";
+                const hasReceipt = !postpaid && o.status !== "recommended" && o.status !== "cancelled";
                 return (
                   <div key={o.order_id} style={{ display: "grid", gap: 5 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>

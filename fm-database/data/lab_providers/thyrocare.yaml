@@ -25,6 +25,13 @@ provider:
   display_name: Thyrocare
   role: primary
   booking: manual
+  # postpaid (coach's call, 5 Dec 2026, while Thyrocare cannot credit our
+  # wallet): the client pays Thyrocare directly at the home collection, at
+  # Thyrocare's LIST price (list_inr below, no +10%), and Thyrocare pays us the
+  # incentive as commission. The app takes no payment: the client requests a
+  # collection, the coach is alerted and books it as Postpaid on ThyroNXT.
+  # Switch back to `prepaid` (in-app Razorpay at mrp_inr) once the wallet works.
+  payment: postpaid
   alert_recipients_env: THYROCARE_ALERT_WHATSAPP
   phone_e164: ""
   website: https://www.thyrocare.com
@@ -59,6 +66,7 @@ profiles_final:
     audience: everyone
     our_cost_inr: 4959
     mrp_inr: 7787   # Thyrocare list 7079 + 10%
+    list_inr: 7079  # what the client pays Thyrocare when payment is postpaid
     margin_inr: 2828
     catalogue_inr: null
     includes:
@@ -79,6 +87,7 @@ profiles_final:
     audience: "women <45"
     our_cost_inr: 13858
     mrp_inr: 22025   # Thyrocare list 20023 + 10%
+    list_inr: 20023  # what the client pays Thyrocare when payment is postpaid
     margin_inr: 8167
     catalogue_inr: null
     # = F Pro + FBS + Steroid Profile + FSH + LH + AMH + prolactin + free T + SHBG + Autoimmune Thyroid panel
@@ -93,6 +102,7 @@ profiles_final:
     audience: "women 40+"
     our_cost_inr: 10613
     mrp_inr: 17048   # Thyrocare list 15498 + 10%
+    list_inr: 15498  # what the client pays Thyrocare when payment is postpaid
     margin_inr: 6435
     catalogue_inr: null
     # = F Pro + FBS + Steroid Profile + FSH + LH + SHBG + Autoimmune Thyroid panel
@@ -106,6 +116,7 @@ profiles_final:
     audience: men
     our_cost_inr: 12858
     mrp_inr: 20326   # Thyrocare list 18478 + 10%
+    list_inr: 18478  # what the client pays Thyrocare when payment is postpaid
     margin_inr: 7468
     catalogue_inr: null
     # = F Pro + FBS + Steroid Profile + free T + SHBG + LH + FSH + prolactin + PSA + Autoimmune Thyroid panel

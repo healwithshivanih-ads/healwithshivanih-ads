@@ -70,6 +70,21 @@ describe("parseLabProvider — non-Acumen pricing rules", () => {
     expect(esr.clientInr).toBe(150);
   });
 
+  it("prepaid by default; postpaid prices a profile at list_inr and fails closed without one", () => {
+    expect(p.payment).toBe("prepaid");
+    expect(p.profiles[0].mrpInr).toBe(6000);
+    const post = parseLabProvider({
+      ...raw,
+      provider: { ...raw.provider, payment: "postpaid" },
+      profiles_final: [
+        { id: 1, name: "F Pro", audience: "everyone", our_cost_inr: 3000, mrp_inr: 6600, list_inr: 6000 },
+        { id: 3, name: "Peri", audience: "women 40+", our_cost_inr: 3000, mrp_inr: 6600 }, // no list_inr
+      ],
+    });
+    expect(post.payment).toBe("postpaid");
+    expect(post.profiles.map((x) => [x.id, x.mrpInr, x.marginInr])).toEqual([[1, 6000, 3000]]);
+  });
+
   it("an Acumen yaml without the new fields keeps the old deal (50% cost, catalogue price)", () => {
     const a = parseLabProvider({
       provider: { slug: "acumen-diagnostics" },
@@ -95,11 +110,15 @@ describe("real thyrocare.yaml", () => {
     expect(thyro.pretestInstructions.length).toBeGreaterThan(0);
   });
 
-  it("is bookable at Thyrocare list price + 10% on packages, and every price leaves us a margin", () => {
+  it("is postpaid at Thyrocare's own list price on packages, and every price leaves us a margin", () => {
+    // Postpaid (5 Dec 2026): the client pays Thyrocare its list price at the
+    // collection; the +10% prepaid price (mrp_inr) is not what they pay.
+    expect(thyro.payment).toBe("postpaid");
     expect(hasBookablePanel(thyro)).toBe(true);
     expect(thyro.profiles.map((p) => p.id)).toEqual([1, 2, 3, 4]);
     const base = thyro.profiles.find((p) => p.id === 1)!;
-    expect(base.mrpInr).toBe(7787); // (F Pro ₹6,999 + fasting glucose ₹80) + 10% for transaction charges
+    expect(base.mrpInr).toBe(7079); // F Pro ₹6,999 + fasting glucose ₹80, Thyrocare list
+    expect(base.marginInr).toBe(7079 - base.ourCostInr); // = Thyrocare's commission
     const r = priceSelection(thyro, { profileId: 1 });
     expect(r.ok).toBe(true);
     for (const prof of thyro.profiles) {

@@ -7,6 +7,11 @@
  * Order, stamps `razorpay_order_id`, and returns the public key + order id for the
  * in-app Razorpay Checkout. The secret never leaves the server. "Paid" is set ONLY
  * by the verified webhook, never here.
+ *
+ * POSTPAID orders (`payment_mode: "postpaid"`, Thyrocare from 5 Dec 2026) take no
+ * payment: the client pays the lab at the home collection. The same tap saves
+ * the collection details, moves the order `recommended → requested` and alerts
+ * the coach, who books it as Postpaid with the lab.
  */
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
@@ -16,7 +21,16 @@ import { dumpYaml } from "@/lib/fmdb/yaml-dump";
 import Razorpay from "razorpay";
 import { getPlansRoot } from "@/lib/fmdb/paths";
 import { loadLabProvider, orderProviderSlug } from "@/lib/fmdb/lab-providers";
-import { loadOrder, validateOrderAmount, patchOrder, sanitizeLogistics, type LabOrderLogistics } from "@/lib/fmdb/lab-orders";
+import {
+  isPostpaidOrder,
+  loadOrder,
+  patchOrder,
+  sanitizeLogistics,
+  transitionOrder,
+  validateOrderAmount,
+  type LabOrderLogistics,
+} from "@/lib/fmdb/lab-orders";
+import { notifyLabPartner } from "@/lib/fmdb/lab-notify";
 import { verifyAppClient } from "@/lib/fmdb/app-auth";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
 
@@ -74,12 +88,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ orderId: strin
   const logi = sanitizeLogistics(body?.logistics, { minDateYmd: ymdInIstPlusHours(36) });
   if (!logi.ok) return NextResponse.json({ ok: false, error: logi.error }, { status: 400 });
 
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) {
-    return NextResponse.json({ ok: false, error: "payments not configured" }, { status: 503 });
-  }
-
   const order = await loadOrder(clientId, orderId);
   if (!order) return NextResponse.json({ ok: false, error: "order not found" }, { status: 404 });
   if (order.status !== "recommended") {
@@ -92,6 +100,29 @@ export async function POST(req: Request, ctx: { params: Promise<{ orderId: strin
   if (!provider) return NextResponse.json({ ok: false, error: "catalogue unavailable" }, { status: 503 });
   const check = validateOrderAmount(provider, order);
   if (!check.ok) return NextResponse.json({ ok: false, error: `refused: ${check.error}` }, { status: 409 });
+
+  if (isPostpaidOrder(order)) {
+    const res = await transitionOrder(clientId, orderId, "requested", {
+      logistics: logi.logistics,
+      requested_at: new Date().toISOString(),
+    });
+    if (!res.ok) return NextResponse.json({ ok: false, error: "order is not payable" }, { status: 409 });
+    await saveClientCollectionAddress(clientId, logi.logistics).catch((e) =>
+      console.error(`[lab-pay] could not save collection address for ${clientId}:`, (e as Error).message),
+    );
+    // The coach books it with the lab; best-effort, the request is already saved.
+    await notifyLabPartner(res.order).catch((e) =>
+      console.error(`[lab-pay] postpaid alert failed for ${orderId}:`, (e as Error).message),
+    );
+    return NextResponse.json({ ok: true, postpaid: true, amount_inr: order.amount_inr, order_id: orderId });
+  }
+
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) {
+    return NextResponse.json({ ok: false, error: "payments not configured" }, { status: 503 });
+  }
+
 
   let rzpOrderId: string;
   try {
