@@ -170,6 +170,42 @@ def test_recompute_script_keeps_hand_markers(tmp_path):
     assert out["HbA1c"]["value"] == 5.8
 
 
+# ── assessment saves (cl-911, 5 Dec 2026) ─────────────────────────────────
+# Saving an assessment with no new report merged a rebuild that held only the
+# waist-to-height index, and the merge dropped all 26 stored lab indices.
+
+_LIPIDS = [{"test_name": "Triglycerides", "value": "82.7", "unit": "mg/dL"},
+           {"test_name": "HDL Cholesterol - Direct", "value": "57.2", "unit": "mg/dL"}]
+_CBC = [{"test_name": "Neutrophils - Absolute Count", "value": "3.51", "unit": "X 10³/µL"},
+        {"test_name": "Lymphocytes - Absolute Count", "value": "2.33", "unit": "X 10³/µL"}]
+
+
+def test_rebuild_spans_every_snapshot_and_keeps_hand_markers():
+    from fmdb.assess.lab_rebuild import rebuild_lab_outputs
+    data = {
+        "sex": "M",
+        "lab_markers": [_mk("Anti-TPO antibodies", 11.6, "hand: negative")],
+        "health_snapshots": [
+            {"date": "2026-06-01", "lab_values": _LIPIDS},
+            {"date": "2026-12-05", "lab_values": _CBC},
+        ],
+    }
+    rebuild_lab_outputs(data)
+    out = _by_name(data["lab_markers"])
+    assert "TG/HDL ratio" in out              # inputs only in the older report
+    assert "Neutrophil/Lymphocyte ratio (NLR)" in out
+    assert out["Anti-TPO antibodies"]["fm_interpretation"] == "hand: negative"
+    assert data["lab_markers_date"] == "2026-12-05"
+
+
+def test_assess_rebuilds_markers_only_from_history_and_only_with_new_labs():
+    src = (Path(__file__).resolve().parents[2] / "fm-database-web" / "scripts" / "assess.py").read_text()
+    assert "merge_markers(raw_client.get(\"lab_markers\"), computed_ratios)" not in src
+    assert 'raw_client["lab_markers"] =' not in src
+    i = src.index("rebuild_lab_outputs(raw_client)")
+    assert "if extracted_labs:" in src[src.rindex("\n", 0, i - 200):i]
+
+
 # ── fasting glucose picker (every spelling seen on real reports, Nov 2026) ──
 
 import pytest

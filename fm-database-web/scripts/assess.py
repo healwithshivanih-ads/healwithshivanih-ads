@@ -1843,25 +1843,12 @@ def main() -> int:
         client_p = plan_storage.client_path(root, client_id)
         raw_client = yaml.safe_load(client_p.read_text())
 
-        # Save FM computed markers (most-recent values, already handled by _find)
-        if computed_ratios:
-            # Use the latest date_drawn across all extracted labs as the markers date
-            all_dates = [_parse_report_date(l.get("date_drawn")) for l in extracted_labs]
-            latest_report_date = max((d for d in all_dates if d), default=today.isoformat())
-            # Merge, never replace: hand-entered markers and the text on
-            # unchanged values survive (fmdb/assess/marker_merge.py).
-            from fmdb.assess.marker_merge import merge_markers
-            merged = merge_markers(raw_client.get("lab_markers"), computed_ratios)
-            raw_client["lab_markers"] = merged
-            raw_client["lab_markers_date"] = latest_report_date
-            try:
-                from fmdb.assess.lab_synthesis import synthesise_labs
-                _stored_synth = synthesise_labs(merged, _lab_ctx) if merged else None
-            except Exception as _se:  # pragma: no cover
-                print(f"WARN: lab synthesis skipped: {_se}", file=sys.stderr)
-                _stored_synth = lab_synthesis
-            if _stored_synth:
-                raw_client["lab_synthesis"] = _stored_synth
+        # Stored markers are rebuilt further down, from every snapshot, and only
+        # when this run brought new labs. `computed_ratios` covers this run's
+        # labs alone (plus measurement-only indices such as waist-to-height),
+        # so merging it straight in dropped every stored computed index whose
+        # inputs sat in an earlier report: an assessment with no new report
+        # wiped HOMA-IR, TG/HDL, NLR and the rest (cl-911, 5 Dec 2026).
 
         # Build one health snapshot per distinct report date so health trends can
         # show how each marker changed between appointments.
@@ -1909,6 +1896,10 @@ def main() -> int:
             })
 
         raw_client["health_snapshots"] = existing_snaps
+        if extracted_labs:
+            # Whole history, merged into what is stored (fmdb/assess/lab_rebuild.py).
+            from fmdb.assess.lab_rebuild import rebuild_lab_outputs
+            rebuild_lab_outputs(raw_client)
         client_p.write_text(yaml.safe_dump(raw_client, sort_keys=False, allow_unicode=True))
     except Exception:
         pass  # non-fatal — ratios still returned in the response
