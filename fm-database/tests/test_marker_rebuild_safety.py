@@ -241,3 +241,38 @@ def test_same_day_pp_glucose_does_not_beat_fasting():
     labs = [{"test_name": "Blood Glucose - Post Prandial", "value": "162", "date_drawn": D},
             {"test_name": "Glucose, Fasting", "value": "79.5", "date_drawn": D}]
     assert _by_name(compute_ratios(labs))["Fasting glucose"]["value"] == 79.5
+
+
+# ── a different measure is not a different spelling (cl-911, 5 Dec 2026) ───
+# Thyrocare's Lp-PLA2 is an activity test (nmol/min/mL, low risk under 225);
+# the catalogue range (0-150) is for the mass test in ng/mL.
+
+def _lppla2(value, unit, rng):
+    labs = [{"test_name": "Lp-PLA2", "value": value, "unit": unit, "reference_range": rng, "date_drawn": D}]
+    return _by_name(compute_ratios(labs))["Lp-PLA2"]
+
+
+def test_activity_lppla2_is_judged_by_the_labs_own_range():
+    m = _lppla2("180", "nmol/min/mL", "<225")
+    assert m["unit"] == "nmol/min/mL"
+    assert m["flag"] == "normal"            # was "suboptimal" against 0-150 ng/mL
+    assert "lab's range" in m["fm_interpretation"]
+    assert _lppla2("300", "nmol/min/mL", "<225")["flag"] == "high"
+
+
+def test_mass_lppla2_still_uses_the_catalogue_range():
+    m = _lppla2("160", "ng/mL", "0-200")
+    assert m["unit"] == "ng/mL"
+    assert m["flag"] == "suboptimal"
+
+
+def test_unit_class_only_names_unmistakable_measures():
+    from fmdb.assess.lab_ratios import _unit_class
+    assert _unit_class("nmol/min/mL") == "rate"
+    assert _unit_class("nmol/L") == "molar"
+    assert _unit_class("µmol/L") == "molar"
+    assert _unit_class("mg/dL") == "mass"
+    assert _unit_class("ng/mL") == "mass"
+    assert _unit_class("µg/dL") == "mass"
+    for u in ("%", "µIU/mL", "U/L", "Ratio", "mg/g", "", None):
+        assert _unit_class(u) is None, u
