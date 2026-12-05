@@ -34,7 +34,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import yaml from "js-yaml";
-import { loadOrder, patchOrder, type LabOrder } from "./lab-orders";
+import { isPostpaidOrder, loadOrder, patchOrder, type LabOrder } from "./lab-orders";
 import { loadLabProvider, orderProviderSlug } from "./lab-providers";
 import { loadMaintenanceOrder, patchMaintenanceOrder, type MaintenanceOrder } from "./maintenance-orders";
 import {
@@ -223,6 +223,8 @@ export async function getOrCreateLabOrderInvoice(clientId: string, orderId: stri
   const order = await loadOrder(clientId, orderId);
   if (!order) return null;
   if (order.status === "recommended" || order.status === "cancelled") return null;
+  // Postpaid: the client paid the lab, not us, so we have no receipt to issue.
+  if (isPostpaidOrder(order)) return null;
 
   let invoiceNumber = order.invoice_number ?? null;
   let issuedAt = order.invoice_generated_at ?? null;

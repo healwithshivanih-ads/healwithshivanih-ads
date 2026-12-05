@@ -3885,7 +3885,7 @@ async function buildDiscoveryAppData(
   const intakeSubmitted = !!asStr(client.intake_submitted_at).trim();
   const hasRecommendedOrder = discoveryLabOrders.some((o) => o.status === "recommended");
   const hasActiveOrder = discoveryLabOrders.some(
-    (o) => o.status === "paid" || o.status === "booked" || o.status === "sample_collected",
+    (o) => o.status === "requested" || o.status === "paid" || o.status === "booked" || o.status === "sample_collected",
   );
   // Labs on file from ANY route — including reports the client already had done
   // privately, filed as a health_snapshot at record-creation time. Deliberately

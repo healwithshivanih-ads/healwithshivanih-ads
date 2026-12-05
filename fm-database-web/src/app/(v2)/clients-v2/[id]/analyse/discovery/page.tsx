@@ -153,7 +153,7 @@ export default async function DiscoveryPage({
   const intakeSubmitted = !!String((cAny.intake_submitted_at as string | undefined) ?? "").trim();
   const hasRecommendedOrder = orders.some((o) => o.status === "recommended");
   const hasActiveOrder = orders.some(
-    (o) => o.status === "paid" || o.status === "booked" || o.status === "sample_collected",
+    (o) => o.status === "requested" || o.status === "paid" || o.status === "booked" || o.status === "sample_collected",
   );
   const hasResults =
     (Array.isArray(cAny.health_snapshots) && cAny.health_snapshots.length > 0) ||

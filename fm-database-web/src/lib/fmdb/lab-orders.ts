@@ -25,6 +25,9 @@ import { priceSelection, type LabProvider } from "./lab-providers";
 
 export type LabOrderStatus =
   | "recommended"
+  /** Postpaid only: the client asked for a home collection and will pay the lab
+   *  there. The coach books it, then marks it booked. */
+  | "requested"
   | "paid"
   | "booked"
   | "sample_collected"
@@ -150,6 +153,12 @@ export interface LabOrder {
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
   paid_at: string | null;
+  /** "postpaid": the client pays the lab at collection, the app took no money
+   *  (stamped from the provider's catalogue when the order is built). Absent on
+   *  every prepaid order, including all orders made before 5 Dec 2026. */
+  payment_mode?: "postpaid";
+  /** Postpaid: when the client requested the home collection. */
+  requested_at?: string | null;
   /** When the coach marked it booked with the lab. The name predates Thyrocare —
    *  it holds the booking time for whichever lab `provider` names. */
   booked_with_acumen_at: string | null;
@@ -186,7 +195,8 @@ export type BuildResult = { ok: true; order: LabOrder } | { ok: false; error: st
 // ── status machine ───────────────────────────────────────────────────────────
 
 const NEXT: Record<LabOrderStatus, LabOrderStatus[]> = {
-  recommended: ["paid", "cancelled"],
+  recommended: ["paid", "requested", "cancelled"],
+  requested: ["booked", "cancelled"],
   paid: ["booked", "cancelled"],
   booked: ["sample_collected", "cancelled"],
   sample_collected: ["results_in", "cancelled"],
@@ -198,12 +208,18 @@ export function canTransition(from: LabOrderStatus, to: LabOrderStatus): boolean
   return (NEXT[from] ?? []).includes(to);
 }
 
+/** True when the client pays the lab directly and the app takes no payment. */
+export function isPostpaidOrder(order: Pick<LabOrder, "payment_mode">): boolean {
+  return order.payment_mode === "postpaid";
+}
+
 /** Ceiling on a single coach-set add-on price — a sanity cap so a typo / hostile
  *  caller can't mint an absurd charge (no lab add-on is near this). */
 export const MAX_ADDON_INR = 200_000;
 
 const VALID_STATUSES = new Set<LabOrderStatus>([
   "recommended",
+  "requested",
   "paid",
   "booked",
   "sample_collected",
@@ -305,6 +321,8 @@ export function buildOrder(provider: LabProvider, input: RecommendInput): BuildR
       // or homocysteine retest) — otherwise the app hid the fasting line on it.
       fasting_required: input.profileId != null || fastingAddon,
       notes: null,
+      // Spread, not `payment_mode: undefined` — js-yaml refuses undefined values.
+      ...(provider.payment === "postpaid" ? { payment_mode: "postpaid" as const } : {}),
     },
   };
 }

@@ -6,6 +6,7 @@ import {
   applyTransition,
   validateOrderAmount,
   sanitizeLogistics,
+  isPostpaidOrder,
   type LabOrder,
 } from "./lab-orders";
 
@@ -162,6 +163,13 @@ describe("status machine", () => {
     expect(canTransition("cancelled", "paid")).toBe(false);
   });
 
+  it("postpaid: recommended → requested → booked, and a request can be cancelled", () => {
+    expect(canTransition("recommended", "requested")).toBe(true);
+    expect(canTransition("requested", "booked")).toBe(true);
+    expect(canTransition("requested", "cancelled")).toBe(true);
+    expect(canTransition("requested", "paid")).toBe(false); // the app never takes money for it
+  });
+
   it("applyTransition stamps the patch on a legal move, rejects an illegal one", () => {
     const order = { status: "recommended", razorpay_payment_id: null, paid_at: null } as unknown as LabOrder;
     const ok = applyTransition(order, "paid", { razorpay_payment_id: "pay_123", paid_at: "2026-06-25T11:00:00Z" });
@@ -298,5 +306,15 @@ describe("fee add-ons (a charge, not a test)", () => {
     expect(r.order.lines.map((l) => l.label)).toEqual(["C-Peptide", "Collection & handling"]);
     expect(r.order.includes).toEqual(["C-Peptide"]);
     expect(validateOrderAmount(provider, r.order)).toEqual({ ok: true });
+  });
+});
+
+describe("buildOrder — postpaid labs (client pays the lab at collection)", () => {
+  it("stamps payment_mode only for a postpaid provider; prepaid orders carry no key at all", () => {
+    const post = buildOrder({ ...provider, payment: "postpaid" }, { ...REC, profileId: 1 });
+    expect(post.ok && post.order.payment_mode).toBe("postpaid");
+    expect(post.ok && isPostpaidOrder(post.order)).toBe(true);
+    const pre = buildOrder(provider, { ...REC, profileId: 1 });
+    expect(pre.ok && "payment_mode" in pre.order).toBe(false); // js-yaml refuses undefined values
   });
 });

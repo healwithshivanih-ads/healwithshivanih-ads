@@ -187,8 +187,9 @@ export async function cancelLabOrderAction(
   if (!safeId(clientId) || !safeId(orderId)) return { ok: false, error: "bad id" };
   const existing = await loadOrder(clientId, orderId);
   if (!existing) return { ok: false, error: "order not found" };
-  if (existing.status !== "recommended") {
-    return { ok: false, error: "only an unpaid (recommended) order can be cancelled — a paid order needs a refund" };
+  // A postpaid request took no money, so it is as safe to cancel as a recommendation.
+  if (existing.status !== "recommended" && existing.status !== "requested") {
+    return { ok: false, error: "only an unpaid order can be cancelled — a paid order needs a refund" };
   }
   const res = await transitionOrder(clientId, orderId, "cancelled", { notes: "cancelled by coach" });
   if (res.ok) revalidatePath(`/clients-v2/${clientId}`);

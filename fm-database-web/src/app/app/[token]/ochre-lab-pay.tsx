@@ -3,7 +3,9 @@
 /**
  * LabOrdersCard — the client's lab-booking surface (shown atop the Labs tab).
  * Renders coach-recommended lab orders (Thyrocare / Acumen): a `recommended` order is payable
- * (in-app Razorpay Checkout); paid/booked/results show their status. "Paid" is
+ * (in-app Razorpay Checkout); paid/booked/results show their status. A POSTPAID
+ * order (`payment_mode: "postpaid"`) takes no payment here: the client requests
+ * a home collection and pays the lab there. "Paid" is
  * confirmed by the server webhook, not here — after Checkout we just show
  * "confirming". See docs/LAB_BOOKING_SPEC.md.
  *
@@ -119,8 +121,15 @@ function PretestList({ order }: { order: LabOrder }) {
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+/** Postpaid: the client pays the lab at the home collection, not in the app.
+ *  Inlined (not lab-orders' isPostpaidOrder): that module pulls in node fs. */
+const isPostpaid = (o: LabOrder) => o.payment_mode === "postpaid";
+const LAB_NAMES: Record<string, string> = { thyrocare: "Thyrocare", "acumen-diagnostics": "Acumen" };
+const labName = (o: LabOrder) => LAB_NAMES[o.provider] ?? "the lab";
+
 const STATUS_LABEL: Record<LabOrderStatus, string> = {
   recommended: "Ready to book",
+  requested: "Requested · we'll confirm your home collection on WhatsApp",
   paid: "Paid · we're arranging your home collection",
   booked: "Booked",
   sample_collected: "Sample collected",
@@ -266,6 +275,8 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
   const orders: LabOrder[] = [...rebookedOrders, ...(data.labOrders ?? [])];
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Record<string, boolean>>({});
+  // Postpaid orders requested this session (the page data is a load-time snapshot).
+  const [requested, setRequested] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
   // Which order's collection form is open, + the form values.
   const [bookingId, setBookingId] = useState<string | null>(null);
@@ -342,12 +353,19 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
       const j = (await res.json()) as {
         ok: boolean;
         error?: string;
+        postpaid?: boolean;
         razorpay_order_id?: string;
         amount_inr?: number;
         currency?: string;
         keyId?: string;
       };
       if (!j.ok) throw new Error(j.error || "could not start payment");
+      if (j.postpaid) {
+        // No payment in the app: the request is saved and the coach books it.
+        setRequested((r) => ({ ...r, [order.order_id]: true }));
+        setBookingId(null);
+        return;
+      }
       const loaded = await loadRazorpay();
       if (!loaded || !window.Razorpay) throw new Error("payment is unavailable right now");
       const rzp = new window.Razorpay({
@@ -403,8 +421,17 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
           )}
           <PretestList order={o} />
           <div className="lab-rec-foot">
-            <PriceBlock listInr={o.list_inr} amountInr={o.amount_inr} />
-            {confirming[o.order_id] ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <PriceBlock listInr={o.list_inr} amountInr={o.amount_inr} />
+              {isPostpaid(o) && (
+                <span style={{ fontSize: 12, color: "var(--muted, #6f6a5d)" }}>
+                  You pay {labName(o)} at your home collection
+                </span>
+              )}
+            </div>
+            {requested[o.order_id] ? (
+              <span className="lab-rec-confirm">Requested · we&apos;ll confirm your slot on WhatsApp</span>
+            ) : confirming[o.order_id] ? (
               <span className="lab-rec-confirm">Confirming your payment…</span>
             ) : bookingId !== o.order_id ? (
               <button className="submit-btn lab-rec-book" onClick={() => startBooking(o)}>
@@ -437,7 +464,9 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
               <textarea className="lab-field lab-field-note" placeholder="Anything we should know? (optional)" value={form.notes} onChange={(e) => setField("notes", e.target.value)} />
               <div className="lab-form-actions">
                 <button className="submit-btn lab-pay" onClick={() => pay(o)} disabled={busy === o.order_id}>
-                  {busy === o.order_id ? "Opening…" : `Pay ${inr(o.amount_inr)}`}
+                  {busy === o.order_id
+                    ? isPostpaid(o) ? "Sending…" : "Opening…"
+                    : isPostpaid(o) ? "Request home collection" : `Pay ${inr(o.amount_inr)}`}
                 </button>
                 <button className="lab-cancel" onClick={() => { setBookingId(null); setError(""); }}>
                   Cancel
@@ -454,10 +483,11 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
         <div className="card" key={o.order_id} style={{ padding: "11px 14px", marginBottom: 8 }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
             <span>{o.lines[0]?.label ?? "Lab order"}{o.addon_slugs.length ? ` +${o.addon_slugs.length}` : ""}</span>
-            <strong>{inr(o.amount_inr)}</strong>
+            <strong>{inr(o.amount_inr)}{isPostpaid(o) ? ` · pay ${labName(o)} at collection` : ""}</strong>
           </div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 3 }}>
             <div style={{ fontSize: 11.5, color: "var(--forest, #2d5a3d)" }}>{STATUS_LABEL[o.status]}</div>
+            {!isPostpaid(o) && (
             <button
               onClick={() => viewInvoice(o)}
               disabled={invoiceBusy === o.order_id}
@@ -465,6 +495,7 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
             >
               {invoiceBusy === o.order_id ? "Loading…" : "📄 Receipt"}
             </button>
+            )}
           </div>
         </div>
       ))}

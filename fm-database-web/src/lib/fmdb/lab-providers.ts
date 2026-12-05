@@ -71,12 +71,19 @@ export interface LabAddon {
  *  `api`: reserved for the Thyrocare partner API (not wired yet). */
 export type LabBookingMode = "manual" | "partner_whatsapp" | "api";
 
+/** Who takes the client's money. `prepaid`: the app charges the client
+ *  (Razorpay) and we pay the lab. `postpaid`: the client pays the lab directly
+ *  at the home collection, at the lab's list price, and the lab pays us a
+ *  commission; the app takes no payment (Thyrocare from 5 Dec 2026). */
+export type LabPaymentMode = "prepaid" | "postpaid";
+
 export interface LabProvider {
   slug: string;
   displayName: string;
   /** "primary" (Thyrocare) or "backup" (Acumen). */
   role: "primary" | "backup";
   booking: LabBookingMode;
+  payment: LabPaymentMode;
   /** Env var holding the comma-separated WhatsApp numbers alerted when an order
    *  is paid. Per provider so a Thyrocare order never pings Acumen's partner. */
   alertRecipientsEnv: string;
@@ -169,6 +176,7 @@ export function parseLabProvider(raw: Record<string, unknown>): LabProvider {
       : isAcumen
         ? "partner_whatsapp"
         : "manual";
+  const payment: LabPaymentMode = prov.payment === "postpaid" ? "postpaid" : "prepaid";
   const rawList = (Array.isArray(raw.profiles_final) ? raw.profiles_final : []) as Record<string, unknown>[];
   // The Base profile (id 1) carries the full `includes`; other profiles add
   // `includes_extra` on top of it (the deal is "base + X").
@@ -183,13 +191,19 @@ export function parseLabProvider(raw: Record<string, unknown>): LabProvider {
       const own = strArr(o.includes);
       const includes = own.length > 0 ? own : baseIncludes.concat(strArr(o.includes_extra));
       const coveredAddonSlugs = Array.from(new Set([...baseCovered, ...strArr(o.covered_addon_slugs)]));
+      const ourCostInr = asNum(o.our_cost_inr) ?? 0;
+      // Postpaid: the client pays the lab its own LIST price at collection, so
+      // that is the price we show and record (our margin = the lab's commission).
+      // No list_inr → 0 → the profile fails closed below rather than quoting the
+      // prepaid price (which includes our transaction charge) as the lab's.
+      const mrpInr = payment === "postpaid" ? (asNum(o.list_inr) ?? 0) : (asNum(o.mrp_inr) ?? 0);
       return {
         id: asNum(o.id) ?? -1,
         name: String(o.name ?? ""),
         audience: String(o.audience ?? ""),
-        ourCostInr: asNum(o.our_cost_inr) ?? 0,
-        mrpInr: asNum(o.mrp_inr) ?? 0,
-        marginInr: asNum(o.margin_inr) ?? 0,
+        ourCostInr,
+        mrpInr,
+        marginInr: payment === "postpaid" ? mrpInr - ourCostInr : (asNum(o.margin_inr) ?? 0),
         catalogueInr: asNum(o.catalogue_inr),
         includes,
         coveredAddonSlugs,
@@ -238,6 +252,7 @@ export function parseLabProvider(raw: Record<string, unknown>): LabProvider {
     displayName: String(prov.display_name ?? (isAcumen ? "Acumen Diagnostics" : slug)),
     role: prov.role === "primary" ? "primary" : prov.role === "backup" ? "backup" : isAcumen ? "backup" : "primary",
     booking,
+    payment,
     alertRecipientsEnv: String(prov.alert_recipients_env ?? (isAcumen ? "LAB_PARTNER_WHATSAPP" : "")),
     phoneE164: String(prov.phone_e164 ?? ""),
     homeCollection: prov.home_collection === true,
