@@ -882,3 +882,11 @@
    the course's look (app.css .ochre-app .cg-*). */
 .sq-app .sq-li-off { cursor: default; opacity: .62; }
 .sq-app .sq-cg-host { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: center; background: #1d1b1a; }
+
+/* "No internet" line under the top bar (sq-offline.tsx): shown only while the
+   phone reports no connection. Plain and calm, never a warning colour. */
+.sq-app .sq-offline {
+  flex: none; margin: 0; padding: 8px var(--sq-gr) 8px var(--sq-gl);
+  background: var(--sq-sky); color: var(--sq-sky-fg);
+  font-size: 14px; line-height: 1.4; border-bottom: 1px solid var(--sq-line);
+}

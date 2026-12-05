@@ -477,7 +477,7 @@ export function GraduationReport({ onContinue, onMaintain }: { onContinue: () =>
     const dropped = b.total - l.total;
     const bandChg = b.band !== l.band ? `${b.band} → ${l.band}` : "";
     stats.push({
-      label: "Symptom load (MSQ)",
+      label: "Symptom load",
       from: `${b.total}`,
       to: `${l.total}`,
       better: dropped > 0 ? `Down ${dropped} point${dropped === 1 ? "" : "s"}${bandChg ? ` · ${bandChg}` : ""}` : bandChg || null,

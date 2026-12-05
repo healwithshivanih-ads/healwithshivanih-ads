@@ -16,6 +16,11 @@
  *  3. SWALLOW EVERYTHING. Offline, expired token, rate-limited — all silent.
  *     Her ticks are already saved locally; a network error tells her nothing
  *     she can act on and would only make a good habit feel broken.
+ *  4. RESEND AFTER OFFLINE. A day whose post could not leave the phone (no
+ *     connection) is kept, one per date, and sent again when the phone
+ *     reports it is back online. Without this, ticks made on a train and never
+ *     followed by another tick that day never reached the coach, while the
+ *     new app's offline line says they are sent when back online.
  */
 
 /** "meal" is ticked only in the new front (sq-home.tsx); today's app never
@@ -47,9 +52,19 @@ const DEBOUNCE_MS = 3500;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let pending: TickPayload | null = null;
 let listening = false;
+/** Days whose post never left the phone, newest payload per date. */
+const unsent = new Map<string, TickPayload>();
+
+function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
 
 function send(p: TickPayload): void {
   if (!p.token || p.items.length === 0) return;
+  if (isOffline()) {
+    unsent.set(p.date, p);
+    return;
+  }
   try {
     void fetch("/api/app-ticks", {
       method: "POST",
@@ -68,9 +83,33 @@ function send(p: TickPayload): void {
           at: i.at ?? null,
         })),
       }),
-    }).catch(() => {});
+    })
+      .then(() => {
+        // Any answer means the post left the phone; a refusal (expired link,
+        // rate limit) is not retried. Only drop the kept copy if it is this one.
+        if (unsent.get(p.date) === p) unsent.delete(p.date);
+      })
+      .catch(() => {
+        // Network failure: keep the newest payload for the day for the resend.
+        const kept = unsent.get(p.date);
+        if (!kept || kept === p) unsent.set(p.date, p);
+      });
   } catch {
-    /* offline / storage-partitioned — the ticks stay local, which is fine */
+    /* storage-partitioned or similar — the ticks stay local, which is fine */
+  }
+}
+
+/** Send every day kept while offline. Called when the phone is back online. */
+export function resendUnsent(): void {
+  if (isOffline()) return;
+  for (const p of [...unsent.values()]) {
+    // A newer snapshot of the same day may be waiting in the debounce; it
+    // carries the full truth, so let it go instead.
+    if (pending && pending.date === p.date) {
+      unsent.delete(p.date);
+      continue;
+    }
+    send(p);
   }
 }
 
@@ -94,6 +133,7 @@ function ensureListeners(): void {
     if (document.visibilityState === "hidden") flushTicks();
   });
   window.addEventListener("pagehide", flushTicks);
+  window.addEventListener("online", resendUnsent);
 }
 
 /**
@@ -104,6 +144,8 @@ export function queueTicks(p: TickPayload): void {
   if (!p.token || p.items.length === 0) return;
   ensureListeners();
   pending = p;
+  // This snapshot supersedes a kept copy of the same day.
+  unsent.delete(p.date);
   if (timer) clearTimeout(timer);
   timer = setTimeout(flushTicks, DEBOUNCE_MS);
 }

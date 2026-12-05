@@ -5623,7 +5623,7 @@ export async function loadClientAppData(
           week: weekOf(d),
           when: fmtDay(d),
           date: ymdOf(d),
-          title: "Symptom check (MSQ)",
+          title: "Symptom check",
           summary: `You scored ${Number(msq.total) || 0} — every retake shows the trend.`,
         });
         continue;

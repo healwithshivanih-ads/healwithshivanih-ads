@@ -65,6 +65,25 @@ function Spark({ points, label }: { points: number[]; label: string }) {
   );
 }
 
+/** The date of the newest saved reading (weight or blood pressure), or null. */
+export function latestReadingDate(hist: { date: string; weightKg?: number | null; bpSystolic?: number | null }[]): string | null {
+  let last: string | null = null;
+  for (const h of hist) {
+    if (h.weightKg == null && h.bpSystolic == null) continue;
+    const d = h.date.slice(0, 10);
+    if (!last || d > last) last = d;
+  }
+  return last;
+}
+
+/** Under the readings: a reading a month or more older than the look reads
+ *  as old, never as current (round 5b testers read "saved up to 5 Dec" under
+ *  a May reading as a December one). */
+export function readingsLine(lastYmd: string, sharedOn: string): string {
+  const days = Math.floor((Date.parse(`${sharedOn}T00:00:00Z`) - Date.parse(`${lastYmd}T00:00:00Z`)) / 86_400_000);
+  return Number.isFinite(days) && days >= 30 ? `No new reading since ${shortDate(lastYmd)}.` : `Readings saved up to ${shortDate(sharedOn)}.`;
+}
+
 function JourneyRow({ item }: { item: JourneyItem }) {
   const more = item.summary || item.note?.text;
   const head = (
@@ -96,6 +115,7 @@ export function SqProgressSheet({ data, open }: { data: ClientAppData; open: (s:
   const hist = v?.body?.history ?? [];
   const checkpoints = progressCheckpoints(data.labCheckpoints?.list ?? []);
   const journey = journeyByDate(data.journey ?? []);
+  const lastReading = latestReadingDate(hist);
   const saveReading = (
     <div className="sq-row-btns">
       <button type="button" className="sq-btn sq-btn-quiet sq-btn-small" onClick={() => open({ k: "vitals" })}>
@@ -131,8 +151,12 @@ export function SqProgressSheet({ data, open }: { data: ClientAppData; open: (s:
             {v.symptomScore && t.wellbeing ? (
               <>
                 <p className="sq-sub">
-                  Wellbeing <b>{t.wellbeing.last.v}</b> / 100,{" "}
-                  {t.wellbeing.delta > 0 ? `up ${t.wellbeing.delta} since your first check-in` : t.wellbeing.delta < 0 ? "lower than at your first check-in" : "the same as at your first check-in"}
+                  Wellbeing <b>{t.wellbeing.last.v}</b> out of 100 at your last check-in
+                  {t.wellbeing.delta > 0
+                    ? `, up from ${t.wellbeing.first.v} at your first.`
+                    : t.wellbeing.delta < 0
+                      ? ` (${t.wellbeing.first.v} at your first). Weeks go up and down; your coach looks at the whole line with you.`
+                      : `, the same as at your first.`}
                 </p>
                 <Spark points={v.symptomScore.points.map((p) => p.v)} label={`Wellbeing by week, now ${t.wellbeing.last.v} out of 100`} />
                 <p className="sq-sub sq-small">From your weekly check-ins.</p>
@@ -156,12 +180,12 @@ export function SqProgressSheet({ data, open }: { data: ClientAppData; open: (s:
             ) : null}
             {t.bp && (
               <p className="sq-sub">
-                Blood pressure <b>{t.bp.last.bpSystolic}/{t.bp.last.bpDiastolic}</b> on {shortDate(t.bp.last.date)}
+                Blood pressure <b>{t.bp.last.bpSystolic}/{t.bp.last.bpDiastolic}</b>, last saved on {shortDate(t.bp.last.date)}
                 {t.bp.count > 1 ? ` (first saved: ${t.bp.first.bpSystolic}/${t.bp.first.bpDiastolic} on ${shortDate(t.bp.first.date)})` : ""}
               </p>
             )}
             {!t.weightPoints && !t.bp && <p className="sq-sub">No readings saved before {shortDate(share.on)}.</p>}
-            <p className="sq-sub sq-small">Readings saved up to {shortDate(share.on)}.</p>
+            {lastReading && <p className="sq-sub sq-small">{readingsLine(lastReading, share.on)}</p>}
             {saveReading}
           </SqCard>
         </>
@@ -198,9 +222,13 @@ export function SqProgressSheet({ data, open }: { data: ClientAppData; open: (s:
             ))}
           </div>
         )}
-        <div className="sq-list">
-          <SqNavRow title="Your results" note="Numbers your coach has gone through with you" onOpen={() => open({ k: "results" })} />
-        </div>
+        {/* Only once the coach has released results: before that, a row
+            promising "numbers gone through with you" opened an empty screen. */}
+        {data.sq?.results && (
+          <div className="sq-list">
+            <SqNavRow title="Your results" note="Numbers your coach has gone through with you" onOpen={() => open({ k: "results" })} />
+          </div>
+        )}
       </SqCard>
 
       {journey.length > 0 && (
