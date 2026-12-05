@@ -14,6 +14,7 @@ from typing import Any
 from fmdb.assess.client_context import lab_client_context
 from fmdb.assess.lab_ratios import compute_ratios
 from fmdb.assess.lab_synthesis import synthesise_labs
+from fmdb.assess.marker_merge import merge_markers
 
 
 def flatten_snapshot_labs(data: dict[str, Any]) -> list[dict]:
@@ -32,12 +33,18 @@ def flatten_snapshot_labs(data: dict[str, Any]) -> list[dict]:
 
 def rebuild_lab_outputs(data: dict[str, Any]) -> int:
     """Set data["lab_markers"], ["lab_markers_date"], ["lab_synthesis"] in
-    place. Returns the marker count (0 = no labs; nothing is changed)."""
+    place. Returns the marker count (0 = no labs; nothing is changed).
+
+    Rebuilds from EVERY snapshot, never from one report alone, and merges into
+    the markers already there (marker_merge): hand-entered markers and the text
+    on unchanged values survive. A rebuild from one report used to drop every
+    computed index whose inputs sat in an older snapshot (Sanjay cl-911,
+    5 Dec 2026: 26 indices gone after an assessment save)."""
     labs = flatten_snapshot_labs(data)
     if not labs:
         return 0
     ctx = lab_client_context(data)
-    markers = compute_ratios(labs, ctx)
+    markers = merge_markers(data.get("lab_markers"), compute_ratios(labs, ctx))
     data["lab_markers"] = markers
     dates = sorted((str(lv.get("date_drawn") or "") for lv in labs), reverse=True)
     if dates and dates[0]:
