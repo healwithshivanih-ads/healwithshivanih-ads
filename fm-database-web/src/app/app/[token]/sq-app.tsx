@@ -50,6 +50,7 @@ import { SqCourseCard, SqCourseLayer, SqCourseWeeksSheet } from "./sq-course";
 import { SqProgressSheet } from "./sq-progress";
 import { SqCard, SqIcon, SqNavRow, SqSwitchRow, type SqIconName, type SqSheet, type SqShellState } from "./sq-ui";
 import "./sq.css";
+import { SqOfflineNote } from "./sq-offline";
 
 export type { SqShellState } from "./sq-ui";
 
@@ -472,6 +473,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
           <WeekRings week={week} total={totalWeeks} />
         </button>
       </header>
+      <SqOfflineNote />
 
       {/* aria-busy until the phone's own ticks and clock are known: before
           that, what is "next" cannot be known either. */}

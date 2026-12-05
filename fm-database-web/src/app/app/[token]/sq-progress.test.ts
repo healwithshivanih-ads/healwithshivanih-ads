@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { progressHeadline, progressTrends } from "@/lib/fmdb/progress-view";
-import { journeyByDate, progressCheckpoints } from "./sq-progress";
+import { journeyByDate, latestReadingDate, progressCheckpoints, readingsLine } from "./sq-progress";
 
 const row = (date: string, w: number | null, s: number | null = null, d: number | null = null) => ({
   date, weightKg: w, waistCm: null, hipCm: null, bpSystolic: s, bpDiastolic: d, moodScore: null,
@@ -42,5 +42,12 @@ describe("Your progress", () => {
       { kind: "start", week: 0, when: "Mon 7 Sept", date: "2026-09-07", title: "b" },
     ]);
     expect(j.map((x) => x.title)).toEqual(["b", "a"]);
+  });
+  it("an old reading reads as old, never as current (round 5b)", () => {
+    const hist = [row("2026-05-04", null, 140, 90), row("2026-04-01", 80)];
+    expect(latestReadingDate(hist)).toBe("2026-05-04");
+    expect(latestReadingDate([row("2026-05-04", null)])).toBeNull();
+    expect(readingsLine("2026-05-04", "2026-12-05")).toBe("No new reading since 4 May.");
+    expect(readingsLine("2026-11-28", "2026-12-05")).toBe("Readings saved up to 5 Dec.");
   });
 });
