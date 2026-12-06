@@ -190,7 +190,23 @@ addon_tests:
   - { slug: anti-parietal-cell,   name: "Anti-parietal cell antibody",         our_cost_inr: 2380, client_inr: 3400, dos_list_inr: null }
   - { slug: 17-oh-progesterone,   name: "17-OH progesterone",                  our_cost_inr: 725,  client_inr: 900,  dos_list_inr: null }
   - { slug: reticulocytes,        name: "Reticulocyte count",                  our_cost_inr: 320,  client_inr: 360,  dos_list_inr: null }
-  - { slug: aldosterone-renin,    name: "Aldosterone / renin ratio",           our_cost_inr: 2100, client_inr: 3000, dos_list_inr: null }
+  # Aldosterone + direct renin + ratio: screen for every client with high BP
+  # (Endocrine Society 2025). NOT an early-morning draw: the sample is taken
+  # mid-morning after 2 h up and 15 min seated. `late_draw` drops the "book
+  # 7-9 am" line for the client, puts `pretest` first, and adds `draw_note` to
+  # the booking WhatsApp so the coach books the 9-10 am slot.
+  - slug: aldosterone-renin
+    name: "Aldosterone / renin ratio"
+    our_cost_inr: 2100
+    client_inr: 3000
+    dos_list_inr: null
+    late_draw: true
+    draw_note: "ALDOSTERONE/RENIN: book 9-10 am, NOT early. Phlebo Remarks: patient up 2 h+, seated 15 min before draw"
+    pretest:
+      - "Your blood pressure hormone test (aldosterone and renin) needs a 9-10 am collection, not early morning. Be up and about for 2 hours before it, and sit quietly for 15 minutes when the collector arrives."
+      - "If the same visit has fasting tests, have dinner around 9 pm the night before, then only water until the sample is taken. Breakfast after."
+      - "Eat your usual salt in the days before. Don't cut down for the test."
+      - "No mulethi (licorice) teas, lozenges or sweets for 4 weeks before, and no ibuprofen-type painkillers for 2 weeks. Keep taking your prescribed medicines."
 
 # ---------------------------------------------------------------------------
 # LONGEVITY PANELS — priced for the planned longevity vertical, NOT bookable.

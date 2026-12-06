@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pretestLines, sanitizePretestFlags } from "./lab-pretest";
+import { pretestLines, sanitizePretestFlags, orderPretest } from "./lab-pretest";
 
 const LAB = [
   "Fast for 10–12 hours before the test. Water is fine.",
@@ -54,5 +54,29 @@ describe("sanitizePretestFlags", () => {
     const out = sanitizePretestFlags(many);
     expect(out).toHaveLength(5);
     expect(out[0].note).toHaveLength(240);
+  });
+});
+
+describe("orderPretest", () => {
+  const lab = ["Fast for 10–12 hours before the test. Water is fine.", "Book a morning slot (7–9 am) if you can.", "Pause biotin for 3 days before."];
+  const addons = [
+    { slug: "aldosterone-renin", lateDraw: true, drawNote: "book 9-10 am", pretest: ["Needs a 9-10 am collection."] },
+    { slug: "zinc" },
+  ];
+
+  it("an order without a late-draw add-on keeps the lab's lines as they are", () => {
+    const r = orderPretest(lab, addons, ["zinc"]);
+    expect(r.lines).toEqual(lab);
+    expect(r.lateDraw).toBe(false);
+    expect(r.drawNotes).toEqual([]);
+  });
+
+  it("aldosterone/renin puts its timing first and drops the early-slot line", () => {
+    const r = orderPretest(lab, addons, ["aldosterone-renin", "zinc"]);
+    expect(r.lines[0]).toBe("Needs a 9-10 am collection.");
+    expect(r.lines.some((t) => /7–9 am/.test(t))).toBe(false);
+    expect(r.lines).toContain("Pause biotin for 3 days before.");
+    expect(r.lateDraw).toBe(true);
+    expect(r.drawNotes).toEqual(["book 9-10 am"]);
   });
 });

@@ -1,0 +1,37 @@
+slug: renin
+display_name: Renin
+full_name: Renin (direct renin concentration or plasma renin activity)
+aliases:
+- renin
+- direct renin
+- renin direct
+- plasma renin direct
+- plasma direct renin
+- direct renin concentration
+- plasma renin activity
+- renin activity
+units: µIU/mL
+sample_type: blood
+interpretation_low: Low renin is the salt-and-fluid (low-renin) pattern of high blood
+  pressure, where cutting salt is the main lever. Read it with aldosterone; a low renin with a high
+  aldosterone is the pattern a doctor checks for the adrenal glands making too much. Beta blockers, a
+  high-salt diet, licorice (mulethi) and oestrogen pills also lower this kind of renin result.
+interpretation_high: High renin is the kidneys pushing blood pressure up, the
+  stress-driven (high-renin) pattern, where sleep and stress work matter most. ACE inhibitors, ARBs,
+  diuretics, a low salt intake and dehydration also raise renin.
+when_to_order: Ordered with aldosterone as one test (Aldosterone + Renin) for every client with high blood
+  pressure. See aldosterone-renin-ratio for the draw. Renin concentration (µIU/mL or mU/L, Thyrocare's) and renin activity (ng/mL/h) are not interchangeable, so each result is judged against the lab's own printed range.
+fasting_required: false
+linked_to_topics:
+- hypertension
+- low-renin-essential-hypertension
+- high-renin-essential-hypertension
+sources:
+- id: adler-2025-endocrine-society-primary-aldosteronism
+  location: Screening recommendations
+evidence_tier: strong
+notes_for_coach: Renin shows which kind of high blood pressure it is, even when the ratio is normal.
+version: 1
+status: active
+updated_at: '2026-12-06'
+updated_by: shivani

@@ -201,7 +201,7 @@ export const LAB_PANELS: LabPanel[] = [
       { name: "PM Cortisol (4–6pm)", cost: "₹" },
       { name: "DUTCH Test (Dried Urine)", cost: "₹₹₹", specialty: true },
       { name: "Salivary Cortisol 4-point", cost: "₹₹₹", specialty: true },
-      { name: "Aldosterone + Renin", cost: "₹₹₹", specialty: true },
+      { name: "Aldosterone + Renin", cost: "₹₹₹" },
       { name: "Pregnenolone", cost: "₹₹₹", specialty: true },
     ],
   },

@@ -458,7 +458,11 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
               </select>
-              {o.fasting_required && (
+              {o.late_draw ? (
+                <div className="lab-hint lab-hint-warm">
+                  Pick Late morning: one of these tests needs a 9–10 am collection, after 2 hours up and about. We&apos;ll book the time with the lab.
+                </div>
+              ) : o.fasting_required && (
                 <div className="lab-hint lab-hint-warm">Fasting sample — a morning slot works best.</div>
               )}
               <textarea className="lab-field lab-field-note" placeholder="Anything we should know? (optional)" value={form.notes} onChange={(e) => setField("notes", e.target.value)} />

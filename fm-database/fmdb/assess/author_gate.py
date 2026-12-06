@@ -249,6 +249,7 @@ def validate(
     _check_allergies(rep, payload, cat, client)
     _check_labs(rep, payload, client)
     _check_protein(rep, payload, client)
+    _check_bp_screen(rep, payload, client)
     _check_prose(rep, payload)
     _check_numbers(rep, payload)
     return rep
@@ -707,6 +708,61 @@ def _check_labs(rep: GateReport, payload: dict, client: Optional[dict]) -> None:
                         target=str(lab.get("test") or ""),
                     ))
                 break
+
+
+# ── 4b. High blood pressure → aldosterone + renin ─────────────────────────
+
+
+_BP_TOPICS = {
+    "hypertension", "essential-hypertension", "high-renin-essential-hypertension",
+    "low-renin-essential-hypertension", "normal-renin-essential-hypertension",
+}
+_ALDO = re.compile(r"aldosterone|renin", re.I)
+_WHITE_COAT = re.compile(r"white[\s-]*coat", re.I)
+
+
+def _has_high_bp(payload: dict, client: Optional[dict]) -> bool:
+    """High BP on the record (the shared condition concept, so 'HTN' spellings
+    and cleared entries behave as everywhere else) or a BP topic in play.
+    White-coat hypertension alone is not high blood pressure."""
+    for t in payload.get("topics_in_play") or []:
+        if isinstance(t, dict) and t.get("topic_slug") in _BP_TOPICS:
+            return True
+    if not client:
+        return False
+    for hit in condition_clashes(["hypertension"], _clash_record(client)):
+        if not _WHITE_COAT.search(str(hit.get("record") or "")):
+            return True
+    return False
+
+
+def _check_bp_screen(rep: GateReport, payload: dict, client: Optional[dict]) -> None:
+    """Every client with high BP is screened with aldosterone + renin
+    (Endocrine Society 2025: screen everyone with hypertension for primary
+    aldosteronism). A WARNING, not a block: the coach may already have the
+    result from elsewhere, or the client's doctor may be doing it."""
+    if not _has_high_bp(payload, client):
+        return
+    for lab in payload.get("lab_followups") or []:
+        if _ALDO.search(str((lab or {}).get("test") or "")):
+            return
+    for m in (client or {}).get("lab_markers") or []:
+        if isinstance(m, dict) and _ALDO.search(str(m.get("marker_name") or "")):
+            return
+    for snap in (client or {}).get("health_snapshots") or []:
+        if not isinstance(snap, dict):
+            continue
+        for lv in snap.get("lab_values") or []:
+            if isinstance(lv, dict) and _ALDO.search(str(lv.get("test_name") or "")):
+                return
+    rep.warnings.append(GateFinding(
+        "WARN", "lab_followups", "bp_aldosterone_renin_missing",
+        "This client has high blood pressure and no aldosterone/renin result on file. "
+        'Add {test: "Aldosterone + Renin", kind: "new"} with a reason that states the '
+        "9-10 am draw (2 h up, 15 min seated, usual salt, no licorice for 4 weeks), or "
+        "name it in the GP referral if their doctor is doing it.",
+        target="Aldosterone + Renin",
+    ))
 
 
 # ── 5. Protein rule ──────────────────────────────────────────────────────────

@@ -140,6 +140,9 @@ export interface LabOrder {
   /** Client-facing "before your test" lines from the order's lab catalogue.
    *  Display-only, attached in the client-app projection, NOT stored on disk. */
   pretest_instructions?: string[];
+  /** True when an add-on on this order must not be an early-morning draw
+   *  (aldosterone/renin). Display-only, attached in the client-app projection. */
+  late_draw?: boolean;
   /** The coach's personal additions to those lines for THIS client (e.g. "your
    *  own supplement contains biotin"). Stored on the order. Read through
    *  `pretestLines` in lab-pretest.ts, which explains the shape. */
