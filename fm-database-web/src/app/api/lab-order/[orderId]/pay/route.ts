@@ -20,7 +20,7 @@ import yaml from "js-yaml";
 import { dumpYaml } from "@/lib/fmdb/yaml-dump";
 import Razorpay from "razorpay";
 import { getPlansRoot } from "@/lib/fmdb/paths";
-import { loadLabProvider, orderProviderSlug } from "@/lib/fmdb/lab-providers";
+import { loadLabProvider, orderProviderSlug, orderWithinScope } from "@/lib/fmdb/lab-providers";
 import {
   isPostpaidOrder,
   loadOrder,
@@ -100,6 +100,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ orderId: strin
   if (!provider) return NextResponse.json({ ok: false, error: "catalogue unavailable" }, { status: 503 });
   const check = validateOrderAmount(provider, order);
   if (!check.ok) return NextResponse.json({ ok: false, error: `refused: ${check.error}` }, { status: 409 });
+  // An order left open at a lab that no longer takes that kind of test (old
+  // Acumen blood work) can't be paid: the client is told to ask the coach.
+  if (!orderWithinScope(provider, { profileId: order.profile_id ?? null, addonSlugs: order.addon_slugs ?? [] }).ok) {
+    return NextResponse.json(
+      { ok: false, error: "this test is no longer offered here. Please message your coach" },
+      { status: 409 },
+    );
+  }
 
   if (isPostpaidOrder(order)) {
     const res = await transitionOrder(clientId, orderId, "requested", {

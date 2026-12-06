@@ -263,7 +263,11 @@ export function LabRecommendCard({
                   >
                     {p.displayName}
                     {p.role === "backup" ? " (backup)" : ""}
-                    {!p.bookable ? " · panel not priced" : ""}
+                    {p.orderScope
+                      ? ` · ${p.orderScope.map((k) => k.replace(/_/g, " ")).join(" + ")} only`
+                      : !p.bookable
+                        ? " · panel not priced"
+                        : ""}
                   </button>
                 );
               })}
@@ -271,6 +275,13 @@ export function LabRecommendCard({
             {menu.fellBack && (
               <div style={{ fontSize: 11.5, color: "#92600a", lineHeight: 1.45 }}>
                 Thyrocare&apos;s panel prices aren&apos;t set yet (fm-database/data/lab_providers/thyrocare.yaml), so this opened on Acumen, the backup.
+              </div>
+            )}
+            {menu.provider.orderScope && (
+              <div style={{ fontSize: 11.5, color: "#92600a", lineHeight: 1.45 }}>
+                {menu.provider.displayName} now takes only {menu.provider.orderScope.map((k) => k.replace(/_/g, " ")).join(" and ")} tests.
+                Book blood work with Thyrocare.
+                {menu.addons.length === 0 ? " None of those tests is in the catalogue yet." : ""}
               </div>
             )}
             {menu.provider.booking === "manual" && (

@@ -64,6 +64,9 @@ export interface LabAddon {
   /** Needs a fasting draw (catalogue `fasting: true`). An order carrying one is
    *  marked fasting even with no profile, so the app shows the fasting line. */
   fasting?: boolean;
+  /** What kind of test this is, for a lab that only takes some kinds
+   *  (`order_scope`): e.g. "gut_microbiome", "genetic". null = untagged. */
+  scope?: string | null;
 }
 
 /** How a paid order reaches the lab. `manual`: alert the coach, she books it
@@ -93,6 +96,11 @@ export interface LabProvider {
   pretestInstructions: string[];
   profiles: LabProfile[];
   addons: LabAddon[];
+  /** When set, the lab takes NEW orders only for add-ons tagged with one of
+   *  these scopes, and never its panels (Acumen from 6 Dec 2026: gut microbiome
+   *  and genetic tests only). null = no limit. Existing orders still load and
+   *  render; only new orders and payments are refused (orderWithinScope). */
+  orderScope: string[] | null;
 }
 
 export interface ClientLabContext {
@@ -243,6 +251,7 @@ export function parseLabProvider(raw: Record<string, unknown>): LabProvider {
         clientInr: asNum(o.client_inr) ?? (clientFromCatalogue ? cat : null),
         isFee: o.fee === true,
         fasting: o.fasting === true,
+        scope: typeof o.scope === "string" && o.scope.trim() ? o.scope.trim() : null,
       };
     })
     .filter((a) => a.slug);
@@ -259,6 +268,8 @@ export function parseLabProvider(raw: Record<string, unknown>): LabProvider {
     pretestInstructions: strArr(prov.pretest_instructions),
     profiles,
     addons,
+    // Present (even empty) → limited; absent → no limit.
+    orderScope: Array.isArray(prov.order_scope) ? strArr(prov.order_scope) : null,
   };
 }
 
@@ -329,9 +340,44 @@ export async function loadLabProvider(slug: string = PRIMARY_LAB_PROVIDER): Prom
   }
 }
 
-/** True when the provider has at least one priced (bookable) panel. */
+/** True when the provider has at least one priced (bookable) panel. A lab with
+ *  an `order_scope` takes no panels, so it never has one. */
 export function hasBookablePanel(provider: LabProvider | null | undefined): boolean {
-  return !!provider && provider.profiles.length > 0;
+  return !!provider && provider.orderScope == null && provider.profiles.length > 0;
+}
+
+/** The add-ons a NEW order may carry at this lab: every add-on when the lab has
+ *  no `order_scope`, else only fees and add-ons tagged with an allowed scope. */
+export function orderableAddons(provider: LabProvider): LabAddon[] {
+  const scope = provider.orderScope;
+  if (scope == null) return provider.addons;
+  return provider.addons.filter((a) => a.isFee || (a.scope != null && scope.includes(a.scope)));
+}
+
+/**
+ * May this lab take this selection as a NEW order (or a payment of one)? A lab
+ * with an `order_scope` refuses every panel and every add-on outside the scope,
+ * and needs at least one in-scope test (a fee alone is not an order). Checked
+ * by buildOrder (recommend, rebook) and by the pay route, so an old open order
+ * for blood work at a limited lab can no longer be paid either.
+ */
+export function orderWithinScope(
+  provider: LabProvider,
+  sel: { profileId: number | null; addonSlugs?: string[] },
+): { ok: true } | { ok: false; error: string } {
+  const scope = provider.orderScope;
+  if (scope == null) return { ok: true };
+  const refusal = `${provider.displayName} now takes only ${scope.map((s) => s.replace(/_/g, " ")).join(" and ")} tests`;
+  if (sel.profileId != null) return { ok: false, error: `${refusal}; book blood work with Thyrocare` };
+  const allowed = new Map(orderableAddons(provider).map((a) => [a.slug, a]));
+  let tests = 0;
+  for (const slug of sel.addonSlugs ?? []) {
+    const a = allowed.get(slug);
+    if (!a) return { ok: false, error: `${refusal}; "${slug}" is not one` };
+    if (!a.isFee) tests++;
+  }
+  if (tests === 0) return { ok: false, error: `${refusal}; pick one of those` };
+  return { ok: true };
 }
 
 /**

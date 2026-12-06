@@ -21,7 +21,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import yaml from "js-yaml";
-import { priceSelection, type LabProvider } from "./lab-providers";
+import { orderWithinScope, priceSelection, type LabProvider } from "./lab-providers";
 
 export type LabOrderStatus =
   | "recommended"
@@ -246,6 +246,10 @@ export function buildOrder(provider: LabProvider, input: RecommendInput): BuildR
   if (input.profileId == null && addons.length === 0) {
     return { ok: false, error: "empty recommendation — pick a profile or at least one add-on" };
   }
+  // A lab limited to some kinds of test (Acumen: gut microbiome + genetic only)
+  // refuses everything else here, so recommend, rebook and discovery all stop.
+  const inScope = orderWithinScope(provider, { profileId: input.profileId, addonSlugs: addons.map((a) => a.slug) });
+  if (!inScope.ok) return inScope;
 
   const lines: LabOrderLine[] = [];
   const includes: string[] = [];
