@@ -221,3 +221,26 @@ The floor copy is kind, but the first she knows is the screen being different.
 
 Neither is built. Both are behavioural changes to what real clients see and were left for the
 coach to decide.
+
+## Maintenance rethought, 6 Dec 2026 (coach decisions; these replace the matching lines above)
+
+1. **Light-touch, not hands-free.** The human parts are fixed: messages to the coach (reply time hers to
+   set; the app promises none until she does), ONE results read per six-month block (her note on Your
+   results, `results_shared_note`), and a monthly check-in. Menus, the month's card, the back on track
+   plan and test reminders run by themselves.
+2. **Smaller plan:** at most 3 supplements, carried over from what already suited the client, nothing
+   new (plan-check CRITICAL `supplement_protocol.maintenance_count`, `checker.py::check_maintenance_shape`).
+3. **Monthly check-in** replaces the weekly one: five tap answers (`monthly-checkin.ts`, posted to
+   `/api/app-checkin` as `monthly`). A yes to "new medicine, diagnosis or pregnancy" always pushes to the
+   coach and is never answered by the app.
+4. **One results read per block**, timed before the renewal; the renewal card shows it first
+   (`sq-maint.tsx::blockResultsNote`, only a note shared in this block). The paid re-check stays as an
+   extra (Coach tab, "Ask for a re-check" sends her a message).
+5. **The back on track plan is required:** plan-check CRITICAL `client.back_on_track_plan` on a draft or
+   ready maintenance plan.
+6. **One offer: 6 months paid once (₹12,000).** The quarterly auto-debit is no longer offered
+   (`buildEndgame` → `subscriptionOffer: null`); its webhook stays so an old mandate still extends cover.
+
+Maintenance and GRACE now open the NEW front for a client with `app_shell: v2` (`app-shell.ts`);
+REVIEW and LIBRARY keep today's screens. Still open with the coach: the reply time, whether the price
+moves, and a name that cannot be confused with Sequoya+.

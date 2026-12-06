@@ -51,6 +51,7 @@ import { SqProgressSheet } from "./sq-progress";
 import { SqCard, SqIcon, SqNavRow, SqSwitchRow, type SqIconName, type SqSheet, type SqShellState } from "./sq-ui";
 import "./sq.css";
 import { SqOfflineNote } from "./sq-offline";
+import { isMaint, maintLine, monthName, SqMaintRows, SqMaintTop, SqMonthlyCheckinSheet, SqMonthSheet, SqRenewSheet, SqResetSheet, useMonthlySent } from "./sq-maint";
 
 export type { SqShellState } from "./sq-ui";
 
@@ -258,6 +259,12 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
 
   const { week, totalWeeks } = data.client;
 
+  // ── maintenance (sq-maint.tsx) ─────────────────────────────────────────
+  const maint = isMaint(data);
+  const monthYm = todayYmd.slice(0, 7);
+  const [monthSent, markMonthSent] = useMonthlySent();
+  const checkinDue = maint && !!monthYm && monthSent !== monthYm;
+
   // ── practices ────────────────────────────────────────────────────────────
   const practices = useMemo(
     () => practiceList({ eft: data.eft, sleep: data.sleep, breathwork: data.breathwork, somatic: data.somatic }),
@@ -446,6 +453,18 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
     } else if (sheet.k === "remind") {
       sheetTitle = "Reminders";
       sheetBody = <SqRemindSheet data={data} />;
+    } else if (sheet.k === "month") {
+      sheetTitle = data.endgame?.monthlyCard ? monthName(data.endgame.monthlyCard.month) : "This month";
+      sheetBody = <SqMonthSheet card={data.endgame?.monthlyCard ?? null} />;
+    } else if (sheet.k === "reset") {
+      sheetTitle = "Your back on track plan";
+      sheetBody = <SqResetSheet bot={data.endgame?.backOnTrack ?? null} onCoach={() => toCoach()} />;
+    } else if (sheet.k === "mcheckin") {
+      sheetTitle = `${monthName(monthYm)} check-in`;
+      sheetBody = <SqMonthlyCheckinSheet token={data.token} week={week} monthYm={monthYm} onSent={() => markMonthSent(monthYm)} />;
+    } else if (sheet.k === "renew") {
+      sheetTitle = "Renew your maintenance";
+      sheetBody = <SqRenewSheet data={data} onCoach={() => toCoach("I would like to talk about a new programme.")} />;
     } else if (sheet.k === "start") {
       sheetTitle = "How this app works";
       sheetBody = <SqStartSheet />;
@@ -468,8 +487,13 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
           <SequoyaRingMark size={30} />
         </span>
         <span className="sq-word">Sequoya</span>
-        <button type="button" className="sq-ringbtn" aria-label={`Your progress, week ${week} of ${totalWeeks}`} onClick={() => open({ k: "progress" })}>
-          <span>Week {week}</span>
+        <button
+          type="button"
+          className="sq-ringbtn"
+          aria-label={maint ? `Your progress, ${maintLine(data).toLowerCase()}` : `Your progress, week ${week} of ${totalWeeks}`}
+          onClick={() => open({ k: "progress" })}
+        >
+          <span>{maint ? "Maintenance" : `Week ${week}`}</span>
           <WeekRings week={week} total={totalWeeks} />
         </button>
       </header>
@@ -517,6 +541,15 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             hour={hour}
             nowRank={nowRank}
             checkinSentWeek={state.checkinSentWeek}
+            maint={
+              maint
+                ? {
+                    line: maintLine(data),
+                    top: <SqMaintTop data={data} open={open} />,
+                    rows: <SqMaintRows data={data} open={open} monthYm={monthYm} checkinSent={!checkinDue} />,
+                  }
+                : undefined
+            }
             track={track}
             lastId={lastId}
             onDone={done}
@@ -532,7 +565,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
           {days[0] && <SqDayGroceries day={days[0]} />}
           </div>
         ) : tab === "coach" ? (
-          <SqCoach data={data} thread={coach} />
+          <SqCoach data={data} thread={coach} maint={maint ? { checkinDue, onCheckin: () => open({ k: "mcheckin" }) } : undefined} />
         ) : tab === "practices" ? (
           <SqPractices
             list={practices}
@@ -591,9 +624,22 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                           </div>
                         </SqCard>
                       )}
-                      <SqCard title="Each week">
+                      <SqCard title={maint ? "Each month" : "Each week"}>
                         <div className="sq-list">
-                          {row("checkin", state.checkinSentWeek >= data.client.week ? `Week ${data.client.week} sent` : "A minute, once a week, for your coach")}
+                          {maint ? (
+                            <SqNavRow
+                              title="Monthly check-in"
+                              note={checkinDue ? "Five questions, once a month, for your coach" : `${monthName(monthYm)} sent`}
+                              onOpen={() => open({ k: "mcheckin" })}
+                            />
+                          ) : (
+                            row("checkin", state.checkinSentWeek >= data.client.week ? `Week ${data.client.week} sent` : "A minute, once a week, for your coach")
+                          )}
+                          {maint && data.endgame?.monthlyCard && (
+                            <SqNavRow title={`${monthName(data.endgame.monthlyCard.month)}'s card`} note="What to lean into, and ease off" onOpen={() => open({ k: "month" })} />
+                          )}
+                          {maint && data.endgame?.backOnTrack && <SqNavRow title="Back on track plan" note="For a flare or a wobble" onOpen={() => open({ k: "reset" })} />}
+                          {maint && <SqNavRow title="Renew" note={maintLine(data)} onOpen={() => open({ k: "renew" })} />}
                           <SqNavRow
                             title="Your results"
                             note={data.sq?.results ? "Body age and your numbers, shared by your coach" : "Your coach shares these with you first"}

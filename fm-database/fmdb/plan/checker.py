@@ -1291,6 +1291,47 @@ def _check_cycle_phase(
                 ))
 
 
+#: The most supplements a maintenance plan may carry (coach decision 6 Dec 2026).
+MAINTENANCE_MAX_SUPPLEMENTS = 3
+
+
+def check_maintenance_shape(plan, client, findings: list) -> None:
+    """Maintenance plans are light-touch (coach decisions, 6 Dec 2026).
+
+    Months go by with nobody watching, so a maintenance plan
+      - carries at most MAINTENANCE_MAX_SUPPLEMENTS supplements, carried over
+        from what already suited the client, nothing new; and
+      - never starts without the client's back on track plan (the self-serve
+        flare reset, client.yaml#back_on_track_plan, written at graduation by
+        scripts/generate-back-on-track.py).
+    Both are CRITICAL while the plan is draft / ready_to_publish, like the
+    client_fit gate; a published plan is frozen and is not re-judged.
+    Duck-typed (plan.is_maintenance, plan.status, plan.supplement_protocol,
+    client.back_on_track_plan) so a test can pass plain objects.
+    """
+    if getattr(plan, "is_maintenance", False) is not True:
+        return
+    status = str(getattr(getattr(plan, "status", ""), "value", getattr(plan, "status", "")))
+    if status not in _GATED_STATUSES:
+        return
+    supps = list(getattr(plan, "supplement_protocol", None) or [])
+    if len(supps) > MAINTENANCE_MAX_SUPPLEMENTS:
+        findings.append(Finding(
+            "CRITICAL", "supplement_protocol", "maintenance_count",
+            f"A maintenance plan carries at most {MAINTENANCE_MAX_SUPPLEMENTS} supplements; this one has "
+            f"{len(supps)}. Keep the ones that already suited the client and add nothing new.",
+            target=str(len(supps)),
+        ))
+    bot = getattr(client, "back_on_track_plan", None) if client is not None else None
+    if not bot:
+        findings.append(Finding(
+            "CRITICAL", "client", "back_on_track_plan",
+            "No back on track plan for this client. Maintenance never starts without one: "
+            "write it first (scripts/generate-back-on-track.py).",
+            target="back_on_track_plan",
+        ))
+
+
 def check_plan(plan: Plan, client: Client | None, catalogue: Loaded) -> list[Finding]:
     """Run deterministic checks. Returns findings sorted by severity."""
     findings: list[Finding] = []
@@ -1726,6 +1767,9 @@ def check_plan(plan: Plan, client: Client | None, catalogue: Loaded) -> list[Fin
 
     # ---------- Cycle-phase consistency (fasting + exercise fit) ----------
     _check_cycle_phase(plan, client, catalogue, findings)
+
+    # ---------- Maintenance plans: light-touch shape ----------
+    check_maintenance_shape(plan, client, findings)
 
     # Sort: CRITICAL first, then WARNING, then INFO
     severity_order = {"CRITICAL": 0, "WARNING": 1, "INFO": 2}

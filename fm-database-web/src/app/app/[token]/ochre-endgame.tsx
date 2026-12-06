@@ -34,7 +34,7 @@ const cardStyle: React.CSSProperties = {
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-function loadRazorpay(): Promise<boolean> {
+export function loadRazorpay(): Promise<boolean> {
   return new Promise((resolve) => {
     if (window.Razorpay) return resolve(true);
     const s = document.createElement("script");
