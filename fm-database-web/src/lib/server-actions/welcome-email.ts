@@ -20,9 +20,11 @@ import { recordOutboundMessageAction } from "@/app/api/whatsapp/actions";
 import {
   buildWelcomeEmailHtml,
   welcomeEmailSubject,
-  WELCOME_SHOTS,
+  welcomeShotsFor,
+  welcomeVariantFor,
   type WelcomeVariant,
 } from "@/lib/welcome-email";
+import { parseAppShell } from "@/lib/fmdb/app-shell";
 
 /** Has this client already been onboarded? Reads the send log the welcome
  *  itself writes. The auto-fire on publish checks this so a returning client
@@ -38,10 +40,16 @@ export async function hasBeenWelcomed(clientId: string): Promise<boolean> {
 export async function sendWelcomeEmailAction(
   clientId: string,
   planSlug: string,
-  variant: WelcomeVariant = "welcome",
+  requested: WelcomeVariant = "welcome",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const client = await loadClientById(clientId);
   if (!client) return { ok: false, error: `client not found: ${clientId}` };
+  // A client on the new app front gets the new front's guide, never the old
+  // app's five-tab tour (coach, 6 Dec 2026).
+  const variant = welcomeVariantFor(
+    requested,
+    parseAppShell((client as unknown as { app_shell?: unknown }).app_shell) === "v2",
+  );
   const to = (client.email || "").trim();
   if (!to) return { ok: false, error: "no email on file for this client" };
   const firstName = (client.display_name || clientId).split(" ")[0];
@@ -56,7 +64,7 @@ export async function sendWelcomeEmailAction(
   // Attach the screenshots (CID) from public/welcome/.
   const dir = path.join(process.cwd(), "public", "welcome");
   const attachments: { filename: string; contentBase64: string; mimeType: string; cid: string }[] = [];
-  for (const s of WELCOME_SHOTS) {
+  for (const s of welcomeShotsFor(variant)) {
     try {
       const buf = await fs.readFile(path.join(dir, s.file));
       attachments.push({ filename: s.file, contentBase64: buf.toString("base64"), mimeType: "image/jpeg", cid: s.cid });
