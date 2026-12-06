@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseAcumen } from "./lab-providers";
+import { hasBookablePanel, orderableAddons, orderWithinScope, parseAcumen } from "./lab-providers";
 import {
   buildOrder,
   canTransition,
@@ -316,5 +316,67 @@ describe("buildOrder — postpaid labs (client pays the lab at collection)", () 
     expect(post.ok && isPostpaidOrder(post.order)).toBe(true);
     const pre = buildOrder(provider, { ...REC, profileId: 1 });
     expect(pre.ok && "payment_mode" in pre.order).toBe(false); // js-yaml refuses undefined values
+  });
+});
+
+describe("order_scope — a lab limited to some kinds of test (Acumen from 6 Dec 2026)", () => {
+  const scoped = parseAcumen({
+    provider: { slug: "acumen-diagnostics", display_name: "Acumen", order_scope: ["gut_microbiome", "genetic"] },
+    profiles_final: [{ id: 1, name: "Base Panel", audience: "everyone", our_cost_inr: 8500, mrp_inr: 12500, margin_inr: 4000 }],
+    addon_tests: [
+      { slug: "c-peptide", name: "C-Peptide", dos_list_inr: 1400 },
+      { slug: "gut-microbiome", name: "Gut microbiome", dos_list_inr: 9000, scope: "gut_microbiome" },
+      { slug: "mthfr", name: "MTHFR gene", dos_list_inr: 3000, scope: "genetic" },
+      { slug: "acumen-booking-fee", name: "Collection & handling", fee: true, our_cost_inr: 250, client_inr: 250 },
+    ],
+  });
+
+  it("refuses every panel and every untagged (blood) add-on", () => {
+    expect(buildOrder(scoped, { ...REC, profileId: 1 }).ok).toBe(false);
+    expect(buildOrder(scoped, { ...REC, profileId: null, addons: [{ slug: "c-peptide", inr: 1400 }] }).ok).toBe(false);
+    expect(
+      buildOrder(scoped, {
+        ...REC,
+        profileId: null,
+        addons: [{ slug: "mthfr", inr: 3000 }, { slug: "c-peptide", inr: 1400 }],
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("refuses a fee on its own: a fee is not a test", () => {
+    expect(buildOrder(scoped, { ...REC, profileId: null, addons: [{ slug: "acumen-booking-fee", inr: 250 }] }).ok).toBe(false);
+  });
+
+  it("takes gut-microbiome and genetic tests, with the fee", () => {
+    const r = buildOrder(scoped, {
+      ...REC,
+      profileId: null,
+      addons: [{ slug: "gut-microbiome", inr: 9000 }, { slug: "mthfr", inr: 3000 }, { slug: "acumen-booking-fee", inr: 250 }],
+    });
+    expect(r.ok).toBe(true);
+    expect(orderWithinScope(scoped, { profileId: null, addonSlugs: ["gut-microbiome"] })).toEqual({ ok: true });
+  });
+
+  it("an old open blood order fails the scope check the pay route runs", () => {
+    expect(orderWithinScope(scoped, { profileId: 1, addonSlugs: [] }).ok).toBe(false);
+  });
+
+  it("the coach menu and the fallback never offer a scoped lab's panels", () => {
+    expect(hasBookablePanel(scoped)).toBe(false);
+    expect(orderableAddons(scoped).map((a) => a.slug)).toEqual(["gut-microbiome", "mthfr", "acumen-booking-fee"]);
+    // No order_scope key → no limit (Thyrocare, and every lab before this rule).
+    expect(provider.orderScope).toBeNull();
+    expect(orderWithinScope(provider, { profileId: 1 })).toEqual({ ok: true });
+  });
+
+  it("the real acumen.yaml is limited to gut microbiome + genetic", async () => {
+    const fs = await import("node:fs");
+    const yaml = await import("js-yaml");
+    const path = await import("node:path");
+    const file = path.resolve(__dirname, "../../../../fm-database/data/lab_providers/acumen.yaml");
+    const real = parseAcumen(yaml.load(fs.readFileSync(file, "utf8")) as Record<string, unknown>);
+    expect(real.orderScope).toEqual(["gut_microbiome", "genetic"]);
+    expect(buildOrder(real, { ...REC, profileId: 1 }).ok).toBe(false);
+    expect(hasBookablePanel(real)).toBe(false);
   });
 });

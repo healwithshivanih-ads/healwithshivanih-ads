@@ -19,6 +19,7 @@ import {
   LAB_PROVIDER_SLUGS,
   hasBookablePanel,
   loadLabProvider,
+  orderableAddons,
   profilesForClient,
   resolveRecommendProvider,
   type LabProfile,
@@ -78,6 +79,9 @@ export interface LabProviderChoice {
   /** false while the lab has no priced panel (e.g. Thyrocare before its rates
    *  are filled in) — add-on-only orders are still possible. */
   bookable: boolean;
+  /** The only kinds of test this lab still takes (Acumen: gut microbiome +
+   *  genetic), or null when it takes everything. */
+  orderScope: string[] | null;
 }
 
 export interface LabMenu {
@@ -125,10 +129,11 @@ export async function loadLabMenuAction(
     provider: choiceOf(provider),
     providers,
     fellBack,
-    profiles: provider.profiles,
-    suggestedIds: profilesForClient(provider, { sex, age }).map((p) => p.id),
+    // A lab with an order_scope (Acumen: gut + genetic only) offers no panels.
+    profiles: provider.orderScope ? [] : provider.profiles,
+    suggestedIds: provider.orderScope ? [] : profilesForClient(provider, { sex, age }).map((p) => p.id),
     // fees are added automatically on recommend — never offered as a pickable test
-    addons: provider.addons
+    addons: orderableAddons(provider)
       .filter((a: LabAddon) => !a.isFee)
       .map((a: LabAddon) => ({ slug: a.slug, name: a.name, ourCostInr: a.ourCostInr })),
     homeCollection: provider.homeCollection,
@@ -137,7 +142,14 @@ export async function loadLabMenuAction(
 }
 
 function choiceOf(p: import("@/lib/fmdb/lab-providers").LabProvider): LabProviderChoice {
-  return { slug: p.slug, displayName: p.displayName, role: p.role, booking: p.booking, bookable: hasBookablePanel(p) };
+  return {
+    slug: p.slug,
+    displayName: p.displayName,
+    role: p.role,
+    booking: p.booking,
+    bookable: hasBookablePanel(p),
+    orderScope: p.orderScope,
+  };
 }
 
 /** Coach approves labs → creates a `recommended` order for the client to pay. */
