@@ -3,11 +3,12 @@
 /**
  * FmVitaoneCoverageChip — standing guardrail for affiliate-commission leaks.
  *
- * VitaOne pays 30% vs FM Nutrition's 10%. The buy-link resolver already prefers
- * VitaOne; a leak means a supplement PRESCRIBED in a live plan is resolving to
- * FM Nutrition (usually because the matching VitaOne product has an empty
- * `covers` list, or none exists). Surfaces exactly those items so a new VitaOne
- * product added without covers, or a fresh script pointing at the 10% store,
+ * Buy links go VitaOne first, then FM Nutrition, then anyone else. A leak is a
+ * supplement PRESCRIBED in the live plan of an in-care client whose Reorder
+ * link goes to FM Nutrition, iHerb, Amazon or another store instead of
+ * VitaOne (usually an exact `covers` on that entry outscoring a looser VitaOne
+ * match, or a VitaOne product with no `covers`). Surfaces exactly those items
+ * so a new product added without covers, or a fresh script pointing elsewhere,
  * gets caught the next time the coach opens the dashboard.
  *
  * Self-loading (like FmCatalogueOrphanChip): live-computed on mount, adds zero
@@ -21,6 +22,20 @@ import {
   getVitaoneCoverageStatus,
   type VitaoneCoverageStatus,
 } from "@/app/vitaone-coverage-action";
+
+const SOURCE_LABEL: Record<string, string> = {
+  fmnutrition: "FM Nutrition",
+  iherb: "iHerb",
+  amazon: "Amazon",
+  custom: "other store",
+  other: "other store",
+};
+
+function countBySource(status: VitaoneCoverageStatus): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const l of status.leakItems) out[l.source] = (out[l.source] ?? 0) + 1;
+  return out;
+}
 
 export function FmVitaoneCoverageChip() {
   const [status, setStatus] = useState<VitaoneCoverageStatus | null>(null);
@@ -54,11 +69,19 @@ export function FmVitaoneCoverageChip() {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: "#92400e" }}>
             {status.leaks} prescribed supplement{status.leaks === 1 ? "" : "s"}{" "}
-            going to FM Nutrition (10%) instead of VitaOne (30%)
+            not going to VitaOne
+            {Object.entries(countBySource(status)).length > 0 && (
+              <span style={{ fontWeight: 500 }}>
+                {" "}
+                ({Object.entries(countBySource(status))
+                  .map(([src, n]) => `${n} ${SOURCE_LABEL[src] ?? src}`)
+                  .join(", ")})
+              </span>
+            )}
           </div>
           <div style={{ fontSize: 12, color: "var(--fm-text-secondary)" }}>
-            If VitaOne stocks it, tag the product’s `covers` in
-            supplement_links.yaml so VitaOne wins the link
+            If VitaOne stocks it, point the plan at VitaOne (or tag a
+            single-ingredient VitaOne product’s `covers` in supplement_links.yaml)
           </div>
         </div>
         <button
@@ -119,13 +142,13 @@ export function FmVitaoneCoverageChip() {
               marginBottom: 10,
             }}
           >
-            Check vitaone.in — if stocked, add a VitaOne entry / `covers`;
-            if not, it’s a legitimate FM Nutrition item
+            Check vitaone.in, then FM Nutrition — if neither stocks it, add the
+            slug to ACCEPTED_GAPS
           </div>
           <div style={{ display: "grid", gap: 4, maxHeight: 280, overflowY: "auto" }}>
             {status.leakItems.map((l) => (
               <div
-                key={l.slug}
+                key={`${l.slug}-${l.source}-${l.pinned}`}
                 style={{
                   display: "flex",
                   alignItems: "baseline",
@@ -146,6 +169,10 @@ export function FmVitaoneCoverageChip() {
                   }}
                 >
                   {l.slug}
+                </span>
+                <span style={{ color: "var(--fm-text-secondary)" }}>
+                  → {SOURCE_LABEL[l.source] ?? l.source}
+                  {l.pinned ? " (pinned on the plan)" : ""}
                 </span>
                 <span style={{ color: "var(--fm-text-tertiary)" }}>
                   {l.plans} plan{l.plans === 1 ? "" : "s"}
