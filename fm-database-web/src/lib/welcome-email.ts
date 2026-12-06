@@ -42,18 +42,137 @@ const tab = (n: number, name: string, intro: string, items: string[], cid: strin
   `<h2 style="margin:3px 0 0;font-family:${SERIF};font-size:22px;font-weight:normal;color:${SAGE};">${name}</h2>` +
   p(intro, 8) + bullets(items) + img(cid, name) + `</div>`;
 
-/** "welcome" = brand-new client (default; auto-fires on first publish).
+/** "welcome" = brand-new client on today's app (auto-fires on first publish).
  *  "transition" = existing mid-plan client whose plan used to arrive as
- *  messages and now lives in the app — a one-time "we've moved" note. */
-export type WelcomeVariant = "welcome" | "transition";
+ *  messages and now lives in the app — a one-time "we've moved" note.
+ *  "sequoya" = a client on the new app front (`app_shell: v2`): the new
+ *  front's four tabs, its screenshots and the Sequoya name (coach, 6 Dec
+ *  2026). The sender picks it from the client record; see
+ *  `welcomeVariantFor`. */
+export type WelcomeVariant = "welcome" | "transition" | "sequoya";
+
+/** The variant a client actually gets. A client on the new front is never
+ *  sent the old app's tab guide, whichever variant the caller asked for. */
+export function welcomeVariantFor(requested: WelcomeVariant, onNewFront: boolean): WelcomeVariant {
+  return onNewFront ? "sequoya" : requested;
+}
+
+/** Screenshots of the new front (Today, Practices, Everything), taken from
+ *  the test client cl-900. */
+export const SEQUOYA_WELCOME_SHOTS: { cid: string; file: string }[] = [
+  { cid: "sq-today", file: "sq-today.jpg" },
+  { cid: "sq-practices", file: "sq-practices.jpg" },
+  { cid: "sq-everything", file: "sq-everything.jpg" },
+];
+
+/** The screenshots a variant's body references (each must be attached). */
+export function welcomeShotsFor(variant: WelcomeVariant): { cid: string; file: string }[] {
+  return variant === "sequoya" ? SEQUOYA_WELCOME_SHOTS : WELCOME_SHOTS;
+}
 
 export function welcomeEmailSubject(
   firstName: string,
   variant: WelcomeVariant = "welcome",
 ): string {
+  if (variant === "sequoya") return `Welcome to Sequoya, ${firstName} — your app in one minute`;
   return variant === "transition"
     ? `${firstName}, your plan has a new home 🌿`
     : `Welcome to your Ochre Tree, ${firstName} — your app guide`;
+}
+
+// ── The new front's welcome (Sequoya brand) ─────────────────────────────────
+// Describes only what the new front has built (the same list as its own
+// "How this app works" sheet, sq-start.tsx): Today, the ask box, Practices,
+// Coach and Everything. Says "your coach" as the app does.
+const SQ = {
+  ash: "#F5F0EB", charcoal: "#2A292D", fireweed: "#C94A77", growth: "#7FA66B",
+  cedar: "#A0673F", card: "#FFFDF9", hair: "#E4DCD3", soft: "#5E5A57",
+};
+
+function buildSequoyaWelcomeHtml(firstName: string, appUrl: string): string {
+  const fn = esc(firstName || "there");
+  const url = esc(appUrl);
+  const sp = (t: string, mt = 14) =>
+    `<p style="margin:${mt}px 0 0;font-family:${SERIF};font-size:16px;line-height:1.62;color:${SQ.charcoal};">${t}</p>`;
+  const sh2 = (t: string) =>
+    `<h2 style="margin:34px 0 6px;font-family:${SERIF};font-size:22px;font-weight:normal;color:${SQ.charcoal};">${t}</h2>`;
+  const sbullets = (items: string[]) =>
+    `<ul style="margin:12px 0 0;padding-left:20px;">${items
+      .map((i) => `<li style="margin:0 0 9px;font-family:${SERIF};font-size:15px;line-height:1.5;color:${SQ.charcoal};">${i}</li>`)
+      .join("")}</ul>`;
+  const simg = (cid: string, alt: string) =>
+    `<div style="text-align:center;margin:18px 0 4px;"><img src="cid:${cid}" alt="${alt}" width="238" style="width:238px;max-width:80%;height:auto;border-radius:22px;border:1px solid ${SQ.hair};box-shadow:0 12px 26px -16px rgba(42,41,45,.45);"></div>`;
+  const stab = (n: number, name: string, intro: string, items: string[], cid?: string) =>
+    `<div style="margin-top:30px;padding-top:22px;border-top:1px solid ${SQ.hair};">` +
+    `<p style="margin:0;font-family:${SANS};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${SQ.fireweed};">Tab ${n} of 4</p>` +
+    `<h2 style="margin:3px 0 0;font-family:${SERIF};font-size:23px;font-weight:normal;color:${SQ.charcoal};">${name}</h2>` +
+    sp(intro, 8) + sbullets(items) + (cid ? simg(cid, name) : "") + `</div>`;
+
+  return `<div style="margin:0;padding:22px 12px;background:${SQ.ash};font-family:${SERIF};">
+<div style="max-width:600px;margin:0 auto;background:${SQ.card};border:1px solid ${SQ.hair};border-radius:14px;padding:32px 30px 36px;">
+  <div style="padding-bottom:16px;border-bottom:1px solid ${SQ.hair};">
+    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid ${SQ.fireweed};vertical-align:middle;margin-right:9px;"></span>
+    <span style="font-family:${SERIF};font-size:22px;color:${SQ.charcoal};vertical-align:middle;">Sequoya</span>
+  </div>
+  <p style="margin:26px 0 4px;font-family:${SANS};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${SQ.fireweed};">Your app, in one minute</p>
+  <h1 style="margin:0;font-family:${SERIF};font-size:32px;line-height:1.12;font-weight:normal;color:${SQ.charcoal};">Welcome to Sequoya</h1>
+  ${sp(`Dear ${fn},`, 18)}
+  ${sp(`Your plan is ready. Your meals, your supplements and your practices now live in one app made for you. It shows you one thing at a time: <strong>what is next</strong>.`)}
+  ${sh2("Open your app")}
+  ${sp("Tap the button below on your phone:", 8)}
+  <div style="text-align:center;margin:16px 0 6px;">
+    <a href="${url}" style="display:inline-block;font-family:${SANS};font-size:15px;font-weight:600;color:#fff;background:${SQ.fireweed};text-decoration:none;padding:14px 26px;border-radius:100px;">Open your app &nbsp;&rarr;</a>
+  </div>
+  <div style="margin-top:22px;border-radius:12px;background:${SQ.ash};padding:16px 20px;">
+    <p style="margin:0;font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${SQ.cedar};">Keep it on your phone</p>
+    ${sbullets([
+      "<strong>iPhone:</strong> open the link in Safari, tap Share, then <strong>Add to Home Screen</strong>.",
+      "<strong>Android:</strong> tap &#8942; next to the web address, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.",
+      "No password, no download. Lost the link or got a new phone? Message your coach on WhatsApp and you will get it again.",
+    ])}
+  </div>
+  <h2 style="margin:38px 0 2px;font-family:${SERIF};font-size:24px;font-weight:normal;color:${SQ.charcoal};">The four tabs</h2>
+  ${stab(1, "Today", "One thing at a time: what is next.", [
+    "Tap <strong>Done</strong> when you have had it. The next thing takes its place.",
+    "A supplement that goes with a meal sits on that meal&rsquo;s card. Tap it when you have taken it.",
+    "<strong>Your whole day</strong> is one tap away, every meal and supplement with its own tick.",
+    "<strong>Ask about your plan</strong> in the box at the bottom. It answers from your own plan; anything it can&rsquo;t answer goes to your coach.",
+  ], "sq-today")}
+  ${stab(2, "Practices", "The practices in your plan, ready whenever you are.", [
+    "Start any of them, any time.",
+    "Pause whenever you like; it keeps your place.",
+  ], "sq-practices")}
+  ${stab(3, "Coach", "Message your coach, right from the app.", [
+    "Your coach reads every message and replies within 24 hours.",
+    "If something feels urgent, see a doctor.",
+  ])}
+  ${stab(4, "Everything", "Everything else, in one place.", [
+    "This week&rsquo;s <strong>menu</strong> and your <strong>shopping list</strong>.",
+    "Your <strong>supplements</strong>: what each one is for and when.",
+    "Your <strong>weekly check-in</strong>, your tests and results, and your record.",
+    "<strong>Eating out</strong>, going away, and logging your weight or blood pressure.",
+    "<strong>How this app works</strong>: this guide again, in one minute.",
+  ], "sq-everything")}
+  <div style="margin-top:32px;padding-top:22px;border-top:1px solid ${SQ.hair};">
+    ${sh2("Do I have to do all of it?")}
+    ${sp("Start with the meals. Add the supplements as they arrive. The practices are there when you are ready for them.", 8)}
+    ${sbullets([
+      "<strong>Every day:</strong> tap Done as you go.",
+      "<strong>Every week:</strong> a one-minute check-in for your coach.",
+      "<strong>The ring at the top</strong> grows as the weeks of your programme pass.",
+    ])}
+  </div>
+  <div style="margin-top:32px;padding-top:22px;border-top:1px solid ${SQ.hair};">
+    ${sh2("Ready when you are")}
+    <ol style="margin:12px 0 0;padding-left:20px;">
+      <li style="margin:0 0 8px;font-family:${SERIF};font-size:15px;line-height:1.5;color:${SQ.charcoal};">Open your link and add it to your home screen.</li>
+      <li style="margin:0 0 8px;font-family:${SERIF};font-size:15px;line-height:1.5;color:${SQ.charcoal};">Look at Today: your first meal is waiting.</li>
+      <li style="margin:0 0 8px;font-family:${SERIF};font-size:15px;line-height:1.5;color:${SQ.charcoal};">Any question, type it in the box, or message your coach.</li>
+    </ol>
+    <p style="margin:22px 0 0;font-family:${SERIF};font-size:16px;color:${SQ.charcoal};">With warmth,<br><span style="font-size:21px;color:${SQ.charcoal};">Shivani Hari</span><br><span style="font-family:${SANS};font-size:12px;color:${SQ.soft};">Your coach &middot; Sequoya</span></p>
+  </div>
+</div>
+</div>`;
 }
 
 export function buildWelcomeEmailHtml(
@@ -61,6 +180,7 @@ export function buildWelcomeEmailHtml(
   appUrl: string,
   variant: WelcomeVariant = "welcome",
 ): string {
+  if (variant === "sequoya") return buildSequoyaWelcomeHtml(firstName, appUrl);
   const fn = esc(firstName || "there");
   const url = esc(appUrl);
   const transition = variant === "transition";
