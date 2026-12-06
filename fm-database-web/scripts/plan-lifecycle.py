@@ -67,6 +67,21 @@ def _lock_intake(client_id: str) -> None:
         pass
 
 
+def _default_new_app(root, plan) -> None:
+    """A client's first published plan puts them on the new app front, unless
+    a design was already chosen (coach, 6 Dec 2026). Non-fatal; logs to stderr
+    only, since stdout is this shim's JSON."""
+    try:
+        from app_shell_default import default_app_shell_on_first_publish
+        out = default_app_shell_on_first_publish(
+            root, plan.client_id, plan.slug, getattr(plan, "supersedes", None)
+        )
+        if out.get("set") or str(out.get("reason", "")).startswith("failed"):
+            print(f"[app-shell-default] {plan.client_id}: {out}", file=sys.stderr)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main() -> int:
     raw = sys.stdin.read()
     try:
@@ -120,6 +135,7 @@ def main() -> int:
                 root, slug, by=by, catalogue_dir=data_dir, reason=reason
             )
             _lock_intake(plan.client_id)
+            _default_new_app(root, plan)
             return _emit({
                 "ok": True, "error": None,
                 "plan": plan.model_dump(mode="json"),

@@ -24,8 +24,13 @@
  *      "being set up" screen.
  *
  * Anything else, including a missing or unrecognised switch value, is
- * today's app. Failing towards "classic" is deliberate: the new front
- * carries the Sequoya name, which no real client may see before 2 Jan 2027.
+ * today's app. Failing towards "classic" is deliberate: a client already in
+ * care keeps the app they know unless the coach moves them.
+ *
+ * Who gets the switch: since 6 Dec 2026 (coach's decision) every NEW client
+ * is put on the new front when their first plan is published
+ * (scripts/app_shell_default.py, called from plan-lifecycle.py); she also
+ * lifted the client-facing Sequoya-name embargo for them that day.
  */
 
 import type { AppMode } from "./app-mode";
