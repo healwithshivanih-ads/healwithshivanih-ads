@@ -1212,7 +1212,10 @@ export function buildEndgame(
       monthlyCard: parseMonthlyCard(monthlyCards, todayYmd.slice(0, 7)),
       shortEngagement,
       pricing: offerMaintenance ? MAINTENANCE_PRICING_LIST : [],
-      subscriptionOffer: offerMaintenance && sub.available ? { intervalMonths: 3, inr: sub.inr } : null,
+      // The quarterly auto-debit is no longer offered (coach decision 6 Dec
+      // 2026: one option, 6 months paid once). The subscription wiring and
+      // its webhook stay, so a mandate set up earlier still extends cover.
+      subscriptionOffer: null,
       subscriptionActive: sub.active,
       renewalDueLabel,
     },

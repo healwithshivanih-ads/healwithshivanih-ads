@@ -140,9 +140,11 @@ describe("real thyrocare.yaml", () => {
     }
   });
 
-  it("acumen.yaml is still the backup with a bookable Base panel", () => {
+  it("acumen.yaml is the backup, limited to gut microbiome + genetic (no panels) since 6 Dec 2026", () => {
     expect(acumen.role).toBe("backup");
-    expect(hasBookablePanel(acumen)).toBe(true);
+    expect(acumen.orderScope).toEqual(["gut_microbiome", "genetic"]);
+    // So the coach card never falls back to Acumen's blood panels.
+    expect(hasBookablePanel(acumen)).toBe(false);
   });
 
   it("every add-on slug in the Thyrocare coverage map is a real Thyrocare add-on", () => {

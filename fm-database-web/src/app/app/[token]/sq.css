@@ -890,3 +890,13 @@
   background: var(--sq-sky); color: var(--sq-sky-fg);
   font-size: 14px; line-height: 1.4; border-bottom: 1px solid var(--sq-line);
 }
+
+/* Maintenance (sq-maint.tsx, 6 Dec 2026) */
+.sq-app .sq-maint { display: flex; flex-direction: column; gap: 8px; }
+.sq-app .sq-maint h3 { font-family: var(--sq-serif); font-weight: 500; font-size: 19px; margin: 0; }
+.sq-app .sq-bul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.45; }
+.sq-app .sq-urgent-soft { background: var(--sq-danger-tint); box-shadow: none; display: flex; flex-direction: column; gap: 8px; }
+.sq-app .sq-urgent-soft h3 { font-family: var(--sq-serif); font-weight: 500; font-size: 18px; margin: 0; }
+.sq-app .sq-q { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; }
+.sq-app .sq-q legend { font-weight: 600; font-size: 16px; margin-bottom: 8px; padding: 0; }
+.sq-app .sq-text { width: 100%; box-sizing: border-box; border: 1px solid var(--sq-line-strong); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--sq-card); color: var(--sq-ink); resize: vertical; }

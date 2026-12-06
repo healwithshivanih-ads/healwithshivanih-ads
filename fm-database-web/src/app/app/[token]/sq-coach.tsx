@@ -201,7 +201,18 @@ function when(iso: string): string {
   return new Date().toDateString() === d.toDateString() ? time : `${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })} · ${time}`;
 }
 
-export function SqCoach({ data, thread }: { data: ClientAppData; thread: CoachThread }) {
+/** Maintenance extras on the Coach tab (sq-maint.tsx, 6 Dec 2026). The reply
+ *  time in maintenance is the coach's to set, so until she does no time is
+ *  promised here. */
+export interface SqCoachMaint {
+  checkinDue: boolean;
+  onCheckin: () => void;
+}
+
+/** The message a re-check request sends. */
+export const RECHECK_ASK = "I would like a re-check: a review of my latest tests with you.";
+
+export function SqCoach({ data, thread, maint }: { data: ClientAppData; thread: CoachThread; maint?: SqCoachMaint }) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const count = thread.msgs.length + thread.local.length;
   const hasNote = !!thread.note;
@@ -225,8 +236,26 @@ export function SqCoach({ data, thread }: { data: ClientAppData; thread: CoachTh
         </div>
       </div>
       <section className="sq-soft">
-        Your coach reads every message and replies within 24 hours. If something feels urgent, see a doctor.
+        {maint
+          ? "Your coach reads every message. If something feels urgent, see a doctor."
+          : "Your coach reads every message and replies within 24 hours. If something feels urgent, see a doctor."}
       </section>
+      {maint && (
+        <section className="sq-card sq-maint">
+          <h3>A re-check with your coach</h3>
+          <p className="sq-sub">An extra, paid review if you want to talk your tests through: stay on maintenance, step down, or start a new programme.</p>
+          <div className="sq-row-btns">
+            <button type="button" className="sq-btn sq-btn-quiet sq-btn-small" onClick={() => void thread.send(RECHECK_ASK)}>
+              Ask for a re-check
+            </button>
+            {maint.checkinDue && (
+              <button type="button" className="sq-btn sq-btn-quiet sq-btn-small" onClick={maint.onCheckin}>
+                This month&apos;s check-in
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {data.coach.nextSession && <section className="sq-soft">Next session · {data.coach.nextSession}</section>}
 
       {!thread.loaded ? (
@@ -244,7 +273,7 @@ export function SqCoach({ data, thread }: { data: ClientAppData; thread: CoachTh
               {m.text}
               <small>
                 Sent · {when(m.at)}
-                {m.id === lastMine ? " · reply within 24 hours" : ""}
+                {m.id === lastMine && !maint ? " · reply within 24 hours" : ""}
               </small>
             </div>
           ) : (
@@ -283,7 +312,7 @@ export function SqCoach({ data, thread }: { data: ClientAppData; thread: CoachTh
       )}
       {note && "doctor" in note && (
         <p className="sq-note sq-doctor" role="status">
-          {note.doctor} Your coach replies within 24 hours.
+          {note.doctor} {maint ? "Your coach has your message." : "Your coach replies within 24 hours."}
         </p>
       )}
       <div ref={endRef} />

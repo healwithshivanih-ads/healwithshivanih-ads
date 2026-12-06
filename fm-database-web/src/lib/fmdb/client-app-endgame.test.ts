@@ -108,18 +108,19 @@ describe("buildEndgame — the short-engagement gate", () => {
   });
 });
 
-describe("buildEndgame — the subscription offer is env-gated", () => {
+describe("buildEndgame — the quarterly auto-debit is no longer offered (6 Dec 2026)", () => {
   it("is null when no Razorpay plan is configured", () => {
     expect(buildEndgame({}, gradPlan, TODAY).endgame?.subscriptionOffer).toBeNull();
   });
 
-  it("appears with the server-fixed price when available", () => {
+  it("stays null even when the Razorpay plan is configured: one option, 6 months paid once", () => {
     const r = buildEndgame({}, gradPlan, TODAY, null, null, {
       available: true,
       inr: 6000,
       active: false,
     });
-    expect(r.endgame?.subscriptionOffer).toEqual({ intervalMonths: 3, inr: 6000 });
+    expect(r.endgame?.subscriptionOffer).toBeNull();
+    expect(r.endgame?.pricing).toEqual([{ termMonths: 6, inr: 12000 }]);
   });
 
   it("reports an already-live subscription so the UI stops re-offering it", () => {

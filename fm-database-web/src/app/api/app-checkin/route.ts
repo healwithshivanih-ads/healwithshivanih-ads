@@ -14,6 +14,10 @@
  *   - the response carries the note, so the phone shows the same urgent card
  *     or "see a doctor today" line beside the thank-you.
  * Run here as well as on the phone because a direct POST skips the phone.
+ *
+ * MONTHLY (maintenance, 6 Dec 2026): `body.monthly` carries five tap answers
+ * (monthly-checkin.ts). They are saved as the check-in's text, and a yes to
+ * "new medicine, diagnosis or pregnancy" always pushes to the coach.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAppToken } from "@/lib/server-actions/letter-token";
@@ -21,6 +25,7 @@ import { runShim } from "@/lib/fmdb/shim";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
 import { checkinSafetyFlag, coachTabNote } from "@/lib/fmdb/ask-safety";
 import { notifyCoachOfClientMessage } from "@/lib/fmdb/chat-notify";
+import { changePushPreview, monthlyText, parseMonthly } from "@/lib/fmdb/monthly-checkin";
 
 export const dynamic = "force-dynamic";
 
@@ -43,11 +48,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid or expired link" }, { status: 401 });
   }
 
-  const feel = typeof body.feel === "string" ? body.feel.slice(0, 2000) : "";
-  const concerns = typeof body.concerns === "string" ? body.concerns.slice(0, 2000) : "";
-  const typed = [feel, concerns].map((x) => x.trim()).filter(Boolean).join("\n");
+  const monthly = body.monthly === undefined ? null : parseMonthly(body.monthly);
+  if (body.monthly !== undefined && !monthly) {
+    return NextResponse.json({ ok: false, error: "please answer every question" }, { status: 400 });
+  }
+  const monthLabel = typeof body.month === "string" ? body.month.slice(0, 40) : "this month";
+  const feel = monthly ? monthlyText(monthly, monthLabel) : typeof body.feel === "string" ? body.feel.slice(0, 2000) : "";
+  const concerns = monthly ? monthly.changeNote : typeof body.concerns === "string" ? body.concerns.slice(0, 2000) : "";
+  // The safety screen reads only what she typed, never the fixed answer lines.
+  const typed = (monthly ? [concerns] : [feel, concerns]).map((x) => x.trim()).filter(Boolean).join("\n");
   const note = typed ? coachTabNote(typed) : null;
   const safetyFlag = checkinSafetyFlag(note);
+  const changePush = monthly ? changePushPreview(monthly) : null;
+  if (changePush && !safetyFlag) {
+    void notifyCoachOfClientMessage(lookup.client_id, { preview: changePush }).catch((e) =>
+      console.error("[app-checkin] coach notify failed:", e),
+    );
+  }
   if (safetyFlag) {
     // Best-effort, like the Coach tab: a failed push must not fail the
     // check-in. The push is tagged per client, so a retry replaces it.
