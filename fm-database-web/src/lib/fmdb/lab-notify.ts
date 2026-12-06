@@ -9,6 +9,7 @@ import yaml from "js-yaml";
 import { getPlansRoot } from "@/lib/fmdb/paths";
 import { isPostpaidOrder, type LabOrder } from "@/lib/fmdb/lab-orders";
 import { loadLabProvider, orderProviderSlug } from "@/lib/fmdb/lab-providers";
+import { orderPretest } from "@/lib/fmdb/lab-pretest";
 
 /** Profile id → the label for its hormone/extra test block (v3 message). */
 const HORMONE_HEADER: Record<number, string> = {
@@ -92,6 +93,11 @@ export async function notifyLabPartner(order: LabOrder): Promise<void> {
   const panel = order.lines[0]?.label ?? "Lab panel";
   const fasting = order.fasting_required ? " · fasting sample" : "";
   const slot = l.preferred_slot.replace(/_/g, " ");
+  // An add-on with its own draw timing (aldosterone/renin: 9-10 am, seated
+  // first) must reach the coach at booking time, or ThyroNXT's 7 am default
+  // is booked. Rides on the collection field: no new template placeholder.
+  const { drawNotes } = orderPretest(null, provider?.addons ?? [], order.addon_slugs ?? []);
+  const drawTag = drawNotes.length ? ` · ${drawNotes.join(" · ")}` : "";
   // Include the client's age/sex on the "Client:" line (e.g. "Meghana Dighe · 42F")
   // so the lab has it for reference ranges. Folded into {{1}} to avoid a new
   // template placeholder (which would need Meta re-approval).
@@ -130,7 +136,7 @@ export async function notifyLabPartner(order: LabOrder): Promise<void> {
   const groupHeader =
     order.profile_id == null ? "Tests"
     : HORMONE_HEADER[order.profile_id] || "Hormones & add-ons";
-  const collectionLine = `${l.preferred_date}, ${slot}${order.fasting_required ? " · fasting" : ""}`;
+  const collectionLine = `${l.preferred_date}, ${slot}${order.fasting_required ? " · fasting" : ""}${drawTag}`;
   const v3Params = [
     flat(nameField),                        // {{1}} Client (name · age/sex)
     flat(l.phone),                          // {{2}} Phone
@@ -151,7 +157,7 @@ export async function notifyLabPartner(order: LabOrder): Promise<void> {
     flat(`${listText}${fasting}`),          // {{4}} Tests (full itemised list)
     flat(ourCost),                          // {{5}} Our cost (to the lab)
     flat(`${l.address}, ${l.pincode}`),     // {{6}} Address
-    flat(`${l.preferred_date}, ${slot}`),   // {{7}} Preferred collection
+    flat(`${l.preferred_date}, ${slot}${drawTag}`),   // {{7}} Preferred collection
   ];
   // v1 (fm_lab_booking_v1): the original 5-field message — fallback while v2 is
   // awaiting Meta approval, so a booking is never left un-notified.
@@ -160,7 +166,7 @@ export async function notifyLabPartner(order: LabOrder): Promise<void> {
     flat(l.phone),
     flat(`${l.address}, ${l.pincode}`),
     flat(`${packageName}: ${listText}${fasting}`),
-    flat(`${l.preferred_date}, ${slot}`),
+    flat(`${l.preferred_date}, ${slot}${drawTag}`),
   ];
 
   const postTemplate = async (to: string, templateName: string, templateParams: string[]): Promise<boolean> => {

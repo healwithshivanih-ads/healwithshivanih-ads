@@ -64,6 +64,13 @@ export interface LabAddon {
   /** Needs a fasting draw (catalogue `fasting: true`). An order carrying one is
    *  marked fasting even with no profile, so the app shows the fasting line. */
   fasting?: boolean;
+  /** Must NOT be an early-morning draw (aldosterone/renin: mid-morning, after
+   *  2 h up and 15 min seated). Drops the provider's "book 7–9 am" line. */
+  lateDraw?: boolean;
+  /** Booking note for the coach's lab-booking WhatsApp (catalogue `draw_note`). */
+  drawNote?: string;
+  /** Client "before your test" lines for this add-on, shown first. */
+  pretest?: string[];
 }
 
 /** How a paid order reaches the lab. `manual`: alert the coach, she books it
@@ -243,6 +250,9 @@ export function parseLabProvider(raw: Record<string, unknown>): LabProvider {
         clientInr: asNum(o.client_inr) ?? (clientFromCatalogue ? cat : null),
         isFee: o.fee === true,
         fasting: o.fasting === true,
+        lateDraw: o.late_draw === true,
+        drawNote: typeof o.draw_note === "string" && o.draw_note.trim() ? o.draw_note.trim() : undefined,
+        pretest: strArr(o.pretest),
       };
     })
     .filter((a) => a.slug);

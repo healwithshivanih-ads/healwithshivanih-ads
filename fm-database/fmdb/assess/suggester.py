@@ -752,6 +752,18 @@ HARD RULES (violating these breaks the downstream system):
    - Tests NOT in known_labs but worth doing now (e.g., RBC magnesium when
      only serum magnesium is on file, or a hormonal panel when none exists)
      are valid `lab_followups` with default `kind: "new"`.
+   - HIGH BLOOD PRESSURE → ALDOSTERONE + RENIN. Every client with high blood
+     pressure (diagnosed, on BP medicine, or a reported high reading) gets
+     `{test: "Aldosterone + Renin", kind: "new"}` unless an aldosterone or
+     renin result is already on file. The Endocrine Society (2025) suggests
+     screening everyone with hypertension for primary aldosteronism, which is
+     common, mostly comes with a normal potassium, and harms the heart and
+     kidneys more than ordinary high BP. The `reason` ties it to THIS client
+     and states the draw: 9-10 am after 2 hours up and 15 minutes seated, on
+     usual salt, no licorice/mulethi for 4 weeks. If they take an ACE
+     inhibitor, ARB, diuretic, beta blocker, spironolactone or an oestrogen
+     pill, say the doctor reads the result against that medicine; never tell
+     them to stop a medicine for the test.
    - GROUPING RULE — the coach renders lab_followups in two sections:
      "Order now" (immediate panel handed to the client today) and "Recheck
      in N weeks" (time-bound re-tests). To land in the right bucket:

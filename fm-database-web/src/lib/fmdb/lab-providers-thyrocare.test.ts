@@ -163,3 +163,21 @@ describe("real thyrocare.yaml", () => {
     expect(r.notAtLab).toEqual(["DUTCH Test (Dried Urine)"]);
   });
 });
+
+describe("aldosterone/renin add-on (Endocrine Society 2025: screen everyone with high BP)", () => {
+  const prov = parseLabProvider(readYaml("lab_providers/thyrocare.yaml"));
+  const arr = prov.addons.find((a) => a.slug === "aldosterone-renin")!;
+
+  it("is bookable and carries its own mid-morning draw", () => {
+    expect(arr.clientInr).toBe(3000);
+    expect(arr.lateDraw).toBe(true);
+    expect(arr.drawNote).toMatch(/9-10 am/);
+    expect(arr.pretest?.[0]).toMatch(/9-10 am/);
+  });
+
+  it("the discovery form's Aldosterone + Renin maps to it at Thyrocare", () => {
+    const reg = (readYaml("lab_coverage_thyrocare.yaml").markers ?? {}) as LabCoverageRegistry;
+    const res = checkCoverage(["Aldosterone + Renin"], null, reg, prov.addons);
+    expect(res.availableAsAddon.map((a) => a.slug)).toEqual(["aldosterone-renin"]);
+  });
+});

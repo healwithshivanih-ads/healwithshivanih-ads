@@ -77,3 +77,36 @@ export function pretestLines(instructions: readonly string[] | null | undefined,
     .map((f) => ({ text: f.note, note: null, flagged: true }));
   return [...flagged, ...orphans, ...plain];
 }
+
+/** What an add-on contributes to an order's "before your test" list. */
+export interface AddonPrep {
+  slug: string;
+  lateDraw?: boolean;
+  drawNote?: string;
+  pretest?: string[];
+}
+
+/** An early-slot line ("Book a morning slot (7–9 am)") that a late draw overrides. */
+const EARLY_SLOT = /morning slot|7\s*[–-]\s*9\s*am/i;
+
+/**
+ * The lab's lines for ONE order, with its add-ons' own lines first.
+ *
+ * An add-on such as aldosterone/renin must be drawn mid-morning, so when the
+ * order carries one the provider's "book an early slot" line is dropped (it
+ * would contradict the add-on's own timing) and `lateDraw` is set for the
+ * slot hint. `drawNotes` go on the coach's booking WhatsApp.
+ */
+export function orderPretest(
+  instructions: readonly string[] | null | undefined,
+  addons: readonly AddonPrep[],
+  addonSlugs: readonly string[],
+): { lines: string[]; lateDraw: boolean; drawNotes: string[] } {
+  const wanted = new Set(addonSlugs);
+  const mine = addons.filter((a) => wanted.has(a.slug));
+  const lateDraw = mine.some((a) => a.lateDraw === true);
+  const own = mine.flatMap((a) => a.pretest ?? []);
+  const base = (instructions ?? []).filter((t) => !(lateDraw && EARLY_SLOT.test(t)));
+  const drawNotes = mine.map((a) => a.drawNote ?? "").filter(Boolean);
+  return { lines: [...own, ...base], lateDraw, drawNotes };
+}

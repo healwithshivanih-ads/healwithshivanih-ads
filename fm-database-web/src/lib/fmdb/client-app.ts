@@ -65,6 +65,7 @@ import {
   type AppExerciseSession,
 } from "@/lib/fmdb/exercise-session";
 import { buildLabVault, type LabVault, type LabSnapshot } from "@/lib/fmdb/lab-vault";
+import { orderPretest } from "@/lib/fmdb/lab-pretest";
 import { DORMANT_DAYS, readAppOpens } from "@/lib/fmdb/app-engagement";
 import { BREATH_RE, EFT_RE, SLEEP_RE } from "@/lib/fmdb/app-guided";
 import {
@@ -121,14 +122,17 @@ async function projectClientLabOrders(clientId: string): Promise<LabOrder[]> {
   return orders.map((o) => {
     const provider = providers.get(orderProviderSlug(o)) ?? null;
     if (!provider) return o;
-    // Client-facing "before your test" lines — display-only, never stored.
-    const prep = provider.pretestInstructions.length ? provider.pretestInstructions : undefined;
+    // Client-facing "before your test" lines — display-only, never stored. An
+    // add-on with its own timing (aldosterone/renin: mid-morning) goes first.
+    const own = orderPretest(provider.pretestInstructions, provider.addons, o.addon_slugs ?? []);
+    const prep = own.lines.length ? own.lines : undefined;
+    const late = own.lateDraw ? { late_draw: true } : {};
     const profileCat = new Map(provider.profiles.map((p) => [p.id, p.catalogueInr] as const));
     const addonCat = new Map(provider.addons.map((a) => [a.slug, a.catalogueInr] as const));
     const base = o.profile_id != null ? profileCat.get(o.profile_id) ?? null : null;
-    if (base == null) return { ...o, list_inr: null, pretest_instructions: prep };
+    if (base == null) return { ...o, list_inr: null, pretest_instructions: prep, ...late };
     const addons = o.addon_slugs.reduce((sum, s) => sum + (addonCat.get(s) ?? 0), 0);
-    return { ...o, list_inr: base + addons, pretest_instructions: prep };
+    return { ...o, list_inr: base + addons, pretest_instructions: prep, ...late };
   });
 }
 

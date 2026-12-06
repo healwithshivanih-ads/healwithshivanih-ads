@@ -447,3 +447,9 @@ New front only. Today's practice screens (`ochre-eft.tsx`, `ochre-sleep.tsx`, `o
 - **`ensure_morning_rituals` also counts `nutrition.home_remedies` slugs as already on the plan.** Before this a ritual prescribed by slug (warm ghee water) was invisible to the dedup and would be appended again as a custom remedy.
 - Tests: `fm-database/tests/test_ritual_medication_gate.py` (last four).
 - **Avipattikar churna** entry rewritten the same day: composition by parts (sugar 66, trivrit 44, clove 11, eleven others 1 each, from Gyawali 2013), dose 3 to 6 g, and the cautions that follow from it. Still `fm_specific_thin`: the only published efficacy data is one rat study.
+
+## Aldosterone + renin for every high-BP client (6 Dec 2026)
+
+- Endocrine Society 2025 (`adler-2025-endocrine-society-primary-aldosteronism`): screen everyone with hypertension for primary aldosteronism. Catalogue: `aldosterone`, `renin`, `aldosterone-renin-ratio`, with NO fixed ranges (units and cut-offs are assay-specific), so `lab_ratios` judges each against the lab's printed range.
+- Assessment: a SYSTEM-prompt rule in `suggester.py` asks for `Aldosterone + Renin` on every high-BP client; `author_gate._check_bp_screen` WARNs (`bp_aldosterone_renin_missing`) when a BP topic or a hypertension record has no aldosterone/renin ordered or on file. White-coat alone does not count.
+- Draw timing: NOT an early-morning draw (9-10 am, 2 h up, 15 min seated, usual salt, no licorice 4 weeks). Thyrocare add-on `aldosterone-renin` carries `late_draw`, `draw_note`, `pretest`; `lab-pretest.ts::orderPretest` puts its lines first and drops the provider's "7-9 am" line, the client form hints Late morning, and `lab-notify.ts` adds the draw note to the booking WhatsApp's collection field.

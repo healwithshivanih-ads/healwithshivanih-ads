@@ -1,0 +1,39 @@
+slug: aldosterone-renin-ratio
+display_name: Aldosterone/renin ratio
+full_name: Aldosterone to renin ratio (ARR)
+aliases:
+- aldosterone renin ratio
+- aldosterone/renin ratio
+- aldosterone / renin ratio
+- aldosterone to renin ratio
+- aldosterone/direct renin ratio
+- aldosterone / plasma direct renin ratio
+- aldosterone/plasma renin direct ratio
+- aldosterone plasma renin direct ratio
+- arr
+units: ratio
+sample_type: blood
+interpretation_high: A raised ratio is a positive screen for primary aldosteronism
+  (the adrenal glands making too much aldosterone). It is not a diagnosis; a doctor confirms it with further
+  tests before anything is decided. Beta blockers, an oestrogen pill, the second half of the menstrual
+  cycle and a low-salt diet can raise the ratio falsely.
+when_to_order: 'Every client with high blood pressure (Endocrine Society 2025), best before BP medicine
+  starts. The draw matters: mid-morning (9-10 am) after at least 2 hours up and about, seated 5-15 minutes
+  before the sample, on usual salt, no licorice (mulethi) for 4 weeks. Keep prescribed medicines; the
+  doctor reads the result against them. The cut-off depends on the units of both tests, so the lab''s printed cut-off is used. Thyrocare sells it as one add-on (aldosterone + direct renin + ratio). Primary aldosteronism is found in about 1 in 10 people with high BP, most with a normal potassium; a positive screen goes to the client''s doctor or an endocrinologist and is never ours to diagnose.'
+fasting_required: false
+typical_cost_inr: 3000
+linked_to_topics:
+- hypertension
+- essential-hypertension
+- low-renin-essential-hypertension
+- high-renin-essential-hypertension
+sources:
+- id: adler-2025-endocrine-society-primary-aldosteronism
+  location: Screening recommendations
+evidence_tier: strong
+notes_for_coach: A normal ratio from a well-timed mid-morning draw makes an adrenal cause of high blood pressure unlikely.
+version: 1
+status: active
+updated_at: '2026-12-06'
+updated_by: shivani

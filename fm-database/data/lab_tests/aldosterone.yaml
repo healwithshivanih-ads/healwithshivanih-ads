@@ -1,0 +1,33 @@
+slug: aldosterone
+display_name: Aldosterone
+full_name: Aldosterone (serum / plasma)
+aliases:
+- aldosterone
+- serum aldosterone
+- plasma aldosterone
+- aldosterone serum
+- aldosterone plasma
+units: ng/dL
+sample_type: blood
+interpretation_low: Read it with renin and potassium; a high-salt diet and licorice
+  (mulethi) both push aldosterone and renin down together.
+interpretation_high: Aldosterone makes the kidneys hold salt and water, which raises
+  blood pressure. Read it with renin. High aldosterone with a low renin is the pattern a doctor looks into
+  for the adrenal glands making too much; high aldosterone with a high renin usually follows something
+  upstream, such as a diuretic, a low salt intake or dehydration.
+when_to_order: Ordered with renin as one test (Aldosterone + Renin) for every client with high blood pressure.
+  See aldosterone-renin-ratio for the draw. Units differ between labs (ng/dL, pg/mL, pmol/L), so each result is judged against the lab's own printed range.
+fasting_required: false
+linked_to_topics:
+- hypertension
+- low-renin-essential-hypertension
+- adrenal-hormone-function
+sources:
+- id: adler-2025-endocrine-society-primary-aldosteronism
+  location: Screening recommendations
+evidence_tier: strong
+notes_for_coach: Read it with the renin from the same draw.
+version: 1
+status: active
+updated_at: '2026-12-06'
+updated_by: shivani
