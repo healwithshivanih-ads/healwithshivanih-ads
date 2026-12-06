@@ -51,6 +51,10 @@ export interface SqHomeProps {
   nowRank: number;
   /** the last week whose check-in was sent from this phone */
   checkinSentWeek: number;
+  /** Maintenance (sq-maint.tsx): the line in place of "week N of M", the
+   *  cards at the top (renewal, grace) and the rows above the ask box. The
+   *  weekly check-in line is not shown; the monthly one sits in `maintRows`. */
+  maint?: { line: string; top: ReactNode; rows: ReactNode };
   /** "track every item": ticks and the count show on Home */
   track: boolean;
   /** the moment ticked most recently with Done, for the Undo line */
@@ -205,7 +209,7 @@ export function SqHome(p: SqHomeProps) {
         {data.client.firstName ? <>, {data.client.firstName}</> : null}
       </h1>
       <p>
-        {data.today.dow} {data.today.dateLabel} · week {data.client.week} of {data.client.totalWeeks}
+        {data.today.dow} {data.today.dateLabel} · {p.maint ? p.maint.line.replace(/^M/, "m") : `week ${data.client.week} of ${data.client.totalWeeks}`}
       </p>
     </div>
   );
@@ -243,7 +247,7 @@ export function SqHome(p: SqHomeProps) {
   const count = dayCount(moments, ticks);
   const last = p.lastId ? moments.find((m) => m.id === p.lastId) ?? null : null;
   const lastAt = last ? tickedAt(last.id, last.kind, ticks) : null;
-  const week = thisWeekLine({
+  const week = p.maint ? null : thisWeekLine({
     week: data.client.week,
     firstDay,
     checkinSent: p.checkinSentWeek >= data.client.week,
@@ -252,6 +256,7 @@ export function SqHome(p: SqHomeProps) {
   return (
     <>
       {head}
+      {p.maint?.top}
 
       {showReturnCard(sq?.daysSinceLastOpen) && !p.returnDismissed && (
         <section className="sq-card sq-welcome">
@@ -356,6 +361,7 @@ export function SqHome(p: SqHomeProps) {
           <SqIcon name="right" />
         </button>
       )}
+      {p.maint?.rows}
       {p.chips.length > 0 && <SqAskBox chips={p.chips} onAsk={p.onAsk} />}
     </>
   );

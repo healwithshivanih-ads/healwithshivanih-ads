@@ -43,7 +43,7 @@ describe("pickAppShell", () => {
     expect(pickAppShell({ ...ON, client: { notStarted: true, startsInDays: 5 } })).toBe("sq");
   });
 
-  it("walks every combination: new front ONLY for v2 + package + ACTIVE + not on setup hold", () => {
+  it("walks every combination: new front ONLY for v2 + package + ACTIVE/MAINTENANCE/GRACE + not on setup hold", () => {
     let newFront = 0;
     let total = 0;
     for (const appShell of SWITCHES) {
@@ -52,7 +52,7 @@ describe("pickAppShell", () => {
           for (const [label, client, hold] of STARTS) {
             total++;
             // Written out by hand, not derived from the implementation.
-            const expected = appShell === "v2" && tier === "package" && mode === "ACTIVE" && !hold ? "sq" : "classic";
+            const expected = appShell === "v2" && tier === "package" && (mode === "ACTIVE" || mode === "MAINTENANCE" || mode === "GRACE") && !hold ? "sq" : "classic";
             const got = pickAppShell({ appShell, tier, mode, client });
             expect(got, `switch=${String(appShell)} tier=${tier} mode=${mode} start=${label}`).toBe(expected);
             if (got === "sq") newFront++;
@@ -61,12 +61,16 @@ describe("pickAppShell", () => {
       }
     }
     expect(total).toBe(SWITCHES.length * TIERS.length * MODES.length * STARTS.length);
-    // v2 × package × ACTIVE × (started | preview) — two cells out of 540.
-    expect(newFront).toBe(2);
+    // v2 × package × (ACTIVE | MAINTENANCE | GRACE) × (started | preview).
+    expect(newFront).toBe(6);
   });
 
-  it.each(MODES.filter((m) => m !== "ACTIVE"))("keeps today's app in %s even when switched on", (mode) => {
+  it.each(["REVIEW", "LIBRARY"] as AppMode[])("keeps today's app in %s even when switched on", (mode) => {
     expect(pickAppShell({ ...ON, mode })).toBe("classic");
+  });
+
+  it.each(["MAINTENANCE", "GRACE"] as AppMode[])("maintenance (%s) gets the new front when switched on (6 Dec 2026)", (mode) => {
+    expect(pickAppShell({ ...ON, mode })).toBe("sq");
   });
 
   it.each(TIERS.filter((t) => t !== "package"))("keeps today's app for the %s tier even when switched on", (tier) => {

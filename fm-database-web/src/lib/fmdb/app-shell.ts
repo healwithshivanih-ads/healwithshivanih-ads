@@ -15,8 +15,11 @@
  *   1. the client record carries `app_shell: v2` (the per-client switch);
  *   2. the tier is "package" — not the discovery app ("discovery" and
  *      "enrolled" both render through it) and not the guided tier;
- *   3. the app mode is ACTIVE — REVIEW, MAINTENANCE, GRACE and LIBRARY keep
- *      today's end-of-programme screens;
+ *   3. the app mode is ACTIVE, MAINTENANCE or GRACE — REVIEW and LIBRARY keep
+ *      today's end-of-programme screens. Maintenance came to the new front on
+ *      6 Dec 2026 (the coach approved the redrawn screens: a monthly card, the
+ *      back on track plan, a monthly check-in, one renewal option); GRACE is
+ *      the same app with one line saying when full access ends;
  *   4. the plan is not on setup hold (no start date yet) — that keeps today's
  *      "being set up" screen.
  *
@@ -62,10 +65,13 @@ export interface AppShellInput {
   client: PlanStartState;
 }
 
+/** App modes the new front draws. */
+const SQ_MODES: ReadonlySet<AppMode> = new Set<AppMode>(["ACTIVE", "MAINTENANCE", "GRACE"]);
+
 export function pickAppShell(data: AppShellInput): AppShell {
   if (parseAppShell(data.appShell) !== "v2") return "classic";
   if (data.tier !== "package") return "classic";
-  if (data.mode !== "ACTIVE") return "classic";
+  if (!SQ_MODES.has(data.mode)) return "classic";
   if (isPlanSetupHold(data.client)) return "classic";
   return "sq";
 }

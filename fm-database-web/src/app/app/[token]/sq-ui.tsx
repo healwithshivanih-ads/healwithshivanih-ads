@@ -74,6 +74,12 @@ export type SqSheet =
   | { k: "results" }
   /** Your progress (sq-progress.tsx) */
   | { k: "progress" }
+  /** maintenance (sq-maint.tsx): the month's card, the back on track plan,
+   *  the monthly check-in, renewing */
+  | { k: "month" }
+  | { k: "reset" }
+  | { k: "mcheckin" }
+  | { k: "renew" }
   | { k: "soon"; title: string };
 
 export type SqIconName = "home" | "leaf" | "chat" | "grid" | "x" | "check" | "chev" | "right" | "left" | "up" | "bag" | "pen" | "camera";
