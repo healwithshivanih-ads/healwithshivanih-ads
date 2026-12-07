@@ -1,4 +1,4 @@
-import { classifyPracticeKind, supplementCadence, weeklyDueToday, type DayPart } from "./practice-kind";
+import { classifyPracticeKind, partOfDay, supplementCadence, weeklyDueToday, type DayPart } from "./practice-kind";
 import { releasedResults, type AppResults } from "./released-results";
 import { releasedProgress, type AppProgressShare } from "./progress-view";
 import { pickEatingOutGuide, type AppEatingOut } from "./eating-out";
@@ -5223,6 +5223,16 @@ export async function loadClientAppData(
   // A weekly-frequency phrase anywhere in the name or cadence — "2 sessions
   // per week", "3x/week", "3× week", "2x weekly". Group 1 = the count.
   const FREQ_RE = /(\d+)\s*(?:x|times|sessions?|days?)\s*(?:\/|per|a|each)?\s*(?:week|wk)/i;
+  const PART_WHEN: Partial<Record<DayPart, string>> = {
+    waking: "On waking",
+    morning: "Morning",
+    meals: "With meals",
+    midday: "Midday",
+    evening: "Evening",
+    bedtime: "Before bed",
+  };
+  const TWO_MOMENTS_RE =
+    /\b(?:breakfast|lunch|morning|waking|rising)\b.*\b(?:lunch|dinner|supper|evening|night|bed(?:time)?)\b/i;
   const practiceWhen = (name: string, cadence: string): string => {
     const text = `${name} ${cadence}`;
     const n = name.toLowerCase();
@@ -5238,6 +5248,17 @@ export async function loadClientAppData(
     // same silent mislabel on 5 other clients' plans.
     if (/as\s*[- ]?needed|whenever needed|when needed|as required|\bprn\b/i.test(text))
       return "As needed";
+    // The coach's own time cue in the CADENCE wins over the name guesses below —
+    // the same cue that places the practice in the day. cl-911, 7 Dec 2026: "Every night
+    // before bed" sat in the bedtime band but was labelled "Morning & night",
+    // because every practice with "breath" in its name got that label.
+    // Cadence only, and only when it names ONE moment ("lunch and dinner" or
+    // "morning and night" keep the name rules below).
+    if (!TWO_MOMENTS_RE.test(cadence)) {
+      const part = partOfDay("", cadence);
+      const cued = part === "midday" && /afternoon/i.test(cadence) ? "Afternoon" : PART_WHEN[part];
+      if (cued) return cued;
+    }
     if (n.includes("sunlight")) return "Morning";
     if (n.includes("breath")) return "Morning & night";
     if (n.includes("sleep schedule") || n.includes("lights out")) return "Night";
