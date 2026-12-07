@@ -27,6 +27,7 @@ from ..validator import Loaded, _resolve_index
 from .client_fit import _GATED_STATUSES, check_client_fit
 from .exercise_screen import screen_all as _screen_all
 from .models import Client, Plan, HypothesizedDriver
+from .potassium_guard import check_plan_potassium
 from .supplement_clash import active_medications, already_spaced, drug_records, medication_hit
 
 
@@ -1764,6 +1765,9 @@ def check_plan(plan: Plan, client: Client | None, catalogue: Loaded) -> list[Fin
 
     # ---------- Gluten in an autoimmune client (100% rule) ----------
     _check_gluten_in_autoimmune(plan, client, findings)
+
+    # ---------- Extra potassium for a guarded client (kidneys / ARB / K) ----------
+    check_plan_potassium(plan, client, catalogue, findings, Finding)
 
     # ---------- Cycle-phase consistency (fasting + exercise fit) ----------
     _check_cycle_phase(plan, client, catalogue, findings)

@@ -764,6 +764,23 @@ HARD RULES (violating these breaks the downstream system):
      inhibitor, ARB, diuretic, beta blocker, spironolactone or an oestrogen
      pill, say the doctor reads the result against that medicine; never tell
      them to stop a medicine for the test.
+   - HIGH BLOOD PRESSURE → SALT AND POTASSIUM FOODS. Every client with high
+     blood pressure gets, in nutrition_suggestions: salt under 5 g a day (one
+     level teaspoon) counting hidden salt (pickles, papad, namkeen, chaat
+     masala, kala namak, bread, ready masalas, restaurant food), and potassium
+     foods every day named from their own diet (dal, rajma, chana, palak,
+     methi and other greens, potato or sweet potato, tomato, banana, curd).
+     Add nitrate greens or beetroot, and 2 tablespoons of ground flaxseed a day
+     where they fit the diet. When client_ctx has NO `potassium_guard`, add one
+     glass of FRESH coconut water a day (not packaged; with diabetes or
+     prediabetes say one small glass). When client_ctx HAS `potassium_guard`
+     (kidney disease, potassium above 5.0, eGFR under 45, or an ACE inhibitor /
+     ARB / potassium-sparing diuretic such as telmisartan, losartan, ramipril or
+     spironolactone): ordinary potassium foods in normal amounts only. NO daily
+     coconut water, NO coconut-water remedies, NO low-sodium (potassium
+     chloride) salt, NO potassium supplement or electrolyte blend, and say in
+     coach notes that their doctor checks potassium. The gate refuses these for
+     a guarded client.
    - GROUPING RULE — the coach renders lab_followups in two sections:
      "Order now" (immediate panel handed to the client today) and "Recheck
      in N weeks" (time-bound re-tests). To land in the right bucket:

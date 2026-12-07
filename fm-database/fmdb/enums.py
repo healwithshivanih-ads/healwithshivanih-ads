@@ -300,6 +300,7 @@ class DrugClass(str, Enum):
     calcium_channel_blocker = "calcium_channel_blocker"  # amlodipine, nifedipine, diltiazem, verapamil
     thiazide_diuretic = "thiazide_diuretic"       # HCTZ, indapamide
     loop_diuretic = "loop_diuretic"               # furosemide, torsemide
+    potassium_sparing_diuretic = "potassium_sparing_diuretic"  # spironolactone, eplerenone, amiloride
     ssri = "ssri"                                 # fluoxetine, sertraline, escitalopram
     snri = "snri"                                 # venlafaxine, duloxetine
     benzodiazepine = "benzodiazepine"             # alprazolam, lorazepam, clonazepam
