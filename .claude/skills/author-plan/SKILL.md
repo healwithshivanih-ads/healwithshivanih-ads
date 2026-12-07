@@ -324,6 +324,14 @@ verdict rather than an impression:
 5. **What is still outstanding** — labs ordered a phase ago and never done are the
    single most common thing a continuation quietly drops.
 
+### 6. Final step: the launch check, before the link is shared
+
+Once the coach has activated the plan (and before anyone sends the app link), run
+`/launch-check <client>` (`fm-database-web/scripts/launch-check.py`, $0). It reads the
+plan AND the app the client will see: menu + recipes, swaps, the exercise player,
+practice bands, supplement cadence, lab status, results, print. Any FAIL is a NO-GO;
+walk every LOOK. Checklist: `docs/claude/launch-checklist.md`.
+
 ## What this flow does NOT do, deliberately
 
 - **It does not activate.** Publishing supersedes the live plan and changes what the

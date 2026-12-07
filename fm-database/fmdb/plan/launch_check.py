@@ -1,0 +1,1689 @@
+"""Launch quality check: nothing reaches a client's phone until it passes.
+
+Run before an app link is shared, when a client moves to maintenance, and when a
+programme reaches its end. CLI: ``fm-database-web/scripts/launch-check.py``.
+The checklist this implements, item by item: ``docs/claude/launch-checklist.md``.
+
+Why it exists. Sanjay (cl-911) went live on 5 Dec 2026 and took three days of
+fixes after the link was shared: no menu, an exercise written as prose, a lab
+order stuck at "paid", a fortnightly vitamin D ticked daily, a "3-egg" recipe on
+a 2-egg breakfast. ``check_plan`` said "0 findings — clean" through all of it,
+because it reads the plan YAML and none of those were in the plan. This module
+reads the plan AND what the client actually sees.
+
+Three kinds of line:
+  PASS  checked, fine.
+  FAIL  checked, wrong. The link is not shared until it is fixed.
+  LOOK  a person must look (a coach decision, or something a program cannot
+        judge). The skill ``/launch-check`` walks these.
+plus N/A for items that do not apply at this moment (maintenance, expiry).
+
+Rules this module keeps:
+  - $0. No Anthropic call, no paid import. Network only to our own app servers
+    (the local coach server, and Fly's print page), and ``--offline`` skips it.
+  - Read-only. It never writes client data or plans: it reports, the coach decides.
+  - Never on a lapsed, archived or prospect client (``refuse``); the lifecycle
+    comes from the one resolver, ``lifecycle.py::resolve_lifecycle``.
+  - Reuse, never re-implement: plan-check (``check_plan``), the condition
+    concepts (``supplement_clash``), ``drug_match``, ``dairy``, ``allergies``,
+    ``exercise_screen``, ``exercise_links``, ``menu_vs_plan``, the food cautions
+    and ``refuse_if_expired``'s own test.
+  - The client app must NOT be opened on Fly to check it: every ``/app/<token>``
+    render there is logged as a client open (``app-opens.ts``) and would fake
+    adoption and dormancy. App data is read from the LOCAL coach server, which
+    renders the same ``loadClientAppData`` without logging; Fly is checked
+    through the print page, which logs nothing.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Iterable, Optional
+
+import yaml
+
+FMDB_ROOT = Path(__file__).resolve().parents[2]  # fm-database/
+REPO_ROOT = FMDB_ROOT.parent
+WEB_SCRIPTS = REPO_ROOT / "fm-database-web" / "scripts"
+DATA_DIR = FMDB_ROOT / "data"
+
+PASS, FAIL, LOOK, NA = "PASS", "FAIL", "LOOK", "N/A"
+MOMENTS = ("launch", "maintenance", "expiry")
+
+DEFAULT_BASE_URL = "http://localhost:3002"
+DEFAULT_FLY_URL = "https://theochretree-coach.fly.dev"
+
+MAINTENANCE_MAX_SUPPLEMENTS = 3
+RENEWAL_LEAD_DAYS = 2           # renewal letter goes 2 days before the end (renewal-offer.ts)
+ENDED_GRACE_DAYS = 14           # lifecycle.py: lapsed 14 days after the end
+
+
+# ── results ──────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Result:
+    status: str      # PASS | FAIL | LOOK | N/A
+    id: str          # group.item, e.g. "menu.weeks"
+    message: str
+    how: str = ""    # where to look / how to fix
+
+    @property
+    def group(self) -> str:
+        return self.id.split(".", 1)[0]
+
+    def as_dict(self) -> dict:
+        return {"status": self.status, "id": self.id, "group": self.group,
+                "message": self.message, "how": self.how}
+
+
+def ok(id_: str, msg: str, how: str = "") -> Result:
+    return Result(PASS, id_, msg, how)
+
+
+def fail(id_: str, msg: str, how: str = "") -> Result:
+    return Result(FAIL, id_, msg, how)
+
+
+def look(id_: str, msg: str, how: str = "") -> Result:
+    return Result(LOOK, id_, msg, how)
+
+
+def na(id_: str, msg: str) -> Result:
+    return Result(NA, id_, msg)
+
+
+# ── context ──────────────────────────────────────────────────────────────────
+
+
+def _http_get(url: str, timeout: float = 60.0) -> tuple[int, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": "launch-check"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 — our own servers
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except Exception as e:  # noqa: BLE001 — a dead server is a result, not a crash
+        return 0, f"{type(e).__name__}: {e}"
+
+
+@dataclass
+class Ctx:
+    root: Path
+    client_id: str
+    client: dict
+    plan: Optional[dict]
+    plan_slug: Optional[str]
+    lifecycle: dict
+    moment: str
+    today: dt.date
+    staging: Optional[Path] = None
+    app: Optional[dict] = None
+    app_error: Optional[str] = None
+    base_url: Optional[str] = DEFAULT_BASE_URL
+    fly_url: Optional[str] = DEFAULT_FLY_URL
+    offline: bool = False
+    data_dir: Path = DATA_DIR
+    fetch: Callable[[str], tuple[int, str]] = _http_get
+    _cache: dict = field(default_factory=dict)
+
+    # lazy, shared between checks ------------------------------------------
+    def catalogue(self) -> Any:
+        if "cat" not in self._cache:
+            from fmdb.validator import load_all
+            self._cache["cat"] = load_all(self.data_dir)
+        return self._cache["cat"]
+
+    def raw_dir(self, sub: str) -> dict[str, dict]:
+        """Catalogue entries of one kind as plain dicts, keyed by slug AND alias."""
+        key = f"raw:{sub}"
+        if key not in self._cache:
+            idx: dict[str, dict] = {}
+            d = self.data_dir / sub
+            for p in sorted(d.glob("*.yaml")) if d.exists() else []:
+                if p.name.startswith("_"):
+                    continue
+                try:
+                    doc = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+                except Exception:  # noqa: BLE001
+                    continue
+                if not isinstance(doc, dict) or not doc.get("slug"):
+                    continue
+                idx.setdefault(str(doc["slug"]), doc)
+                for a in doc.get("aliases") or []:
+                    idx.setdefault(str(a), doc)
+            self._cache[key] = idx
+        return self._cache[key]
+
+    def drug_records(self) -> list[dict]:
+        if "drugs" not in self._cache:
+            out = []
+            for slug, d in self.raw_dir("drug_depletions").items():
+                if slug == d.get("slug"):
+                    out.append({"slug": d["slug"], "drug_name": d.get("drug_name", ""),
+                                "drug_aliases": list(d.get("drug_aliases") or [])})
+            self._cache["drugs"] = out
+        return self._cache["drugs"]
+
+    @property
+    def nutrition(self) -> dict:
+        return (self.plan or {}).get("nutrition") or {}
+
+    @property
+    def is_maintenance(self) -> bool:
+        return bool((self.plan or {}).get("is_maintenance")) or self.moment == "maintenance"
+
+
+# ── small helpers ────────────────────────────────────────────────────────────
+
+
+def _fold(text: Any) -> str:
+    from fmdb.plan.supplement_clash import fold
+    return fold(str(text or ""))
+
+
+def _has_term(text: str, term: str) -> bool:
+    from fmdb.plan.supplement_clash import has_term
+    return has_term(text, term)
+
+
+def _ymd(v: Any) -> Optional[dt.date]:
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    if isinstance(v, str) and len(v) >= 10:
+        try:
+            return dt.date.fromisoformat(v[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _as_list(v: Any) -> list:
+    if v is None or v == "":
+        return []
+    return list(v) if isinstance(v, (list, tuple)) else [v]
+
+
+def _load_yaml(path: Path) -> Any:
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+
+
+def _scripts_on_path() -> None:
+    if str(WEB_SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(WEB_SCRIPTS))
+
+
+def _short(text: Any, n: int = 90) -> str:
+    s = " ".join(str(text or "").split())
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+# ── reading the app data out of the rendered page ────────────────────────────
+#
+# /app/<token> passes ClientAppData to a client component, so the whole object
+# rides in the page's React flight payload (self.__next_f.push chunks). Rows are
+# `id:JSON\n` or `id:T<hexlen>,<text>`; a string "$<id>:<path>" points into an
+# earlier row (dedup), "$undefined" is undefined.
+
+
+_FLIGHT_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
+
+
+def _flight_rows(html: str) -> dict[str, tuple[str, str]]:
+    flight = "".join(json.loads(c) for c in _FLIGHT_CHUNK.findall(html)).encode("utf-8")
+    rows: dict[str, tuple[str, str]] = {}
+    i, n = 0, len(flight)
+    while i < n:
+        j = flight.find(b":", i)
+        if j < 0:
+            break
+        rid = flight[i:j].decode("utf-8", "replace")
+        i = j + 1
+        if flight[i:i + 1] == b"T":
+            k = flight.index(b",", i)
+            ln = int(flight[i + 1:k], 16)
+            i = k + 1
+            rows[rid] = ("T", flight[i:i + ln].decode("utf-8", "replace"))
+            i += ln
+        else:
+            k = flight.find(b"\n", i)
+            k = n if k < 0 else k
+            rows[rid] = ("J", flight[i:k].decode("utf-8", "replace"))
+            i = k + 1
+    return rows
+
+
+def _find_app_obj(o: Any) -> Optional[dict]:
+    if isinstance(o, dict):
+        if "weekMenus" in o and "clientId" in o:
+            return o
+        vals: Iterable = o.values()
+    elif isinstance(o, list):
+        vals = o
+    else:
+        return None
+    for v in vals:
+        r = _find_app_obj(v)
+        if r is not None:
+            return r
+    return None
+
+
+def parse_app_html(html: str) -> Optional[dict]:
+    """ClientAppData from a rendered /app/<token> page, references resolved."""
+    rows = _flight_rows(html)
+    parsed: dict[str, Any] = {}
+
+    def row(rid: str) -> Any:
+        if rid not in parsed:
+            kind, raw = rows.get(rid, ("J", "null"))
+            if kind == "T":
+                parsed[rid] = raw
+            else:
+                try:
+                    parsed[rid] = json.loads(raw)
+                except ValueError:
+                    parsed[rid] = None
+        return parsed[rid]
+
+    def walk(node: Any, path: list[str]) -> Any:
+        for key in path:
+            if isinstance(node, list) and key == "props" and len(node) == 4 and node[0] == "$":
+                node = node[3]
+            elif isinstance(node, list):
+                try:
+                    node = node[int(key)]
+                except (ValueError, IndexError):
+                    return None
+            elif isinstance(node, dict):
+                node = node.get(key)
+            else:
+                return None
+        return node
+
+    def resolve(v: Any, depth: int = 0) -> Any:
+        if depth > 60:
+            return v
+        if isinstance(v, str) and v.startswith("$") and len(v) > 1:
+            if v == "$undefined":
+                return None
+            if v.startswith("$$"):
+                return v[1:]
+            if v[1] in "DS":       # date / symbol
+                return v[2:]
+            m = re.match(r"^\$([0-9a-f]+)(?::(.*))?$", v)
+            if m and m.group(1) in rows:
+                target = walk(row(m.group(1)), (m.group(2) or "").split(":") if m.group(2) else [])
+                return resolve(target, depth + 1)
+            return v
+        if isinstance(v, list):
+            return [resolve(x, depth + 1) for x in v]
+        if isinstance(v, dict):
+            return {k: resolve(x, depth + 1) for k, x in v.items()}
+        return v
+
+    for rid, (kind, raw) in rows.items():
+        if kind == "J" and '"weekMenus"' in raw and '"clientId"' in raw:
+            found = _find_app_obj(row(rid))
+            if found is not None:
+                return resolve(found)
+    return None
+
+
+def load_app(ctx: Ctx) -> None:
+    """Fill ctx.app from the local coach server (never Fly: see module doc)."""
+    if ctx.app is not None or ctx.offline or not ctx.base_url:
+        return
+    token = str(ctx.client.get("app_token") or "")
+    if len(token) < 16:
+        ctx.app_error = "no app_token"
+        return
+    status, body = ctx.fetch(f"{ctx.base_url.rstrip('/')}/app/{token}")
+    if status != 200:
+        ctx.app_error = f"GET {ctx.base_url}/app/<token> → {status or body}"
+        return
+    try:
+        ctx.app = parse_app_html(body)
+    except Exception as e:  # noqa: BLE001
+        ctx.app_error = f"could not read the app data from the page: {type(e).__name__}: {e}"
+        return
+    if ctx.app is None:
+        ctx.app_error = "the page rendered but carried no app data (error screen?)"
+
+
+# ── implied conditions: what the record says that active_conditions does not ──
+
+# Drug class → the condition it is prescribed for. Soft where the class has
+# other common uses (beta-blockers for anxiety, spironolactone for PCOS/acne,
+# metformin for PCOS, PPIs for a one-off course).
+_DRUG_CONDITION = {
+    "ace-inhibitors-arbs": ("hypertension", True),
+    "calcium-channel-blockers": ("hypertension", True),
+    "thiazide-diuretics": ("hypertension", True),
+    "beta-blockers": ("hypertension", False),
+    "potassium-sparing-diuretics": ("hypertension", False),
+    "metformin": ("diabetes", False),
+    "glp1-agonists": ("diabetes", False),
+    "statins": ("raised-lipids", True),
+    "levothyroxine": ("hypothyroidism", True),
+    "proton-pump-inhibitors": ("reflux", False),
+}
+
+# Phrases a coach or client writes in notes for a condition, beyond the concept
+# file's own client terms.
+_EXTRA_TERMS = {
+    "hypertension": ["raised blood pressure", "raised bp", "high bp", "bp spike", "elevated bp",
+                     "elevated blood pressure", "bp is high", "bp was high", "blood pressure spike"],
+    "raised-lipids": ["high ldl", "high triglycerides", "hypertriglyceridemia"],
+    "diabetes": ["type 2 diabetes", "t2dm", "diabetic"],
+    "liver-disease": ["fatty liver", "grade 1 fatty", "grade 2 fatty"],
+}
+
+
+_NOTE_FIELDS = ("notes", "chief_complaint", "top_symptoms")
+_NOTE_CONCEPTS = {"hypertension", "diabetes", "raised-lipids", "liver-disease", "hypothyroidism", "heart-disease",
+                  "kidney-disease", "gout-urate"}
+_NEGATED_BEFORE = re.compile(r"\b(?:no|not|never|without|denies|rule out|ruled out|risk of|family|father|mother"
+                             r"|brother|sister|definition of|history of)\b[^.;|]*$")
+
+
+def _marker_value(markers: list, *names: str) -> Optional[tuple[float, str]]:
+    want = [n.lower() for n in names]
+    for m in markers or []:
+        if not isinstance(m, dict):
+            continue
+        name = str(m.get("marker_name") or m.get("name") or "").lower().strip()
+        if name in want:
+            try:
+                return float(m.get("value")), str(m.get("marker_name") or name)
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+# (concept, marker names, threshold test, firm?)
+_LAB_RULES: list[tuple[str, tuple[str, ...], Callable[[float], bool], bool, str]] = [
+    ("diabetes", ("hba1c",), lambda v: v >= 6.5, True, "≥ 6.5 %"),
+    ("diabetes", ("fasting glucose", "fasting blood sugar", "glucose fasting"), lambda v: v >= 126, True, "≥ 126 mg/dL"),
+    ("raised-lipids", ("ldl", "ldl cholesterol", "ldl-c", "ldl cholesterol - direct"), lambda v: v >= 160, False, "≥ 160 mg/dL"),
+    ("raised-lipids", ("triglycerides",), lambda v: v >= 200, False, "≥ 200 mg/dL"),
+    ("kidney-disease", ("egfr",), lambda v: v < 60, False, "< 60"),
+    ("hypothyroidism", ("tsh", "tsh - ultrasensitive"), lambda v: v > 10, True, "> 10"),
+    ("gout-urate", ("uric acid",), lambda v: v > 7.0, False, "> 7 mg/dL"),
+    ("elevated-homocysteine", ("homocysteine",), lambda v: v > 15, False, "> 15 µmol/L"),
+]
+
+
+def _concepts() -> tuple:
+    from fmdb.plan.supplement_clash import load_concepts
+    return load_concepts()
+
+
+def _concept_terms(concept: dict) -> list[str]:
+    return list(concept.get("client") or concept.get("contra") or []) + _EXTRA_TERMS.get(concept["id"], [])
+
+
+def recorded_concepts(client: dict) -> set[str]:
+    """Concept ids the record already lists (active_conditions + medical_history)."""
+    text = " | ".join(_fold(x) for x in _as_list(client.get("active_conditions")) + _as_list(client.get("medical_history")))
+    out = set()
+    for c in _concepts():
+        if any(_has_term(text, t) for t in _concept_terms(c)) and not any(_has_term(text, t) for t in c.get("client_not") or []):
+            out.add(c["id"])
+    return out
+
+
+def implied_conditions(client: dict, plan: Optional[dict], drugs: list[dict]) -> list[dict]:
+    """Conditions the record, the labs, the medications or the plan imply.
+
+    One dict per concept: {concept, firm, evidence}. Firm = the plan itself is
+    about it, a medication is for it, a lab is past a diagnostic cut-off or a
+    BP reading is ≥ 140/90. Soft = it is only in notes or a softer lab.
+    """
+    found: dict[str, dict] = {}
+
+    def add(cid: str, firm: bool, evidence: str) -> None:
+        cur = found.get(cid)
+        if cur is None or (firm and not cur["firm"]):
+            found[cid] = {"concept": cid, "firm": firm, "evidence": evidence}
+
+    concepts = _concepts()
+    plan = plan or {}
+    # 1. the plan's own topics and presenting symptoms (firm: the plan treats it)
+    topics = [str(t) for t in _as_list(plan.get("primary_topics")) + _as_list(plan.get("contributing_topics"))
+              + _as_list(plan.get("presenting_symptoms"))]
+    for t in topics:
+        ft = _fold(t)
+        for c in concepts:
+            if any(_has_term(ft, term) for term in _concept_terms(c)):
+                add(c["id"], True, f"plan topic {t!r}")
+        if re.search(r"(?<![a-z])(elevated|raised|high) blood pressure", ft):
+            add("hypertension", True, f"plan symptom {t!r}")
+    # 2. medications through drug_match (never a hand-rolled matcher)
+    from fmdb.drug_match import match_drugs
+    for line in _as_list(client.get("current_medications")):
+        for d in match_drugs(str(line), drugs):
+            if d["slug"] in _DRUG_CONDITION:
+                cid, firm = _DRUG_CONDITION[d["slug"]]
+                add(cid, firm, f"medication {_short(line, 40)!r} ({d['slug']})")
+    # 3. labs
+    markers = _as_list(client.get("lab_markers"))
+    for cid, names, test, firm, cut in _LAB_RULES:
+        hit = _marker_value(markers, *names)
+        if hit and test(hit[0]):
+            add(cid, firm, f"{hit[1]} {hit[0]:g} ({cut})")
+    try:
+        sys_bp, dia_bp = float(client.get("bp_systolic") or 0), float(client.get("bp_diastolic") or 0)
+    except (TypeError, ValueError):
+        sys_bp = dia_bp = 0.0
+    if sys_bp >= 140 or dia_bp >= 90:
+        add("hypertension", True, f"BP on the record {sys_bp:g}/{dia_bp:g}")
+    # 4. the client's own notes (soft: words, not a diagnosis). Only the few
+    # conditions the screens turn on, and never a negated mention: coach notes
+    # are full of "no insomnia" and "does not meet the definition of kidney
+    # disease", and an allergy concept is read from known_allergies, not prose.
+    blob = " | ".join(_fold(client.get(k)) for k in _NOTE_FIELDS if client.get(k))
+    for c in concepts:
+        if c["id"] not in _NOTE_CONCEPTS:
+            continue
+        for term in _concept_terms(c):
+            ft = _fold(term)
+            for m in re.finditer(rf"(?<![a-z]){re.escape(ft)}(?![a-z])", blob):
+                if not _NEGATED_BEFORE.search(blob[max(0, m.start() - 45):m.start()]):
+                    add(c["id"], False, f"notes mention {term!r}")
+                    break
+            if c["id"] in found:
+                break
+    return sorted(found.values(), key=lambda d: d["concept"])
+
+
+def augmented_client(ctx: Ctx) -> dict:
+    """The client record with implied-but-unlisted conditions added, so the
+    exercise / ritual screens are not blind to what the record already says.
+    Used only to SCREEN; nothing is written back."""
+    if "aug" not in ctx._cache:
+        c = dict(ctx.client)
+        extra = [d["concept"].replace("-", " ") for d in ctx_implied(ctx)
+                 if d["concept"] not in recorded_concepts(ctx.client)]
+        c["active_conditions"] = _as_list(ctx.client.get("active_conditions")) + extra
+        ctx._cache["aug"] = c
+    return ctx._cache["aug"]
+
+
+def ctx_implied(ctx: Ctx) -> list[dict]:
+    if "implied" not in ctx._cache:
+        ctx._cache["implied"] = implied_conditions(ctx.client, ctx.plan, ctx.drug_records())
+    return ctx._cache["implied"]
+
+
+def has_concept(ctx: Ctx, concept: str) -> bool:
+    return concept in recorded_concepts(ctx.client) or any(d["concept"] == concept for d in ctx_implied(ctx))
+
+
+# ── text gathered from the plan and the app ──────────────────────────────────
+
+
+def menu_days(ctx: Ctx) -> list[dict]:
+    """Every menu day the client can see: [{week, slot, dish, recipe}]."""
+    out: list[dict] = []
+    if ctx.app is not None:
+        for w in ctx.app.get("weekMenus") or []:
+            for d in w.get("days") or []:
+                for s in d.get("slots") or []:
+                    out.append({"week": w.get("week"), "slot": s.get("slot"), "dish": str(s.get("dish") or ""),
+                                "recipe": (s.get("recipe") or {}).get("title") if isinstance(s.get("recipe"), dict) else None,
+                                "today": bool(d.get("today"))})
+        return out
+    menu = (ctx.plan or {}).get("app_menu") or {}
+    for w in menu.get("weeks") or []:
+        for d in w.get("days") or []:
+            for s in d.get("slots") or []:
+                out.append({"week": w.get("week"), "slot": s.get("slot"), "dish": str(s.get("dish") or ""),
+                            "recipe": None, "today": False})
+    return out
+
+
+def menu_strings(ctx: Ctx) -> list[tuple[str, str]]:
+    """(where, text) for every dish, swap and recipe title the client sees."""
+    out = [(f"week {d['week']} {d['slot']}", d["dish"]) for d in menu_days(ctx)]
+    if ctx.app is not None:
+        for slot, ex in (ctx.app.get("mealExtra") or {}).items():
+            for s in (ex or {}).get("swaps") or []:
+                out.append((f"swap {slot}", str(s.get("name") or "")))
+        for r in ctx.app.get("recipePack") or []:
+            out.append(("recipe", str(r.get("title") or "")))
+    return [(w, t) for w, t in out if t.strip()]
+
+
+def grocery_items(ctx: Ctx) -> list[str]:
+    g = (ctx.app or {}).get("grocery") if ctx.app is not None else None
+    if not g:
+        files = sorted((ctx.root / "clients" / ctx.client_id / "meal-plans").glob(f"{ctx.plan_slug}*-grocery.yaml")) if ctx.plan_slug else []
+        g = _load_yaml(files[-1]) if files else None
+    out = []
+    for w in (g or {}).get("weeks") or []:
+        for it in w.get("items") or []:
+            out.append(str(it.get("item") if isinstance(it, dict) else it))
+    return out
+
+
+def plan_client_text(ctx: Ctx) -> list[tuple[str, str]]:
+    """(where, text) of every plan field that reaches the client."""
+    p = ctx.plan or {}
+    out: list[tuple[str, str]] = []
+    for i, pr in enumerate(p.get("lifestyle_practices") or []):
+        for k in ("name", "cadence", "details", "client_note"):
+            out.append((f"practice[{i}].{k}", pr.get(k)))
+    for i, s in enumerate(p.get("supplement_protocol") or []):
+        for k in ("dose", "timing", "client_note", "display_name"):
+            out.append((f"supplement[{i}].{k}", s.get(k)))
+    for i, e in enumerate(p.get("education") or []):
+        out.append((f"education[{i}]", e.get("client_facing_summary")))
+    n = p.get("nutrition") or {}
+    for k in ("pattern", "meal_timing"):
+        out.append((f"nutrition.{k}", n.get(k)))
+    for k in ("add", "reduce"):
+        for i, x in enumerate(n.get(k) or []):
+            out.append((f"nutrition.{k}[{i}]", x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)))
+    for i, r in enumerate(n.get("custom_remedies") or []):
+        out.append((f"custom_remedies[{i}]", json.dumps(r, ensure_ascii=False)))
+    for i, h in enumerate(p.get("status_history") or []):
+        out.append((f"status_history[{i}].reason", h.get("reason")))
+    return [(w, str(t)) for w, t in out if t]
+
+
+# Keys in ClientAppData that are not shown as text, or are the coach's own card.
+_APP_SKIP_KEYS = {"coach", "account", "token", "clientId", "planSlug", "recommended_by", "who",
+                  "imageUrl", "buyUrl", "url", "href", "whatsappPrefill", "razorpay_order_id",
+                  "razorpay_payment_id", "invoice_number", "labVault", "sq", "msqEntries",
+                  "labOrders", "planRef", "aiSuggested"}
+
+
+def app_strings(app: Optional[dict]) -> list[tuple[str, str]]:
+    """(where, text) for every string the app carries, `where` naming the
+    nearest titled item ("remedyLib 'Neem leaf paste'.summary")."""
+    out: list[tuple[str, str]] = []
+
+    def walk(o: Any, path: str) -> None:
+        if isinstance(o, dict):
+            label = o.get("name") or o.get("title") or o.get("q")
+            for k, v in o.items():
+                if k in _APP_SKIP_KEYS:
+                    continue
+                here = re.sub(r"\[\d+\]$", "", path) + (f" {_short(label, 40)!r}" if isinstance(label, str) else "")
+                walk(v, f"{here}.{k}" if path else k)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                walk(v, f"{path}[{i}]")
+        elif isinstance(o, str) and len(o) > 3:
+            out.append((path, o))
+
+    walk(app or {}, "")
+    return out
+
+
+# ── the checks ───────────────────────────────────────────────────────────────
+# Each takes the context and returns Result lines. Registered in CHECKS below
+# with the moments it applies to.
+
+
+def check_lifecycle(ctx: Ctx) -> list[Result]:
+    lc = ctx.lifecycle
+    r = [ok("lifecycle.state", f"{lc.get('state')} — {lc.get('reason')}", "fmdb/plan/lifecycle.py::resolve_lifecycle")]
+    r.append(ok("lifecycle.moment", f"checking for: {ctx.moment}"
+                + (f" · plan {ctx.plan_slug}" if ctx.plan_slug else "")))
+    if not ctx.plan:
+        r.append(fail("lifecycle.plan", "no plan found for this client", "author one first (/author-plan)"))
+        return r
+    status = str(ctx.plan.get("status") or "")
+    if status == "published":
+        r.append(ok("lifecycle.plan_status", "plan is published (activated)"))
+    else:
+        r.append(look("lifecycle.plan_status", f"plan is {status!r}, not published: the app shows the live "
+                      "published plan, so activate this one before sharing", "plan editor → Activate plan"))
+    return r
+
+
+def check_record(ctx: Ctx) -> list[Result]:
+    c = ctx.client
+    r: list[Result] = []
+    tok = str(c.get("app_token") or "")
+    r.append(ok("record.app_token", "app token exists") if len(tok) >= 16
+             else fail("record.app_token", "client has no app_token: there is no app link to share",
+                       "client page → App → create link"))
+    if c.get("intake_submitted_at"):
+        r.append(ok("record.intake", "intake submitted" + (" and finalised" if c.get("intake_finalised_at") else "")))
+        if c.get("intake_reminder_enabled") is True:
+            r.append(fail("record.intake_reminders", "intake reminders still switched on after the intake was "
+                          "submitted: that is a nudge to a client who has already answered", "client.yaml#intake_reminder_enabled"))
+    else:
+        r.append(fail("record.intake", "no submitted intake on the record", "client.yaml#intake_submitted_at"))
+    ins = c.get("intake_insights")
+    r.append(ok("record.intake_insights", "intake insights present") if ins
+             else look("record.intake_insights", "no intake insights (they fire once, on first submit): "
+                       "check the intake view before relying on it", "client.yaml#intake_insights"))
+    if not str(c.get("dietary_preference") or "").strip():
+        r.append(fail("record.diet", "dietary_preference is empty: the menu cannot be screened veg / Jain",
+                      "client.yaml#dietary_preference"))
+    else:
+        r.append(ok("record.diet", f"diet: {c.get('dietary_preference')}"))
+    from fmdb.plan.allergies import resolve_allergies
+    status, items = resolve_allergies(c)
+    if status == "unknown":
+        r.append(look("record.allergies", "allergies were never asked or answered (known_allergies empty): "
+                      "confirm 'none' with the client", "client.yaml#known_allergies"))
+    else:
+        r.append(ok("record.allergies", "allergies: " + (", ".join(items) if items else "none")))
+    from fmdb.plan.dairy import resolve_dairy
+    dairy = resolve_dairy(c)
+    if dairy and dairy["kind"] == "unsure":
+        r.append(look("record.dairy", "a dairy word is on the record but the type is not confirmed, so every "
+                      "surface treats dairy as excluded. Confirm lactose intolerance vs milk-protein allergy",
+                      "intake view → 🥛 Dairy → Confirmed on the call (plan/dairy.py)"))
+    else:
+        r.append(ok("record.dairy", "dairy: " + (dairy["kind"] if dairy else "no issue on the record")))
+    # conditions the record implies but does not list
+    listed = recorded_concepts(c)
+    missing = [d for d in ctx_implied(ctx) if d["concept"] not in listed]
+    if not missing:
+        r.append(ok("record.conditions", "active_conditions covers what the plan, labs, medications and notes imply"))
+    for d in missing:
+        msg = (f"record implies {d['concept'].replace('-', ' ')} ({d['evidence']}) but active_conditions / "
+               "medical_history do not list it: the exercise, supplement and ritual screens read those lists "
+               "and are blind to it")
+        how = "add it to active_conditions (coach decision), then re-run"
+        r.append(fail("record.conditions", msg, how) if d["firm"] else look("record.conditions", msg, how))
+    return r
+
+
+def check_plan_gate(ctx: Ctx) -> list[Result]:
+    """plan-check (check_plan): client_fit, contraindications by concept, drug
+    interactions and depletions, exercise links, menu vs plan, potassium,
+    maintenance shape, orderable products. CRITICAL → FAIL, WARNING → LOOK."""
+    if not ctx.plan_slug:
+        return [na("plan.check", "no plan")]
+    from fmdb.plan import storage as plan_storage
+    from fmdb.plan.checker import check_plan
+    plan = plan_storage.load_plan(ctx.root, ctx.plan_slug)
+    try:
+        client = plan_storage.load_client(ctx.root, ctx.client_id)
+    except FileNotFoundError:
+        client = None
+    findings = check_plan(plan, client, ctx.catalogue())
+    r: list[Result] = []
+    for f in findings:
+        where = f"{f.section}.{f.field}"
+        if f.severity == "CRITICAL":
+            r.append(fail("plan.check", f"{where}: {_short(f.detail, 220)}", "fmdb plan-check " + ctx.plan_slug))
+        elif f.severity == "WARNING":
+            r.append(look("plan.check", f"{where}: {_short(f.detail, 220)}", "fmdb plan-check " + ctx.plan_slug))
+    if not r:
+        info = sum(1 for f in findings if f.severity == "INFO")
+        r.append(ok("plan.check", f"plan-check: no CRITICAL or WARNING ({info} info)"))
+    # Published plans are not re-gated on client_fit by check_plan, so say it here.
+    protos = _as_list(ctx.plan.get("attached_protocols"))
+    if protos:
+        rows = {str(x.get("item")) for x in _as_list(ctx.plan.get("client_fit")) if isinstance(x, dict)}
+        supps = [str(s.get("supplement_slug") or s.get("slug") or "") for s in ctx.plan.get("supplement_protocol") or []]
+        missing = [s for s in supps if s and s not in rows]
+        if missing:
+            r.append(fail("plan.client_fit", "a protocol is attached but these supplements have no client_fit row: "
+                          + ", ".join(missing), "plan → Client fit panel (plan/client_fit.py)"))
+        else:
+            r.append(ok("plan.client_fit", "client_fit row for every protocol supplement"))
+    return r
+
+
+def check_plan_shape(ctx: Ctx) -> list[Result]:
+    p = ctx.plan or {}
+    r: list[Result] = []
+    # start dates
+    start, meals, supps = _ymd(p.get("plan_period_start")), _ymd(p.get("meal_plan_started_on")), _ymd(p.get("supplements_started_on"))
+    if not ctx.is_maintenance:
+        if not meals or not supps:
+            r.append(fail("plan.start_dates", "meal_plan_started_on / supplements_started_on not set: the 12-week "
+                          "clock has no Day 1", "plan → start dates (updatePlanStartDates only)"))
+        else:
+            if start and meals < start:
+                r.append(fail("plan.start_dates", f"meals start {meals} before the plan period {start}"))
+            r.append(look("plan.start_dates", f"plan {start}, meals {meals}, supplements {supps}: confirm these are "
+                          "the dates the client agreed (change only through updatePlanStartDates)"))
+    # plan weeks vs tier
+    weeks = int(p.get("plan_period_weeks") or 0)
+    late = [str(s.get("display_name") or s.get("supplement_slug")) for s in p.get("supplement_protocol") or []
+            if int(s.get("start_week") or 1) > max(weeks, 1)]
+    if late:
+        r.append(fail("plan.weeks", f"supplements start after the plan's {weeks} weeks and would never show: "
+                      + ", ".join(late)))
+    if not ctx.is_maintenance:
+        r.append(look("plan.weeks", f"plan runs {weeks} weeks: confirm that is the tier the client paid for "
+                      "(Sequoya 3 months = 12, Sequoya+ 6 months = 24; a shorter paid term gets a shorter plan)",
+                      "plan_period_weeks"))
+    # full plan
+    style = str(ctx.client.get("meal_plan_style") or "detailed")
+    if ctx.is_maintenance:
+        r.append(na("plan.full_plan", "maintenance: no weekly menu by design"))
+    elif style == "detailed" and not p.get("no_weekly_menu"):
+        r.append(ok("plan.full_plan", "client is on the full (detailed) plan"))
+    else:
+        r.append(look("plan.full_plan", f"meal_plan_style={style!r}, no_weekly_menu={p.get('no_weekly_menu')!r}: "
+                      "every client is on the full plan unless the coach said otherwise. Did she?",
+                      "client.yaml#meal_plan_style"))
+    return r
+
+
+_HEDGE = re.compile(
+    r"evidence (?:is |base |for this )?(?:still )?(?:thin|limited|weak|emerging|preliminary|mixed)"
+    r"|thin on evidence|limited evidence|weak evidence|evidence tier|plausible_emerging|fm_specific_thin"
+    r"|confirm_with_clinician|not (?:yet )?(?:well )?proven", re.I)
+_TITRATE = re.compile(r"\btitrat", re.I)
+_COACH_NAME = re.compile(r"\bShivani\b")
+_FREE_CALL = re.compile(r"\bfree (?:discovery |seed )?call\b", re.I)
+
+
+def check_client_text(ctx: Ctx) -> list[Result]:
+    """No evidence hedging, no 'titrate', no coach name, no 'free call' on any
+    client screen. Plan fields always; the app's own strings when loaded."""
+    r: list[Result] = []
+    sources = plan_client_text(ctx) + [("app." + w, t) for w, t in app_strings(ctx.app)]
+    seen: set[tuple[str, str]] = set()
+    hits: dict[str, list[str]] = {}
+    rules = (("text.hedging", _HEDGE, "evidence-quality caveat"),
+             ("text.titrate", _TITRATE, "'titrate' (say pill counts)"),
+             ("text.coach_name", _COACH_NAME, "coach's name (say 'Coach' or the brand)"),
+             ("text.free_call", _FREE_CALL, "'free call' (say 'book a call')"))
+    for where, text in sources:
+        for rid, rx, _why in rules:
+            m = rx.search(text)
+            if m and (rid, text) not in seen:
+                seen.add((rid, text))
+                hits.setdefault(rid, []).append(
+                    f"{where}: …{_short(text[max(0, m.start() - 40):m.end() + 40], 100)}…")
+    for rid, _rx, why in rules:
+        found = hits.get(rid) or []
+        if len(found) <= 2:
+            r.extend(fail(rid, f"{why} in {h}") for h in found)
+        else:  # app-wide copy: one line, every place listed
+            r.append(fail(rid, f"{why} in {len(found)} places: " + " | ".join(found),
+                          "app copy in client-app.ts / the catalogue, not this client's plan"))
+    if not r:
+        r.append(ok("text.client_voice", "no hedging, 'titrate', coach name or 'free call' in client text"))
+    # status_history reasons render verbatim to the client as "Plan updated"
+    for h in (ctx.plan or {}).get("status_history") or []:
+        reason = str(h.get("reason") or "").strip()
+        if not reason or reason.lower().startswith("activated"):
+            continue
+        shown = re.sub(r"^quick edit\s*[—-]\s*", "", reason, flags=re.I)
+        bad = re.search(r"\d+(?:\.\d+)?\s*(?:mg/dl|ng/ml|pg/ml|µmol|umol|iu/l|u/l|%)|\b[a-z]+-[a-z]+-[a-z]+\b"
+                        r"|out of stock|discontinued|client_fit|plan-check|\back\b|critical", shown, re.I)
+        if bad:
+            r.append(fail("text.status_history", f"status_history reason shows the client coach shorthand "
+                          f"({bad.group(0)!r}): {_short(shown, 120)}", "rewrite in client voice (it renders verbatim)"))
+        else:
+            r.append(look("text.status_history", f"the client reads this as a 'Plan updated' note — still true and "
+                          f"in client voice? {_short(shown, 120)}", "plan.status_history[].reason"))
+    return r
+
+
+def check_menu(ctx: Ctx) -> list[Result]:
+    r: list[Result] = []
+    style = str(ctx.client.get("meal_plan_style") or "detailed")
+    if ctx.is_maintenance or style == "principles" or (ctx.plan or {}).get("no_weekly_menu"):
+        return [na("menu.weeks", "no weekly menu for this client (maintenance / principles / no_weekly_menu)")]
+    menu = (ctx.plan or {}).get("app_menu") or {}
+    if not menu.get("weeks"):
+        r.append(fail("menu.weeks", "plan has no app_menu: the client sees no food at all",
+                      "Activate builds it; else client page → Menu → Detailed (ensureDetailedMenuAction)"))
+    elif menu.get("is_sample"):
+        r.append(fail("menu.weeks", "the menu is a sample, not this client's menu", "plan.app_menu.is_sample"))
+    else:
+        r.append(ok("menu.weeks", f"menu weeks on the plan: {[w.get('week') for w in menu['weeks']]}"))
+    if ctx.app is not None:
+        wm = ctx.app.get("weekMenus") or []
+        if not wm:
+            r.append(fail("menu.app_weeks", "the app shows no menu weeks (weekMenus empty)", "loadClientAppData"))
+        if ctx.app.get("menuIsSample"):
+            r.append(fail("menu.app_weeks", "the app is showing a SAMPLE menu"))
+        # recipes on the next 7 days
+        days = []
+        for w in wm:
+            for d in w.get("days") or []:
+                days.append(d)
+        idx = next((i for i, d in enumerate(days) if d.get("today")), 0)
+        nxt = days[idx:idx + 7]
+        slots = [s for d in nxt for s in d.get("slots") or []]
+        with_recipe = [s for s in slots if isinstance(s.get("recipe"), dict) and s["recipe"].get("title")]
+        if not slots:
+            r.append(fail("menu.next7", "no menu days from today on"))
+        elif not with_recipe:
+            r.append(fail("menu.next7", "no recipes on the next 7 days", "07:45 grocery-backfill writes the pack"))
+        else:
+            main = [s for s in slots if s.get("slot") in ("Breakfast", "Lunch", "Dinner")]
+            bare = [f"{s.get('slot')}: {_short(s.get('dish'), 50)}" for s in main if not isinstance(s.get("recipe"), dict)]
+            r.append(ok("menu.next7", f"{len(with_recipe)}/{len(slots)} slots in the next 7 days carry a recipe"))
+            if bare:
+                r.append(look("menu.next7", f"{len(bare)} main meals with no recipe, e.g. " + "; ".join(bare[:3])))
+        if not ctx.app.get("recipePack"):
+            r.append(fail("menu.recipes", "recipe pack is empty"))
+    # grocery list
+    items = grocery_items(ctx)
+    r.append(ok("menu.grocery", f"grocery list: {len(items)} items") if items
+             else fail("menu.grocery", "no grocery list", "07:45 grocery-backfill / client page → Grocery"))
+    return r
+
+
+# Salt hidden in Indian food. Every item is sodium the plan's "eat less salt"
+# never names dish by dish (cl-911: kala namak on the list, masala chana, an
+# aloe drink with baking soda).
+_SALTY = re.compile(
+    r"kala namak|black salt|chaat masala|\bpickle|\bachar\b|\bpapad|namkeen|bhujia|baking soda|soda bicarb"
+    r"|sodium bicarbonate|\beno\b|soy sauce|instant noodle|maggi|masala (?:roasted )?chana|(?<!un)salted (?:peanuts|nuts|cashews)|\btamari\b"
+    r"|processed cheese|stock cube|bouillon", re.I)
+_SALT_NEGATED = re.compile(r"\b(?:no|without|skip|minus|omit)\b[^+,;()]{0,30}$", re.I)
+# Herbs and medicinal preparations do not belong in a meal slot.
+_HERB_IN_MEAL = re.compile(
+    r"ashwagandha|brahmi|shatavari|triphala|giloy|guduchi|aloe(?: vera)? (?:gel|juice|drink)|mulethi|licorice|liquorice"
+    r"|arjuna|chyawanprash|\bchurna\b|isabgol|psyllium", re.I)
+# A dish name that names a condition reads as medicine and outs the client.
+_CONDITION_DISH = re.compile(
+    r"\bfor (?:diarrh\w*|loose motions?|constipation|acidity|acid reflux|reflux|bloating|gas|diabet\w*|pcos|pcod|thyroid"
+    r"|bp|blood pressure|hypertension|cholesterol|weight loss|ibs|arthritis|gout|an(?:a)?emia|fatty liver|insomnia|sleep"
+    r"|stress|anxiety|immunity|piles|h(?:a)?emorrhoids|ulcers?|colds?|cough|fever|nausea|period pain|cramps|pms"
+    r"|menopause|acne|hair ?fall|detox|kidneys?|liver|heart|gut health|inflammation|migraine)\b"
+    r"|\bdiabetic\b|\banti-inflammatory\b|\bdetox\b|\b(?:bp|pcos|thyroid|diabetes|heart)[- ]friendly\b", re.I)
+_MEAT = re.compile(r"\b(?:chicken|mutton|lamb|goat|pork|beef|fish|prawns?|shrimp|crab|keema|tuna|salmon|bacon|ham"
+                   r"|anchov\w*|sardines?|bone broth|chicken (?:stock|broth)|meat (?:stock|broth)|fish sauce|gelatin)\b", re.I)
+_EGG = re.compile(r"\beggs?\b|\bomelet+e?\b|\bbhurji\b", re.I)
+_JAIN = re.compile(r"\b(?:onions?|garlic|potato(?:es)?|aloo|carrots?|beetroot|radish|mooli|ginger|sweet potato|yam"
+                   r"|shallots?|leeks?)\b", re.I)
+
+
+def _not_negated(text: str, start: int) -> bool:
+    return _SALT_NEGATED.search(text[:start]) is None
+
+
+def check_menu_safety(ctx: Ctx) -> list[Result]:
+    if ctx.is_maintenance or not menu_strings(ctx):
+        return [na("food.safety", "no menu to screen")]
+    r: list[Result] = []
+    strings = menu_strings(ctx)
+    groc = [("grocery", g) for g in grocery_items(ctx)]
+    # menu vs the plan's own eat-less list (menu_vs_plan.py)
+    from fmdb.plan.menu_vs_plan import menu_clashes, reduced_items, scrub_grocery_items
+    reduced = reduced_items(ctx.nutrition)
+    weeks = [{"week": None, "days": [{"slots": [{"slot": w, "dish": t}]}]} for w, t in strings]
+    for c in menu_clashes(weeks, reduced, ctx.data_dir):
+        r.append(fail("food.vs_plan", f"menu goes against the plan's eat-less list: {json.dumps(c, ensure_ascii=False)[:200]}",
+                      "fmdb/plan/menu_vs_plan.py"))
+    groc_items = [{"item": g} for _, g in groc]
+    removed = scrub_grocery_items([dict(x) for x in groc_items], reduced)  # works on a copy
+    for it in removed:
+        r.append(fail("food.vs_plan", f"grocery list stocks something the plan cuts: {it}", "generate-grocery-list.py"))
+    # foods to avoid (the client's own words)
+    avoid = [w.strip().lower() for w in re.split(r"[,;/\n]| and ", str(ctx.client.get("foods_to_avoid") or "")) if len(w.strip()) > 3]
+    # high blood pressure: salt
+    high_bp = has_concept(ctx, "hypertension")
+    groc_heads = [(w, re.split(r"\(", t, 1)[0]) for w, t in groc]  # as menu_vs_plan: the item's own name
+    seen_txt: set = set()
+    for where, text in strings + groc_heads:
+        if text in seen_txt:
+            continue
+        seen_txt.add(text)
+        for m in _SALTY.finditer(text):
+            if high_bp and _not_negated(text, m.start()):
+                r.append(fail("food.salt", f"high-BP client, salty item in {where}: {_short(text, 100)}",
+                              "High-BP food rule (invariants 7 Dec)"))
+                break
+        m = _HERB_IN_MEAL.search(text)
+        if m and where != "grocery":
+            r.append(fail("food.herb_in_meal", f"{m.group(0)!r} served as food in {where}: {_short(text, 100)} — "
+                          "herbs and remedies are prescribed, not menu items", "meal_foods.py gate"))
+        m = _CONDITION_DISH.search(text)
+        if m:
+            r.append(fail("food.condition_name", f"dish name names a condition in {where}: {_short(text, 100)}"))
+    # diet: veg / egg / Jain
+    pref = str(ctx.client.get("dietary_preference") or "").lower()
+    veg = ("veg" in pref and "non" not in pref) or "jain" in pref or "vegan" in pref
+    eggless = veg and "egg" not in pref.replace("eggless", "")
+    for where, text in strings + groc:
+        if veg:
+            m = _MEAT.search(text)
+            if m:
+                r.append(fail("food.diet", f"{pref} client, {m.group(0)!r} in {where}: {_short(text, 90)}", "SAFETY"))
+            elif eggless and _EGG.search(text):
+                r.append(fail("food.diet", f"{pref} client, egg in {where}: {_short(text, 90)}"))
+        if "jain" in pref:
+            m = _JAIN.search(text)
+            if m:
+                r.append(fail("food.diet", f"Jain client, {m.group(0)!r} in {where}: {_short(text, 90)}"))
+    # allergies
+    from fmdb.plan.allergies import resolve_allergies
+    from fmdb.plan.dairy import allergen_items_for_matching, resolve_dairy
+    _st, items = resolve_allergies(ctx.client)
+    items = allergen_items_for_matching(items, resolve_dairy(ctx.client))
+    for a in items:
+        term = str(a).split("(")[0].strip().lower()
+        if len(term) < 3:
+            continue
+        for where, text in strings + groc:
+            if _has_term(_fold(text), _fold(term)):
+                r.append(fail("food.allergy", f"allergen {term!r} in {where}: {_short(text, 90)}"))
+                break
+    for a in avoid:
+        for where, text in strings:
+            if _has_term(_fold(text), _fold(a)) and not re.search(r"\bno\b|without", text, re.I):
+                r.append(look("food.avoid", f"client wrote they avoid {a!r}; {where}: {_short(text, 90)}"))
+                break
+    # food cautions (the client's conditions) — down-rank, never filter, so LOOK
+    try:
+        _scripts_on_path()
+        import food_cautions as fc
+        live = fc.live_cautions(augmented_client(ctx), ctx.plan)
+        for flag in fc.screen_menu([t for w, t in strings if w.startswith("week")], live):
+            r.append(look("food.cautions", _short(flag.line(), 220), "scripts/food_cautions.py"))
+    except Exception as e:  # noqa: BLE001 — cautions are advisory
+        r.append(look("food.cautions", f"food cautions could not run: {type(e).__name__}: {e}"))
+    if not any(x.status == FAIL for x in r):
+        r.insert(0, ok("food.safety", f"menu + grocery screened: plan eat-less list, salt{' (high BP)' if high_bp else ''}, "
+                       f"herbs, condition names, diet ({pref or '?'}), allergies"))
+    return r
+
+
+_NUM_NOUN = re.compile(r"(\d+)\s*[- ]?\s*(eggs?|rotis?|idlis?|dosas?|parathas?|chillas?|cheelas?)\b", re.I)
+_NOUN_NUM = re.compile(r"\b(eggs?|rotis?|idlis?|dosas?|parathas?|chillas?|cheelas?)\b[^()]{0,4}\((\d+)", re.I)
+_GENERIC_WORDS = {"recipe", "style", "with", "and", "easy", "quick", "healthy", "indian", "homemade", "simple",
+                  "classic", "spicy", "light", "made", "fresh", "plain", "small", "bowl", "medium", "cup"}
+
+
+def _counts(text: str) -> dict[str, str]:
+    out = {}
+    for n, noun in _NUM_NOUN.findall(text):
+        out[noun.lower().rstrip("s")] = n
+    for noun, n in _NOUN_NUM.findall(text):
+        out.setdefault(noun.lower().rstrip("s"), n)
+    return out
+
+
+def check_recipes_match(ctx: Ctx) -> list[Result]:
+    if ctx.app is None:
+        return [look("food.recipe_match", "app not loaded: open a few recipes and check each matches its dish")]
+    r: list[Result] = []
+    seen = set()
+    for w in ctx.app.get("weekMenus") or []:
+        for d in w.get("days") or []:
+            for s in d.get("slots") or []:
+                rec = s.get("recipe") if isinstance(s.get("recipe"), dict) else None
+                if not rec or not rec.get("title"):
+                    continue
+                dish, title = str(s.get("dish") or ""), str(rec["title"])
+                key = (dish, title)
+                if key in seen:
+                    continue
+                seen.add(key)
+                comps = " ".join(str(c.get("title") or "") for c in s.get("components") or []) or dish
+                dc, tc = _counts(dish), _counts(title)
+                clash = [f"{k}: dish {dc[k]} vs recipe {tc[k]}" for k in dc if k in tc and dc[k] != tc[k]]
+                if clash:
+                    rx = look if re.search(r"made with \d", dish, re.I) else fail
+                    r.append(rx("food.recipe_match", f"recipe {title!r} on dish {_short(dish, 70)!r} ({'; '.join(clash)})"))
+                    continue
+                words = {x for x in re.findall(r"[a-z]{4,}", title.lower()) if x not in _GENERIC_WORDS}
+                if words and not any(x in comps.lower() for x in words):
+                    r.append(fail("food.recipe_match", f"recipe {title!r} shares no word with its dish {_short(dish, 70)!r}"))
+    if not r:
+        r.append(ok("food.recipe_match", f"{len(seen)} dish/recipe pairs: titles match the dishes"))
+    return r
+
+
+def check_swaps(ctx: Ctx) -> list[Result]:
+    if ctx.is_maintenance:
+        return [na("food.swap", "maintenance: no menu")]
+    if ctx.app is None:
+        return [look("food.swap", "app not loaded: open a meal and check 'Swap this meal' is there")]
+    by_slot: dict[str, set] = {}
+    for d in menu_days(ctx):
+        by_slot.setdefault(str(d["slot"]), set()).add(d["dish"])
+    r = []
+    extra = ctx.app.get("mealExtra") or {}
+    for m in ctx.app.get("meals") or []:
+        slot = str(m.get("slot"))
+        if len(by_slot.get(slot, ())) > 1 and not ((extra.get(slot) or {}).get("swaps")):
+            r.append(fail("food.swap", f"{slot}: the menu has other dishes for this slot but the app offers no "
+                          "'Swap this meal'", "client-app.ts mealExtra[slot].swaps"))
+    return r or [ok("food.swap", "every meal slot with alternatives offers 'Swap this meal'")]
+
+
+def _exercise_levels(entry: dict) -> list[str]:
+    return [str(lv.get("level")) for lv in entry.get("levels") or [] if isinstance(lv, dict)]
+
+
+def check_exercise(ctx: Ctx) -> list[Result]:
+    if ctx.is_maintenance:
+        return [na("exercise.session", "maintenance plans are exempt from a movement session")]
+    p = ctx.plan or {}
+    practices = p.get("lifestyle_practices") or []
+    linked = [(pr, e) for pr in practices for e in pr.get("exercises") or []]
+    r: list[Result] = []
+    if not linked:
+        r.append(fail("exercise.session", "programme plan with no movement session (no practice links a catalogue "
+                      "exercise): no player, no level, no suitability screen", "fmdb/plan/exercise_links.py"))
+    else:
+        r.append(ok("exercise.session", f"{len(linked)} linked exercises in "
+                    f"{len({id(pr) for pr, _ in linked})} practice(s)"))
+    from fmdb.plan.exercise_links import exercise_names, unlinked_practices
+    idx = ctx.raw_dir("exercises")
+    cat_ex = [v for k, v in idx.items() if k == v.get("slug")]
+    for name, slug in unlinked_practices(practices, cat_ex):
+        r.append(fail("exercise.linked", f"practice {name!r} names exercise {slug!r} but links none: the client gets "
+                      "text instead of the player", "link it in practice.exercises"))
+    from fmdb.plan.exercise_screen import screen_exercise
+    client = augmented_client(ctx)
+    for pr, e in linked:
+        slug = str(e.get("exercise") or e.get("slug") or "")
+        entry = idx.get(slug)
+        if entry is None:
+            r.append(fail("exercise.levels", f"{slug!r} is not in the catalogue"))
+            continue
+        level = str(e.get("level") or "")
+        levels = _exercise_levels(entry)
+        if level and levels and level not in levels:
+            r.append(fail("exercise.levels", f"{slug} level {level!r} is not on its ladder {levels}"))
+        v = screen_exercise(entry, client)
+        if v.verdict == "blocked":
+            r.append(fail("exercise.screen", f"{slug} is BLOCKED for this client: "
+                          + "; ".join(f"{n.label}: {_short(n.detail, 80)}" for n in v.notes if n.kind == "block")))
+            continue
+        for n in v.notes:
+            if n.kind != "caution":
+                if n.kind in ("pain", "age"):
+                    r.append(look("exercise.screen", f"{slug}: {n.label} — {_short(n.detail, 120)}"))
+                continue
+            want = re.search(r"\blevel ([A-Za-z0-9]+)\b", n.modification or "")
+            if want and level and want.group(1) != level:
+                r.append(fail("exercise.caution", f"{slug}: client matches {n.label!r}, whose modification asks for "
+                              f"level {want.group(1)}, but the plan prescribes level {level}"))
+            else:
+                r.append(look("exercise.caution", f"{slug} (level {level or '—'}): client matches {n.label!r}; "
+                              f"is the modification honoured in the note? {_short(n.modification, 150)}"))
+    # the app: a player per linked practice, and the movement practice on the Practices tab
+    if ctx.app is not None and linked:
+        sessions = ctx.app.get("exerciseSessions") or []
+        if len(sessions) < len({id(pr) for pr, _ in linked}):
+            r.append(fail("exercise.app", f"{len(sessions)} exercise sessions in the app for "
+                          f"{len({id(pr) for pr, _ in linked})} linked practices"))
+        names = {str(x.get("name")) for x in (ctx.app.get("practices") or [])}
+        for pr, _ in linked:
+            if str(pr.get("name")) not in names and not any(str(pr.get("name"))[:20] in n for n in names):
+                r.append(fail("exercise.app", f"movement practice {pr.get('name')!r} is not on the Practices tab"))
+        if not any(x.status == FAIL for x in r if x.id == "exercise.app"):
+            r.append(ok("exercise.app", f"{len(sessions)} exercise player(s) in the app, on the Practices tab"))
+    return r
+
+
+_EVENT_BOUND = re.compile(
+    r"before (?:your |each |the |every )?(?:next )?(?:blood )?(?:test|draw|lab)|on the day of|the night before your"
+    r"|when you travel|while travel+ing|once only|one[- ]off|\bif you (?:get|have) (?:a )?(?:flare|cold)", re.I)
+_BREATH = re.compile(r"(?:in|inhale|breathe in)(?: for)? (\d+)[^.]{0,40}?(?:out|exhale|breathe out)(?: for)? (\d+)", re.I)
+_RATIO = re.compile(r"\b(\d)\s*[-–]\s*(\d)(?:\s*[-–]\s*(\d))?\b")
+
+
+def _breath_patterns(texts: Iterable[str]) -> set[str]:
+    out = set()
+    for t in texts:
+        for a, b in _BREATH.findall(t or ""):
+            out.add(f"{a}-{b}")
+        for m in _RATIO.finditer(t or ""):
+            out.add("-".join(x for x in m.groups() if x))
+    return out
+
+
+def check_practices(ctx: Ctx) -> list[Result]:
+    r: list[Result] = []
+    if ctx.app is None:
+        return [look("practice.app", "app not loaded: check Today bands and the Practices tab by eye")]
+    pr = ctx.app.get("practices") or []
+    if not pr and not ctx.is_maintenance:
+        r.append(fail("practice.app", "the Practices tab is empty"))
+    for p in pr:
+        name, when, kind, part = str(p.get("name")), str(p.get("when") or ""), p.get("kind"), p.get("part")
+        if _EVENT_BOUND.search(f"{name} {when}"):
+            r.append(fail("practice.guideline", f"{name!r} is event-bound but shows as a {kind} tick "
+                          "(should be a guideline)", "practice-kind.ts::classifyPracticeKind or app_kind: guideline"))
+        if part in (None, "", "anytime"):
+            r.append(look("practice.band", f"{name!r} ({when}) lands in 'anytime', not a time-of-day band. "
+                          "Intended?", "practice cadence names a time (practice-kind.ts::partOfDay)"))
+        if kind == "weekly" and re.fullmatch(r"daily|every day", when.strip(), re.I):
+            r.append(look("practice.when", f"{name!r} is a weekly practice but its label reads {when!r}"))
+    for g in ctx.app.get("guidelines") or []:
+        if re.search(r"\b(?:daily|every day|twice a day|each morning|each night)\b", str(g.get("name")), re.I):
+            r.append(look("practice.guideline", f"guideline {g.get('name')!r} sounds like a daily action (no tick)"))
+    # resources must match what was prescribed (4-7-8 card vs a 4-in / 6-out practice)
+    prescribed = _breath_patterns(
+        [f"{x.get('name')} {x.get('details')}" for x in (ctx.plan or {}).get("lifestyle_practices") or []]
+        + [f"{x.get('name')} {x.get('details')}" for x in pr])
+    for res in ctx.app.get("resources") or []:
+        title = str(res.get("title") or "")
+        if not re.search(r"breath", title + str(res.get("kind") or ""), re.I):
+            continue
+        shown = _breath_patterns([title])
+        if shown and prescribed and not (shown & prescribed):
+            r.append(fail("practice.resource", f"resource {title!r} teaches {sorted(shown)} but the prescribed breath is "
+                          f"{sorted(prescribed)}", "client-app.ts resources"))
+        elif shown and not prescribed:
+            r.append(look("practice.resource", f"resource {title!r}: no breathing practice is prescribed with that pattern"))
+    if not any(x.status in (FAIL, LOOK) for x in r):
+        r.append(ok("practice.app", f"{len(pr)} practices in time bands, guidelines not ticked, resources match"))
+    return r
+
+
+def _ritual_entries(ctx: Ctx) -> list[tuple[str, Optional[dict], str]]:
+    """(name, catalogue remedy or None, timing) for every remedy on the plan."""
+    rem = ctx.raw_dir("home_remedies")
+    by_name = {re.sub(r"[^a-z]", "", str(v.get("display_name") or "").lower()): v for v in rem.values()}
+    out = []
+    for slug in _as_list(ctx.nutrition.get("home_remedies")):
+        out.append((str(slug), rem.get(str(slug)), ""))
+    for c in _as_list(ctx.nutrition.get("custom_remedies")):
+        if not isinstance(c, dict):
+            continue
+        name = str(c.get("name") or c.get("slug") or "")
+        slug = re.sub(r"^custom-", "", str(c.get("slug") or ""))
+        entry = rem.get(slug) or by_name.get(re.sub(r"[^a-z]", "", name.lower()))
+        if entry is None:
+            for v in rem.values():
+                dn = str(v.get("display_name") or "")
+                if dn and len(dn) > 8 and dn.lower() in name.lower():
+                    entry = v
+                    break
+        out.append((name, entry, str(c.get("timing") or c.get("when") or "")))
+    return out
+
+
+def check_rituals(ctx: Ctx) -> list[Result]:
+    r: list[Result] = []
+    entries = _ritual_entries(ctx)
+    client = augmented_client(ctx)
+    from fmdb.plan.supplement_clash import condition_clashes
+    from types import SimpleNamespace
+    rec = SimpleNamespace(active_conditions=client.get("active_conditions") or [],
+                          medical_history=client.get("medical_history") or [],
+                          known_allergies=client.get("known_allergies") or [])
+    _scripts_on_path()
+    try:
+        import food_cautions as fc
+    except Exception:  # noqa: BLE001
+        fc = None
+    morning = False
+    topics_blob = _fold(" ".join(str(t) for t in _as_list((ctx.plan or {}).get("primary_topics"))
+                                 + _as_list((ctx.plan or {}).get("contributing_topics"))
+                                 + _as_list(client.get("active_conditions"))))
+    for name, entry, timing in entries:
+        if re.search(r"wak|morning|empty stomach|first thing", f"{name} {timing}", re.I) or (entry or {}).get("daily_ritual"):
+            morning = True
+        if entry is None:
+            r.append(look("ritual.unknown", f"{name!r} is not a catalogue remedy: no contraindications to test it against"))
+            continue
+        contra = [str(x) for x in entry.get("contraindications") or []]
+        hits = [f"{h['concept']} ({h['record']})" for h in condition_clashes(contra, rec)]
+        if fc is not None:
+            hits += [f"'{t}'" for t in fc.remedy_contraindication_hits(entry, client)
+                     if not any(t in h for h in hits)]
+        if hits:
+            r.append(fail("ritual.contra", f"{name!r} is contraindicated for this client: " + "; ".join(sorted(set(hits))[:4]),
+                          f"data/home_remedies/{entry.get('slug')}.yaml contraindications — remove it AND record "
+                          "the slug in client.yaml#declined_remedies, or the ritual engine re-adds it"))
+            continue
+        ind = [str(x) for x in entry.get("indications") or []]
+        why = [i for i in ind if _has_term(topics_blob, _fold(i).split(" ")[0])]
+        r.append(look("ritual.fit", f"{name!r} is there for {', '.join(ind[:4]) or '?'}; this client's topics are "
+                      f"{_short(topics_blob, 80)}. {'Matched: ' + ', '.join(why) if why else 'No match — does it belong?'}"))
+    if not entries:
+        r.append(look("ritual.morning_drink", "no morning ritual / drink on the plan: does the coach expect one?"))
+    elif not morning:
+        r.append(look("ritual.morning_drink", "remedies on the plan but none in the morning: does the coach expect a morning drink?"))
+    return r
+
+
+_NON_DAILY = re.compile(r"fortnight|every (?:two|2|other|alternate) (?:weeks?|days?)|alternate days?|once (?:a )?week|weekly"
+                        r"|per week|a week|once a month|monthly|every \d+ (?:days|weeks)", re.I)
+
+
+def check_supplements(ctx: Ctx) -> list[Result]:
+    p = ctx.plan or {}
+    supps = p.get("supplement_protocol") or []
+    r: list[Result] = []
+    if ctx.is_maintenance:
+        if len(supps) > MAINTENANCE_MAX_SUPPLEMENTS:
+            r.append(fail("supp.maintenance_count", f"maintenance plan carries {len(supps)} supplements; at most "
+                          f"{MAINTENANCE_MAX_SUPPLEMENTS}, carried over, nothing new"))
+        else:
+            r.append(ok("supp.maintenance_count", f"{len(supps)} supplements (≤ {MAINTENANCE_MAX_SUPPLEMENTS})"))
+    links = _load_yaml(ctx.root / "supplement_links.yaml") or {}
+    rows = links if isinstance(links, list) else (links.get("links") or links.get("products") or [])
+    vita_covers: dict[str, str] = {}
+    for row in rows if isinstance(rows, list) else []:
+        if isinstance(row, dict) and str(row.get("source")) == "vitaone":
+            for s in _as_list(row.get("covers")) + _as_list(row.get("slug")):
+                vita_covers.setdefault(str(s), str(row.get("name") or row.get("key") or row.get("url")))
+    app_s = {str(s.get("name")): s for s in (ctx.app or {}).get("allSupplements") or [] if isinstance(s, dict)}
+    for s in supps:
+        name = str(s.get("display_name") or s.get("supplement_slug") or "?")
+        slug = str(s.get("supplement_slug") or "")
+        link = str(s.get("buy_link") or "")
+        if not link and not s.get("no_buy_link"):
+            r.append(fail("supp.buy_link", f"{name}: no buy link and no_buy_link is not set: the client cannot order it"))
+        elif "fmnutrition" in link and slug in vita_covers:
+            r.append(look("supp.vitaone_first", f"{name} links to FM Nutrition but VitaOne covers {slug} "
+                          f"({vita_covers[slug]}): VitaOne first unless clinical fit says otherwise"))
+        if link:
+            r.append(look("supp.dose_vs_product", f"{name}: dose {_short(s.get('dose'), 60)!r}, timing "
+                          f"{_short(s.get('timing'), 40)!r} — does the product at the link sell this strength/form?",
+                          link))
+        # what the app shows
+        text = f"{s.get('dose') or ''} {s.get('timing') or ''}"
+        app = app_s.get(name) or next((v for k, v in app_s.items() if k and (k in name or name in k)), None)
+        if ctx.app is not None and app is None:
+            r.append(fail("supp.app", f"{name} is on the plan but not in the app's supplements"))
+            continue
+        if app is None:
+            continue
+        nd = _NON_DAILY.search(text)
+        if nd and not app.get("notDaily"):
+            r.append(fail("supp.cadence", f"{name} is {nd.group(0)!r} on the plan "
+                          "but the app shows it as a DAILY tick (no notDaily): the client will take it every day",
+                          "practice-kind.ts::supplementCadence does not read this wording"))
+        shown = str(app.get("dose") or "")
+        if shown.count("(") != shown.count(")"):
+            r.append(fail("supp.dose_text", f"{name}: the app cuts the dose mid-bracket: {shown!r} "
+                          f"(plan: {_short(s.get('dose'), 60)!r})"))
+        unit = re.search(r"\b(capsules?|tablets?|teaspoons?|tsp|scoops?|drops?|sachets?|softgels?)\b", str(s.get("dose") or ""), re.I)
+        if unit and not re.search(unit.group(1)[:3], shown, re.I):
+            r.append(look("supp.dose_text", f"{name}: plan says {_short(s.get('dose'), 60)!r} but the app shows "
+                          f"{shown!r} — the client doses in {unit.group(1)}, not grams/mg"))
+    if not supps:
+        r.append(ok("supp.none", "no supplements on this plan"))
+    return r
+
+
+def check_labs(ctx: Ctx) -> list[Result]:
+    r: list[Result] = []
+    c = ctx.client
+    markers = _as_list(c.get("lab_markers"))
+    odir = ctx.root / "clients" / ctx.client_id / "orders"
+    orders = [o for o in (_load_yaml(p) for p in sorted(odir.glob("*.yaml"))) if isinstance(o, dict)] if odir.exists() else []
+    app_orders = {str(o.get("order_id")): o for o in (ctx.app or {}).get("labOrders") or [] if isinstance(o, dict)}
+    results_on = _ymd(c.get("lab_markers_date"))
+    for o in orders:
+        oid, status, prov = str(o.get("order_id")), str(o.get("status") or ""), str(o.get("provider") or "")
+        if status in ("cancelled", "refunded"):
+            continue
+        if prov and prov != "thyrocare":
+            r.append(look("labs.provider", f"order {oid} is with {prov}: Thyrocare is primary, Acumen the backup — intended?"))
+        placed = _ymd(o.get("sample_collected_on")) or _ymd(o.get("paid_at")) or _ymd(o.get("created_at"))
+        arrived = bool(results_on and placed and results_on >= placed) or bool(o.get("results_snapshot_date"))
+        shown = str((app_orders.get(oid) or {}).get("status") or status)
+        if arrived and shown != "results_in":
+            r.append(fail("labs.order_status", f"order {oid}: results are on file ({results_on}) but the app says "
+                          f"{shown!r} (e.g. 'we're arranging your home collection')", "lab-order-arrived.ts"))
+        elif arrived:
+            r.append(ok("labs.order_status", f"order {oid}: results in" + (f" (stored {status!r}, app derives it)" if status != "results_in" else "")))
+        else:
+            r.append(look("labs.order_status", f"order {oid} is {status!r} with {prov or '?'}: no results yet — is that right?"))
+        flags = _as_list(o.get("pretest_flags"))
+        if flags:
+            r.append(look("labs.pretest", f"order {oid} pre-test flags (read the results against them): "
+                          + _short("; ".join(str((f.get("note") or f.get("label") or f.get("match")) if isinstance(f, dict) else f)
+                                    for f in flags), 200)))
+    if markers:
+        if c.get("results_shared_on"):
+            r.append(ok("labs.results_shared", f"results shared to the app on {c.get('results_shared_on')}"))
+        else:
+            r.append(look("labs.results_shared", "labs are on file but results_shared_on is not set: the client sees "
+                          "no results. Coach decision — ask her", "client page → Results → Share"))
+        if ctx.app is not None:
+            vault = (ctx.app.get("labVault") or {}).get("groups") or []
+            r.append(ok("labs.vault", f"lab vault: {len(vault)} groups") if vault
+                     else fail("labs.vault", "labs on file but the app's lab vault is empty"))
+            res = ((ctx.app.get("sq") or {}).get("results") or {}) if c.get("results_shared_on") else {}
+            if c.get("results_shared_on"):
+                r.append(ok("labs.body_age", f"body age shows: {res['bodyAge'].get('value')}") if res.get("bodyAge")
+                         else look("labs.body_age", "results shared but no body age on the Results screen"))
+    else:
+        r.append(na("labs.results_shared", "no labs on file yet"))
+    # high BP → aldosterone + renin screen
+    if has_concept(ctx, "hypertension"):
+        blob = _fold(json.dumps([(ctx.plan or {}).get("lab_orders"), (ctx.plan or {}).get("referrals"),
+                                 [m.get("marker_name") for m in markers if isinstance(m, dict)]], default=str))
+        if "aldosterone" in blob or "renin" in blob:
+            r.append(ok("labs.bp_screen", "high BP: aldosterone + renin ordered, referred or on file"))
+        else:
+            r.append(look("labs.bp_screen", "high BP but no aldosterone + renin ordered, referred or on file "
+                          "(Endocrine Society 2025: screen everyone with hypertension)", "author_gate._check_bp_screen"))
+    return r
+
+
+def _app_client_keys() -> tuple[str, ...]:
+    import ast
+    src = (WEB_SCRIPTS / "app-staging-action.py").read_text(encoding="utf-8")
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "_APP_CLIENT_KEYS" for t in node.targets):
+            return tuple(ast.literal_eval(node.value))
+    return ()
+
+
+def check_staging(ctx: Ctx) -> list[Result]:
+    """The Fly app reads ~/fm-plans-staging: the client, the plan and every
+    client.yaml key in _APP_CLIENT_KEYS must be there and current."""
+    if ctx.staging is None or not ctx.staging.exists():
+        return [look("app.staged", "staging tree not found here: check on the Mac", "~/fm-plans-staging")]
+    r: list[Result] = []
+    sc = _load_yaml(ctx.staging / "clients" / ctx.client_id / "client.yaml")
+    if not isinstance(sc, dict):
+        return [fail("app.staged", "client is not staged to Fly (no client.yaml in fm-plans-staging)",
+                     "app-staging-action.py runs per minute; check pm2 fm-coach-cron")]
+    stale = []
+    for k in _app_client_keys():
+        if k in ctx.client and ctx.client.get(k) not in (None, "", [], {}) and sc.get(k) != ctx.client.get(k):
+            stale.append(k)
+    if stale:
+        r.append(fail("app.staged", f"{len(stale)} app keys differ between the Mac and Fly staging: "
+                      + ", ".join(stale[:10]) + (" …" if len(stale) > 10 else ""),
+                      "wait a minute for the reconciler and re-run; if it persists, app-staging-action.py"))
+    else:
+        r.append(ok("app.staged", "client.yaml app keys match Fly staging"))
+    if ctx.plan_slug and str((ctx.plan or {}).get("status")) == "published":
+        sp = list((ctx.staging / "published").glob(f"{ctx.plan_slug}*.yaml"))
+        if not sp:
+            r.append(fail("app.staged_plan", "published plan is not in fm-plans-staging/published"))
+        else:
+            sdoc = _load_yaml(sp[-1]) or {}
+            if str(sdoc.get("updated_at")) != str((ctx.plan or {}).get("updated_at")):
+                r.append(fail("app.staged_plan", f"staged plan is older ({sdoc.get('updated_at')}) than the Mac's "
+                              f"({(ctx.plan or {}).get('updated_at')})", "re-run in a minute"))
+            else:
+                r.append(ok("app.staged_plan", "published plan staged and current"))
+    return r
+
+
+def check_app(ctx: Ctx) -> list[Result]:
+    r: list[Result] = []
+    if ctx.offline:
+        return [look("app.loads", "offline: open the app on the local coach server and walk it by eye")]
+    if ctx.app is None:
+        return [fail("app.loads", f"could not load the client's app: {ctx.app_error}",
+                     "pm2 fm-coach on :3002, or pass --base-url")]
+    mode = str(ctx.app.get("mode") or "")
+    want = "MAINTENANCE" if ctx.is_maintenance else "ACTIVE"
+    r.append(ok("app.loads", f"app loads: mode {mode}, shell {ctx.app.get('appShell') or 'v1'}") if mode == want or
+             (ctx.moment == "expiry" and mode in ("ACTIVE", "REVIEW"))
+             else look("app.loads", f"app mode is {mode!r} (expected {want}) — onboarding / review / library?"))
+    if str(ctx.app.get("planSlug") or "") != str(ctx.plan_slug or ""):
+        r.append(fail("app.plan", f"the app shows plan {ctx.app.get('planSlug')!r}, not {ctx.plan_slug!r}"))
+    token = str(ctx.client.get("app_token") or "")
+    base = (ctx.base_url or "").rstrip("/")
+    for q in ("", "?week=1", "?show=grocery"):
+        st, body = ctx.fetch(f"{base}/app/{token}/print{q}")
+        if st != 200:
+            r.append(fail("print.page", f"print page {q or '(default)'} → HTTP {st}"))
+        elif "Back to your app" not in body or f"/app/{token}" not in body:
+            r.append(fail("print.page", f"print page {q or '(default)'} has no back link to the app"))
+        elif "There is no menu" in body or "no menu to print" in body.lower():
+            r.append(fail("print.page", f"print page {q or '(default)'} says there is no menu"))
+        else:
+            r.append(ok("print.page", f"print page {q or '(menu, recipes, shopping list)'} renders with a back link"))
+    if ctx.fly_url:
+        st, body = ctx.fetch(f"{ctx.fly_url.rstrip('/')}/app/{token}/print?show=menu")
+        if st == 200 and "Back to your app" in body:
+            r.append(ok("app.fly", "Fly serves this client's print page (data staged and readable there)"))
+        else:
+            r.append(fail("app.fly", f"Fly print page → HTTP {st}: the live app may not have this client's data",
+                          "fm-plans-staging + Mutagen; flyctl status"))
+    return r
+
+
+def check_contact(ctx: Ctx) -> list[Result]:
+    """The coach does not chase clients: nothing queued that nudges, books or polls."""
+    pend = _load_yaml(ctx.root / "_pending_sends.yaml")
+    items = pend if isinstance(pend, list) else (pend or {}).get("items") or []
+    mine = [x for x in items if isinstance(x, dict) and str(x.get("client_id")) == ctx.client_id]
+    chase = [x for x in mine if re.search(r"book|nudge|remind|poll|chase|broadcast", json.dumps(x, default=str), re.I)]
+    if chase:
+        return [fail("contact.gate", f"{len(chase)} queued send(s) look like chasing (booking / nudge / poll)",
+                     "_pending_sends.yaml; contact-gate.ts::mayContact")]
+    return [ok("contact.gate", f"no chasing sends queued ({len(mine)} queued for this client)")]
+
+
+def check_lifecycle_moment(ctx: Ctx) -> list[Result]:
+    lc, p, c = ctx.lifecycle, ctx.plan or {}, ctx.client
+    end = _ymd(lc.get("planEndsOn"))
+    r: list[Result] = []
+    if ctx.moment == "maintenance":
+        r.append(ok("maint.back_on_track", "back on track plan written") if c.get("back_on_track_plan") or p.get("back_on_track_plan")
+                 else fail("maint.back_on_track", "no back on track plan: maintenance never starts without one",
+                           "scripts/generate-back-on-track.py"))
+        r.append(ok("maint.paid_through", f"maintenance paid through {c.get('maintenance_paid_through')}")
+                 if c.get("maintenance_paid_through")
+                 else fail("maint.paid_through", "maintenance_paid_through is not set: the app cannot tell maintenance "
+                           "from lapsed", "client.yaml#maintenance_paid_through"))
+        term = c.get("maintenance_term_months")
+        if term not in (6, "6"):
+            r.append(look("maint.term", f"maintenance term is {term!r} months: the offer is 6 months only"))
+        r.append(look("maint.checkin", "monthly check-in and a light touch: confirm the monthly card and the "
+                      "check-in rhythm are what the coach agreed", "plan.monthly_cards; generate-monthly-card.py"))
+        days = _days_since_open(ctx)
+        if days is not None and days >= 14:
+            r.append(look("maint.dormancy", f"client last opened the app {days} days ago: weekly content pauses after 14"))
+        return r
+    if end:
+        letter_day = end - dt.timedelta(days=RENEWAL_LEAD_DAYS)
+        lapse_day = end + dt.timedelta(days=ENDED_GRACE_DAYS)
+        if ctx.moment == "launch":
+            r.append(ok("renewal.timing", f"plan ends {end}; renewal letter due {letter_day}; lapses {lapse_day} without a decision"))
+            return r
+        # expiry
+        dec = (_load_yaml(ctx.root / "_renewal_decisions.yaml") or {}).get(ctx.plan_slug or "")
+        letters = list((ctx.root / "_renewal_letters").glob(f"{ctx.plan_slug}*.yaml"))
+        letter = _load_yaml(letters[-1]) if letters else None
+        if dec:
+            r.append(ok("renewal.decision", f"renewal decision: {dec.get('decision') if isinstance(dec, dict) else dec}"))
+        else:
+            r.append(look("renewal.decision", f"no renewal decision for {ctx.plan_slug}: renew / maintenance / not renewing?",
+                          "decisions inbox"))
+        if isinstance(letter, dict):
+            sched = _ymd(letter.get("scheduled_for"))
+            if not letter.get("offer_kind"):
+                r.append(fail("renewal.letter", "renewal letter has no offer_kind"))
+            if sched and sched != letter_day:
+                r.append(look("renewal.letter", f"renewal letter scheduled {sched}, rule says {letter_day} (2 days before the end)"))
+            else:
+                r.append(ok("renewal.letter", f"renewal letter {letter.get('status')} for {sched}, offer {letter.get('offer_kind')}"))
+        elif ctx.today >= letter_day:
+            r.append(fail("renewal.letter", f"no renewal letter queued and it was due {letter_day}", "/author-renewal"))
+        else:
+            r.append(look("renewal.letter", f"no renewal letter yet; due {letter_day}", "/author-renewal"))
+        r.append(_spend_after_lapse(ctx, lapse_day))
+    return r
+
+
+def _days_since_open(ctx: Ctx) -> Optional[int]:
+    doc = _load_yaml(ctx.root / "clients" / ctx.client_id / "_app_opens.yaml") or {}
+    opens = [d for d in (_ymd(x) for x in _as_list(doc.get("opens") if isinstance(doc, dict) else None)) if d]
+    return (ctx.today - max(opens)).days if opens else None
+
+
+def _spend_after_lapse(ctx: Ctx, lapse_day: dt.date) -> Result:
+    f = ctx.root / "clients" / ctx.client_id / "_api_usage.jsonl"
+    late = 0
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            d = _ymd(row.get("ts") or row.get("at")) if isinstance(row, dict) else None
+            if d and d > lapse_day:
+                late += 1
+    if late:
+        return fail("expiry.spend", f"{late} paid API call(s) logged after the lapse date {lapse_day}",
+                    "every paid script must call refuse_if_expired")
+    return ok("expiry.spend", f"no paid calls after {lapse_day}; refuse_if_expired stops spend once lapsed")
+
+
+# (check, moments it runs at)
+CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
+    (check_lifecycle, MOMENTS),
+    (check_record, MOMENTS),
+    (check_plan_gate, MOMENTS),
+    (check_plan_shape, MOMENTS),
+    (check_client_text, MOMENTS),
+    (check_menu, MOMENTS),
+    (check_menu_safety, MOMENTS),
+    (check_recipes_match, ("launch", "expiry")),
+    (check_swaps, ("launch", "expiry")),
+    (check_exercise, MOMENTS),
+    (check_practices, MOMENTS),
+    (check_rituals, MOMENTS),
+    (check_supplements, MOMENTS),
+    (check_labs, MOMENTS),
+    (check_staging, MOMENTS),
+    (check_app, MOMENTS),
+    (check_contact, MOMENTS),
+    (check_lifecycle_moment, MOMENTS),
+]
+
+
+# ── entry points ─────────────────────────────────────────────────────────────
+
+
+class Refused(Exception):
+    """Not in care: the check does not run (expired plans cost nothing)."""
+
+
+def find_client(root: Path, needle: str) -> Optional[str]:
+    if (root / "clients" / needle / "client.yaml").exists():
+        return needle
+    low = needle.lower()
+    hits = []
+    for p in sorted((root / "clients").glob("*/client.yaml")):
+        doc = _load_yaml(p) or {}
+        if low in str(doc.get("display_name") or "").lower():
+            hits.append(p.parent.name)
+    return hits[0] if len(hits) == 1 else None
+
+
+def _pick_plan(root: Path, client_id: str, lifecycle: dict, explicit: Optional[str]) -> tuple[Optional[str], Optional[dict]]:
+    from fmdb.plan.lifecycle import load_all_plans
+    plans = [p for p in load_all_plans(root) if p.get("client_id") == client_id]
+    want = explicit or lifecycle.get("planSlug")
+    if not want:
+        live = [p for p in plans if str(p.get("status")) in ("published", "ready_to_publish", "draft")]
+        live.sort(key=lambda p: (str(p.get("status")) == "published", str(p.get("plan_period_start") or "")), reverse=True)
+        want = live[0].get("slug") if live else None
+    plan = next((p for p in plans if p.get("slug") == want), None)
+    return want, plan
+
+
+def build_context(root: Path, needle: str, *, today: Optional[dt.date] = None, moment: Optional[str] = None,
+                  plan_slug: Optional[str] = None, staging: Optional[Path] = None, offline: bool = False,
+                  base_url: Optional[str] = DEFAULT_BASE_URL, fly_url: Optional[str] = DEFAULT_FLY_URL,
+                  app_html: Optional[str] = None) -> Ctx:
+    from fmdb.plan.lifecycle import IN_CARE, load_all_plans, load_decisions, resolve_lifecycle
+    today = today or dt.date.today()
+    cid = find_client(root, needle)
+    if not cid:
+        raise LookupError(f"no single client matches {needle!r}")
+    client = _load_yaml(root / "clients" / cid / "client.yaml") or {}
+    plans = load_all_plans(root)
+    lc = resolve_lifecycle(client, [p for p in plans if p.get("client_id") == cid], today, load_decisions(root))
+    if lc["state"] not in IN_CARE:
+        raise Refused(f"{cid} is {lc['state']} ({lc.get('reason')}): not in care, so no launch check. "
+                      "Expired plans cost nothing.")
+    slug, plan = _pick_plan(root, cid, lc, plan_slug)
+    if moment is None:
+        if lc["state"] == "maintenance" or (plan or {}).get("is_maintenance"):
+            moment = "maintenance"
+        elif lc["state"] == "ending":
+            moment = "expiry"
+        else:
+            moment = "launch"
+    ctx = Ctx(root=root, client_id=cid, client=client, plan=plan, plan_slug=slug, lifecycle=lc, moment=moment,
+              today=today, staging=staging, offline=offline, base_url=None if offline else base_url,
+              fly_url=None if offline else fly_url)
+    if app_html is not None:
+        ctx.app = parse_app_html(app_html)
+        if ctx.app is None:
+            ctx.app_error = "the saved page carried no app data"
+    else:
+        load_app(ctx)
+    return ctx
+
+
+def run(ctx: Ctx, only: Optional[Iterable[str]] = None) -> list[Result]:
+    want = set(only) if only else None
+    out: list[Result] = []
+    for fn, moments in CHECKS:
+        name = fn.__name__.replace("check_", "")
+        if want is not None and name not in want:
+            continue
+        if ctx.moment not in moments:
+            continue
+        try:
+            out.extend(fn(ctx))
+        except Exception as e:  # noqa: BLE001 — a crashed check must be seen, never silently passed
+            out.append(fail(f"{name}.crashed", f"check could not run: {type(e).__name__}: {e}"))
+    return out
+
+
+def exit_code(results: list[Result]) -> int:
+    return 1 if any(r.status == FAIL for r in results) else 0
+
+
+def render_text(ctx: Ctx, results: list[Result]) -> str:
+    counts = {s: sum(1 for r in results if r.status == s) for s in (PASS, FAIL, LOOK, NA)}
+    name = ctx.client.get("display_name") or ctx.client_id
+    lines = [f"launch-check {ctx.client_id} ({name}) · {ctx.moment} · {ctx.today}",
+             f"  {counts[FAIL]} FAIL · {counts[LOOK]} LOOK · {counts[PASS]} PASS · {counts[NA]} N/A", ""]
+    group = None
+    for r in results:
+        if r.group != group:
+            group = r.group
+            lines.append(f"[{group}]")
+        lines.append(f"  {r.status:4s}  {r.id}  {r.message}")
+        if r.how and r.status in (FAIL, LOOK):
+            lines.append(f"        → {r.how}")
+    lines.append("")
+    lines.append("NO-GO: fix every FAIL before the link is shared." if counts[FAIL]
+                 else "No FAIL. Walk the LOOK items (/launch-check), then GO." if counts[LOOK] else "GO.")
+    return "\n".join(lines)
+
+
+def render_json(ctx: Ctx, results: list[Result]) -> str:
+    return json.dumps({
+        "client_id": ctx.client_id, "plan_slug": ctx.plan_slug, "moment": ctx.moment,
+        "lifecycle": ctx.lifecycle.get("state"), "today": ctx.today.isoformat(),
+        "app_loaded": ctx.app is not None, "app_error": ctx.app_error,
+        "counts": {s: sum(1 for r in results if r.status == s) for s in (PASS, FAIL, LOOK, NA)},
+        "go": not any(r.status == FAIL for r in results),
+        "results": [r.as_dict() for r in results],
+    }, ensure_ascii=False, indent=1)
+
+
+def plans_root() -> Path:
+    return Path(os.environ.get("FMDB_PLANS_DIR") or Path.home() / "fm-plans").expanduser()
+
+
+def staging_root() -> Path:
+    return Path(os.environ.get("FMDB_STAGING_DIR") or Path.home() / "fm-plans-staging").expanduser()

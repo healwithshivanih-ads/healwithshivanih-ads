@@ -147,6 +147,12 @@ Check, in this order, and state the verdict per item rather than a general impre
 Write the findings down for the coach. If a check fails, fix it and re-submit through
 the gate — do not report an assessment as ready with a known-soft finding buried.
 
+## 5. Final step: the launch check, before the link is shared
+
+The assessment leads to a plan; once the coach activates it, and before the app link
+goes to the client, run `/launch-check <client>` (`fm-database-web/scripts/launch-check.py`,
+$0). Any FAIL is a NO-GO; walk every LOOK. Checklist: `docs/claude/launch-checklist.md`.
+
 ## What the gate does NOT check
 
 It cannot score clinical reasoning, tone, or whether an ATM classification is
