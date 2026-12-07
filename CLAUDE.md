@@ -79,6 +79,7 @@ Each line is a pointer, not the full rule: open the linked file before changing 
 - **A lapsed client keeps a published plan forever.** Every cron / generator that drafts or nudges off a published plan must also check lapsed; `force` never overrides it. → [v0.84](docs/claude/invariants-v0.81-v0.91.md)
 - **The coach does not chase clients.** No booking links, nudges, polls or broadcasts; `contact-gate.ts::mayContact(lifecycle, purpose)` guards every send, `session_booking` is refused for every state. → [v0.87](docs/claude/invariants-v0.81-v0.91.md)
 - `scripts/client-brief.py <id|name>` is the one briefing; the `/client` skill and the author-* skills start with it. → [v0.87](docs/claude/invariants-v0.81-v0.91.md)
+- **`/launch-check <client>` before any app link is shared** (new plan, maintenance, programme end); a FAIL is a NO-GO. → [checklist](docs/claude/launch-checklist.md)
 
 **Plans and safety**
 - **A protocol is a template.** Every plan with a protocol needs a `client_fit` row per supplement (CRITICAL in draft/ready); `_client_screens.yaml` reads the REAL product's ingredients; rows never carry to a successor; the plan editor must not save `client_fit`. → [v0.86](docs/claude/invariants-v0.81-v0.91.md)
@@ -113,6 +114,7 @@ Each line is a pointer, not the full rule: open the linked file before changing 
 | [docs/claude/history-v0.5-v0.60.md](docs/claude/history-v0.5-v0.60.md) | v0.5 → v0.60 | the original build: entities, ingest pipeline, atomic approval, plan lifecycle, AI sanity check, render, letters, sessions |
 | [docs/claude/architecture-and-file-map.md](docs/claude/architecture-and-file-map.md) | architecture, annotated file map, content sources | entity types, evidence tiers, validator rules, storage layout, what each script does |
 | [docs/claude/run-and-cli.md](docs/claude/run-and-cli.md) | setup, dev server, PM2, routes, CLI, UI-level invariants | tab names, session types, letter types, templates, PM2 env reload, removed routes |
+| [docs/claude/launch-checklist.md](docs/claude/launch-checklist.md) | launch quality checklist | what `/launch-check` verifies |
 | [docs/claude/roadmap-and-backlog.md](docs/claude/roadmap-and-backlog.md) | historical roadmap and backlog | what was planned; check git log before trusting "pending" |
 
 Other docs: `docs/FOOD_DIARY_PLAN.md`, `docs/INTEREST_TRACKING_PLAN.md`, `docs/SESSION_CONNECTOR_PLAN.md`, `fm-database-web/docs/COACH_APP_RESTRUCTURE_REVIEW.md`, `DEPLOY_FLY.md`, `MUTAGEN_SYNC.md`.

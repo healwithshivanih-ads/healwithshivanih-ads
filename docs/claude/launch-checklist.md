@@ -1,0 +1,184 @@
+# Launch checklist: nothing reaches a client's phone until it passes
+
+**Runner:** `fm-database/.venv/bin/python fm-database-web/scripts/launch-check.py <client_id|name>`
+(`--json`, `--moment launch|maintenance|expiry`, `--plan <slug>`, `--offline`, `--no-fly`).
+**Skill:** `/launch-check <client>` runs the runner, walks every LOOK item, ends with GO / NO-GO.
+**Logic:** `fm-database/fmdb/plan/launch_check.py`. **Tests:** `fm-database/tests/test_launch_check.py`.
+
+## Why
+
+Sanjay (cl-911) went live on 5 Dec 2026 and took three days of fixes after his link was
+shared: no menu, the wall sit written as prose, a lab order stuck at "paid", results not
+shared, no meal swap, no print. Through all of it `fmdb plan-check` said **"0 findings —
+clean"**, because it reads the plan YAML and most of what went wrong was in what the app
+built from it. The runner reads both: the plan, and the app data the client actually sees.
+
+## When it runs
+
+| Moment | Trigger | Picked automatically when |
+|---|---|---|
+| `launch` | every new client or new plan, **before the app link is shared** | lifecycle is `onboarding` or `active` |
+| `maintenance` | a client moves from programme to maintenance | lifecycle is `maintenance`, or the plan has `is_maintenance: true` |
+| `expiry` | a programme reaches its end (renewal) | lifecycle is `ending` (15 days before the end) |
+
+**Never on a lapsed, archived or prospect client.** The runner resolves the lifecycle through
+`fmdb/plan/lifecycle.py::resolve_lifecycle` and refuses (exit 3) anything outside `IN_CARE`.
+A roster sweep starts from `fm-database-web/scripts/in-care.py`, and only when the coach asks.
+
+## How it reads the app (and why not from Fly)
+
+Every `/app/<token>` render **on Fly** is logged as a client open (`app-opens.ts`), which
+feeds adoption, "uses the app" in the brief, and the 14-day menu dormancy pause. A check
+that opened the client's app on Fly would fake all three. So the runner reads the app from
+the **local coach server** (`http://localhost:3002/app/<token>`, pm2 `fm-coach`): the same
+`loadClientAppData`, rendered without logging, carried in the page's React payload, which
+`launch_check.parse_app_html` decodes. Fly is checked through `/app/<token>/print`, which
+logs nothing. Never `curl` Fly's `/app/<token>` page itself.
+
+## Output
+
+`PASS` checked and fine · `FAIL` checked and wrong, **the link is not shared** · `LOOK` a
+person must look (a coach decision, or something a program cannot judge) · `N/A` does not
+apply at this moment. Exit 1 on any FAIL. A check that crashes is a FAIL, never a silent pass.
+`$0`: no Anthropic call or import (a test pins it). Read-only: it never changes client data
+or plans; it reports and the coach decides.
+
+## The checklist
+
+**Auto** = the runner decides. **Look** = the runner prints it and the skill walks it.
+"App:" names the `ClientAppData` field (`src/lib/fmdb/client-app.ts::loadClientAppData`).
+
+### 1. Lifecycle and record
+
+| Id | Condition | How it is verified | |
+|---|---|---|---|
+| `lifecycle.state` | client is in care; the moment fits the state | `resolve_lifecycle`; refuses lapsed / archived / prospect | Auto |
+| `lifecycle.plan_status` | the plan being shared is published | `plan.status` | Auto (LOOK if draft) |
+| `record.app_token` | an app link exists | `client.yaml#app_token` (≥ 16 chars) | Auto |
+| `record.intake` | intake submitted (and finalised); reminders off once submitted | `intake_submitted_at`, `intake_finalised_at`, `intake_reminder_enabled` | Auto |
+| `record.intake_insights` | intake insights present (they fire once, on first submit) | `client.yaml#intake_insights` | Auto (LOOK) |
+| `record.diet` | `dietary_preference` set, so veg / Jain can be screened | `client.yaml` | Auto |
+| `record.allergies` | allergies asked and answered (an empty list is "never asked") | `plan/allergies.py::resolve_allergies` | Auto (LOOK) |
+| `record.dairy` | a dairy word on the record has a confirmed type | `plan/dairy.py::resolve_dairy` (`unsure` = excluded everywhere) | Auto (LOOK) |
+| `record.conditions` | everything the record implies is in `active_conditions` / `medical_history` — or the exercise, supplement and ritual screens are blind (cl-911: notes said raised BP, list was empty) | concepts from `data/_condition_terms.yaml` matched against: plan topics + presenting symptoms (FAIL), medications via `drug_match.match_drugs` (FAIL for BP / statin / thyroxine classes), labs past a diagnostic cut-off (HbA1c ≥ 6.5, fasting glucose ≥ 126, TSH > 10: FAIL; LDL, TG, eGFR, urate, homocysteine: LOOK), BP on the record ≥ 140/90 (FAIL), the client's own notes, never a negated mention (LOOK) | Auto |
+
+### 2. Plan safety
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `plan.check` | `check_plan` has no CRITICAL (FAIL) and every WARNING is looked at (LOOK). This is the one gate for: `client_fit` per protocol supplement; contraindications **by concept, firm vs soft vs unnamed** (`supplement_clash.py`); drug interactions, spacing and depletions (`drug_match.py`); the potassium guard; dosha mismatches; exercise links + the movement session (`exercise_links.py`); menu vs plan (`menu_vs_plan.py`); orderable products; maintenance shape | `fmdb plan-check <slug>` | Auto |
+| `plan.client_fit` | a published plan with a protocol still has a `client_fit` row per supplement (check_plan stops gating once published) | `plan.client_fit[].item` vs `supplement_protocol` | Auto |
+| `plan.start_dates` | `meal_plan_started_on` + `supplements_started_on` set, not before the plan period, and the dates the client agreed | plan YAML; change only through `updatePlanStartDates` | Auto + LOOK |
+| `plan.weeks` | no supplement starts after the plan's last week; the length is the tier paid for (Sequoya 12, Sequoya+ 24, shorter paid terms shorter) | `plan_period_weeks`, `start_week` | Auto + LOOK |
+| `plan.full_plan` | client on the full (detailed) plan unless the coach said otherwise | `client.yaml#meal_plan_style` (absent = detailed), `plan.no_weekly_menu` | Auto (LOOK) |
+
+### 3. Client-facing words
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `text.hedging` | no evidence-tier hedging ("evidence is thin", `plausible_emerging`…) | plan client fields + every string in the app data | Auto |
+| `text.titrate` | no "titrate": pill counts | same | Auto |
+| `text.coach_name` | no coach name on client screens: "Coach" or the brand | same (the coach card itself excepted) | Auto |
+| `text.free_call` | never "free call" | same | Auto |
+| `text.status_history` | every `status_history[].reason` reads right to the client: it renders verbatim as "Plan updated". Lab values, slugs, stock politics = FAIL; every other non-activation reason = LOOK (still true? client voice?) | `plan.status_history` | Auto + LOOK |
+
+### 4. Menu and food
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `menu.weeks` / `menu.app_weeks` | the plan carries a real menu and the app shows it (cl-911 had none) | `plan.app_menu.weeks`, not `is_sample`; App: `weekMenus`, `menuIsSample` | Auto |
+| `menu.next7` | recipes on the next 7 days; main meals without one are listed | App: `weekMenus[].days[].slots[].recipe` | Auto (+LOOK) |
+| `menu.recipes` | recipe pack non-empty | App: `recipePack` | Auto |
+| `menu.grocery` | a grocery list exists | App: `grocery`, else `clients/<id>/meal-plans/<slug>-grocery.yaml` | Auto |
+| `food.vs_plan` | menu and grocery list follow the plan's own eat-less list (juice → whole fruit; chaat masala, black salt) | `menu_vs_plan.py::menu_clashes`, `scrub_grocery_items` | Auto |
+| `food.salt` | high-BP client: no hidden salt (kala namak, chaat masala, pickle, papad, namkeen, baking soda, soy/tamari, masala chana, salted nuts) — a negated mention ("no salt or chaat masala") and "unsalted" pass | dishes, swaps, recipe titles, grocery item names | Auto |
+| `food.herb_in_meal` | no herb or medicinal preparation as a meal (ashwagandha milk, aloe drink, triphala, churna) | same | Auto |
+| `food.condition_name` | no dish named for a condition ("Cooked Apple … for Diarrhea", "diabetic", "detox") | same | Auto |
+| `food.diet` | veg: no meat, fish or broth (SAFETY); eggless veg: no egg; Jain: no onion, garlic, roots | same | Auto |
+| `food.allergy` | no declared allergen (dairy through `allergen_items_for_matching`) | same | Auto |
+| `food.avoid` | nothing the client wrote they avoid | `client.yaml#foods_to_avoid` | LOOK |
+| `food.cautions` | condition food cautions are occasional, not staples (they down-rank, never filter) | `scripts/food_cautions.py::screen_menu` | LOOK |
+| `food.recipe_match` | each recipe matches its dish: same counts ("Egg bhurji (2 eggs)" ≠ "3-Egg Bhurji"), shared words | App: slot `dish` + `components` vs `recipe.title`; "made with N" = LOOK | Auto |
+| `food.swap` | every meal slot with other dishes offers "Swap this meal" | App: `mealExtra[slot].swaps` | Auto |
+
+### 5. Exercise
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `exercise.session` | every programme plan has a movement session (maintenance exempt) | a practice with `exercises: [...]` | Auto |
+| `exercise.linked` | no practice names a catalogue exercise without linking it (cl-911's wall sit) | `exercise_links.py::unlinked_practices` | Auto |
+| `exercise.levels` | every linked level is on the entry's ladder | `data/exercises/<slug>.yaml#levels` | Auto |
+| `exercise.screen` | nothing blocked for this client (FAIL); pain-region and age notes (LOOK) | `exercise_screen.py::screen_exercise` against the record **plus implied conditions** | Auto + LOOK |
+| `exercise.caution` | a matched caution that names a level is prescribed at that level (hypertension → `BP` on `wall-squat-hold`); other cautions: is the modification in the note? | caution `modification` vs plan `level` | Auto + LOOK |
+| `exercise.app` | a player per linked practice, and the movement practice on the Practices tab | App: `exerciseSessions`, `practices` | Auto |
+
+### 6. Practices, day timeline, rituals
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `practice.app` | Practices tab not empty (programme) | App: `practices` | Auto |
+| `practice.guideline` | nothing one-off or event-bound ("before your next blood test") shows as a tick; no guideline that reads like a daily action | App: `practices[].name/when`, `guidelines` | Auto / LOOK |
+| `practice.band` | each practice lands in a time-of-day band, not "anytime", unless intended | App: `practices[].part` (`practice-kind.ts::partOfDay`) | LOOK |
+| `practice.when` | the label matches the kind (a weekly practice labelled "Daily") | App: `practices[].kind/when` (`client-app.ts::practiceWhen`) | LOOK |
+| `practice.resource` | a breathing resource teaches the breath prescribed (4-7-8 card vs 4-in / 6-out) | App: `resources[].title` vs practice text | Auto |
+| `ritual.contra` | no morning ritual contraindicated for this client (warm ghee water: dyslipidemia / fatty liver; soaked raisins: diabetes / metabolic syndrome) — remove it **and** add the slug to `client.yaml#declined_remedies`, or the engine re-adds it | catalogue `contraindications` through `supplement_clash.condition_clashes` + `food_cautions.remedy_contraindication_hits`, record + implied conditions | Auto |
+| `ritual.fit` | each ritual is there for something this client has (`morning_rituals.py` matched cl-911's on stress / acidity, none on BP) | catalogue `indications` vs plan topics | LOOK |
+| `ritual.morning_drink` | a morning drink, if the coach expects one | plan remedies with a waking / morning timing | LOOK |
+
+### 7. Supplements
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `supp.buy_link` | every supplement has a buy link, or `no_buy_link: true` | plan | Auto |
+| `supp.vitaone_first` | not FM Nutrition when VitaOne covers the slug | `~/fm-plans/supplement_links.yaml` `source: vitaone` `covers` | LOOK |
+| `supp.dose_vs_product` | the product at the link sells the prescribed strength and form | plan dose vs link | LOOK |
+| `supp.app` | every plan supplement is in the app | App: `allSupplements` | Auto |
+| `supp.cadence` | weekly / fortnightly / alternate-day supplements are not daily ticks (cl-911's D-Rise "once a fortnight" showed daily: `supplementCadence` does not read "fortnight") | plan dose + timing vs App: `allSupplements[].notDaily` | Auto |
+| `supp.dose_text` | the dose the client reads is whole (no "1 capsule (50 mg") and in the unit they dose by (teaspoons, not "3.5 g") | App: `allSupplements[].dose` | Auto + LOOK |
+| `supp.maintenance_count` | maintenance: ≤ 3 supplements | plan | Auto |
+
+### 8. Labs and results
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `labs.order_status` | an order whose results are on file shows `results_in` (cl-911's stayed "paid": "we're arranging your home collection") | `clients/<id>/orders/*.yaml` + `lab_markers_date` vs App: `labOrders[].status` (`lab-order-arrived.ts`) | Auto |
+| `labs.provider` | Thyrocare is primary, Acumen the backup | order `provider` | LOOK |
+| `labs.pretest` | pre-test flags are read against the results (biotin, exercise, fasting) | order `pretest_flags` | LOOK |
+| `labs.results_shared` | labs on file → results shared (coach decision: ask her) | `client.yaml#results_shared_on` | Auto (LOOK) |
+| `labs.vault` | lab vault populated | App: `labVault.groups` | Auto |
+| `labs.body_age` | body age shows once results are shared | App: `sq.results.bodyAge` | Auto (LOOK) |
+| `labs.bp_screen` | high BP → aldosterone + renin ordered, referred or on file | plan `lab_orders`, `referrals`, markers | Auto (LOOK) |
+
+### 9. App surfaces and printing
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `app.staged` | every `_APP_CLIENT_KEYS` key set on the Mac matches `~/fm-plans-staging` (the Fly app reads only staging) | `app-staging-action.py::_APP_CLIENT_KEYS` | Auto |
+| `app.staged_plan` | the published plan is staged and current | `fm-plans-staging/published/<slug>*.yaml` `updated_at` | Auto |
+| `app.loads` | the app renders, in the expected mode (ACTIVE / MAINTENANCE) | local `/app/<token>` | Auto (LOOK on mode) |
+| `app.plan` | the app shows the plan being checked | App: `planSlug` | Auto |
+| `app.fly` | Fly serves this client's data | Fly `/app/<token>/print?show=menu` (logs no open) | Auto |
+| `print.page` | print works for menu + recipes + shopping list, `?week=1`, `?show=grocery`, with "← Back to your app" | local `/app/<token>/print…` | Auto |
+| `contact.gate` | the coach does not chase: nothing queued that books, nudges or polls | `~/fm-plans/_pending_sends.yaml`; `contact-gate.ts::mayContact` | Auto |
+| — | by eye: Today bands read right for the client's day, Practices tab, menu + recipes + swap, the print page, results, the labs card | the skill, on the local app | LOOK |
+
+### 10. Lifecycle-specific
+
+| Id | Condition | How | |
+|---|---|---|---|
+| `renewal.timing` (launch) | the end date, the renewal-letter date (2 days before) and the lapse date are known | `resolve_lifecycle.planEndsOn` | Auto |
+| `maint.back_on_track` | maintenance never starts without a back on track plan | `client.yaml#back_on_track_plan` | Auto |
+| `maint.paid_through` | `maintenance_paid_through` set (else the app cannot tell maintenance from lapsed) | `client.yaml` | Auto |
+| `maint.term` | 6-month term only | `maintenance_term_months` | LOOK |
+| `maint.checkin` | monthly check-in and light touch, as agreed | `monthly_cards`, `generate-monthly-card.py` | LOOK |
+| `maint.dormancy` | no surprise from the 14-day dormancy pause | `_app_opens.yaml` | LOOK |
+| `renewal.decision` (expiry) | a renewal decision exists | `~/fm-plans/_renewal_decisions.yaml` | LOOK |
+| `renewal.letter` (expiry) | the letter is queued for 2 days before the end, with an `offer_kind`; FAIL once that day has passed without one | `~/fm-plans/_renewal_letters/<slug>.yaml` | Auto |
+| `expiry.spend` | no paid API call after the lapse date; `refuse_if_expired` stops it | `clients/<id>/_api_usage.jsonl` | Auto |
+
+## Adding a check
+
+A new incident gets a line here **and** a check in `launch_check.py` (registered in
+`CHECKS` with its moments) **and** a test with the incident's own data shape. Prefer
+reusing the module that already owns the rule; never hand-roll a second matcher for
+conditions, drugs, dairy or allergies.
