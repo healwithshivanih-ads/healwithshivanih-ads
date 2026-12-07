@@ -120,6 +120,24 @@ export async function publishPlan(
   const r = await lifecycle({ action: "publish", slug, reason });
   if (r.ok) {
     bust(slug);
+    // A live plan gets its daily menu + recipes in the same step (cl-911:
+    // activated with no menu, the app showed no meals and no recipes). ~2 min,
+    // so it runs in the background; the 07:00 cron is the safety net if this
+    // process is restarted mid-build.
+    void (async () => {
+      const dir = path.join(getPlansRoot(), "published");
+      const names = await fs.readdir(dir).catch(() => [] as string[]);
+      const match = names.filter((n) => n.startsWith(`${slug}-v`) && n.endsWith(".yaml")).sort().reverse()[0];
+      if (!match) return;
+      const { default: yaml } = await import("js-yaml");
+      const data = (yaml.load(await fs.readFile(path.join(dir, match), "utf-8")) as Record<string, unknown>) ?? {};
+      const clientId = data.client_id ? String(data.client_id) : "";
+      if (!clientId) return;
+      const { menuAfterPublishAction } = await import("./weekly-menu");
+      const m = await menuAfterPublishAction(clientId);
+      if (!m.ok) console.error(`[publish] ${slug}: menu not built: ${m.error}`);
+      else if (m.built) console.log(`[publish] ${slug}: menu + recipes built`);
+    })().catch((e) => console.error(`[publish] ${slug}: menu build threw: ${(e as Error).message}`));
     // Publishing no longer sends any WhatsApp (coach's decision, 21 Nov 2026):
     // the plan-letter link pointed at the retired letter page and the +6h
     // supplement-order template was an automatic nudge. Only the one-time

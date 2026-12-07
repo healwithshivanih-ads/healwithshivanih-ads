@@ -2285,6 +2285,18 @@ def cmd_plan_publish(args: argparse.Namespace) -> None:
     print(f"  → file:    {written}")
     print(f"  → sha:     {sha or '(no git repo)'}")
     print(f"  → snapshot date: {plan.catalogue_snapshot.snapshot_date}")
+    _menu_after_publish(root, plan, args)
+
+
+def _menu_after_publish(root: Path, plan, args: argparse.Namespace) -> None:
+    """A live plan gets its daily menu + recipes in the same step (cl-911)."""
+    if getattr(args, "no_menu", False):
+        print("  → menu: skipped (--no-menu)")
+        return
+    from .plan.first_menu import build_first_menu
+
+    print("  → building the daily menu (~1-2 min)…", flush=True)
+    print("  → " + build_first_menu(root, plan)["message"])
 
 
 def cmd_plan_revoke(args: argparse.Namespace) -> None:
@@ -2313,6 +2325,7 @@ def cmd_plan_supersede(args: argparse.Namespace) -> None:
         sys.exit(2)
     print(f"superseded: {old_plan.slug} v{old_plan.version} → superseded")
     print(f"published:  {new_plan.slug} v{new_plan.version} → {written}")
+    _menu_after_publish(root, new_plan, args)
 
 
 def cmd_plan_diff(args: argparse.Namespace) -> None:
@@ -2911,6 +2924,8 @@ def main() -> None:
     ppub.add_argument("slug")
     ppub.add_argument("--reason", default="")
     ppub.add_argument("--updated-by", default=os.environ.get("FMDB_USER", "shivani"))
+    ppub.add_argument("--no-menu", action="store_true",
+                      help="do not build the daily menu + recipes (default: build them)")
     ppub.set_defaults(func=cmd_plan_publish)
 
     prev = sub.add_parser("plan-revoke", help="published → revoked (requires reason)")
@@ -2924,6 +2939,8 @@ def main() -> None:
     psup.add_argument("slug", help="slug of the NEW plan (must be ready_to_publish + supersedes set)")
     psup.add_argument("--reason", default="")
     psup.add_argument("--updated-by", default=os.environ.get("FMDB_USER", "shivani"))
+    psup.add_argument("--no-menu", action="store_true",
+                      help="do not build the daily menu + recipes (default: build them)")
     psup.set_defaults(func=cmd_plan_supersede)
 
     pdf = sub.add_parser("plan-diff", help="textual diff between two plans (current versions)")

@@ -462,3 +462,28 @@ New front only. Today's practice screens (`ochre-eft.tsx`, `ochre-sleep.tsx`, `o
 - `recommends()` reads a sentence as a "don't" only when the negation comes BEFORE the item ("not tablets or low-sodium salt" is guidance; "coconut water instead of soda" is a recommendation).
 - New drug entry `potassium-sparing-diuretics` (spironolactone incl. PCOS/acne use, eplerenone, finerenone, amiloride, triamterene + Indian brands); ARB/ACE entry gained Indian brands and combinations (Losar-A, Telmikind, Tazloc, Olmezest…). An unmatched BP brand is now a safety gap: add brands as records surface them.
 - The aldosterone/renin screen (`_check_bp_screen`) now also counts a GP referral that names it.
+
+## Every live plan gets its menu + recipes; full plan by default (7 Dec 2026)
+
+cl-911's first plan was activated with `app_menu: null` and his client was on the old
+`meal_plan_style: hybrid` default. Nothing built a first menu: the coach's "Detailed"
+switch was never pressed, and the 07:00 weekly drafter (`generate-week-menu.py`) can only
+ADD a week to a menu that exists, so it failed every morning with "plan has no app_menu
+yet" in the pm2 log and nobody saw it. The Sequoya app shows food only through the menu
+(meals + recipes; `planRef.foods` feeds the ask box, no screen), so he saw no diet at all.
+
+- **Default is the full plan.** `Client.meal_plan_style` defaults to `detailed`
+  (`plan/models.py`), `mealPlanStyle()` reads an absent key as `detailed`, and
+  `updateClientProfile` coerces unknown values to `detailed`. `hybrid` / `principles`
+  only when the coach sets them.
+- **Activation builds the menu.** `publishPlan` (Activate plan) backgrounds
+  `menuAfterPublishAction` → `ensureDetailedMenuAction` (weeks cur, cur+1, live) →
+  grocery → recipe pack. `fmdb plan-publish` / `plan-supersede` do the same through
+  `fmdb/plan/first_menu.py` (menu script + `POST /api/cron/grocery-backfill
+  {"client_id"}`; `--no-menu` skips). Skipped for principles clients, `no_weekly_menu`,
+  maintenance plans, lapsed clients and plans that already carry a menu.
+- **Safety net.** `weeklyMenuQueueAction` marks a live plan with no menu `firstMenu`, and
+  the 07:00 cron builds it with `ensureDetailedMenuAction` instead of the weekly drafter;
+  07:45 `grocery-backfill` writes the missing recipes and grocery list.
+- Tests: `fm-database-web/src/lib/server-actions/__tests__/first-menu.test.ts`,
+  `fm-database/tests/test_first_menu.py`.
