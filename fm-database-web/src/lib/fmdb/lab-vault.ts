@@ -91,6 +91,12 @@ const _tokenRe = new Map<string, RegExp>();
  *  not fuzzy-match a compound entry ("spot urine calcium/creatinine ratio",
  *  "albumin/globulin ratio") just because its name is a token inside it. */
 const isCompoundName = (s: string) => /\bratio\b|\/|-to-|\bindex\b/i.test(s);
+/** A RATIO is never one of its parts. cl-911's report printed "Trig/HDL Ratio"
+ *  (1.45); the whole-token match found "trig", an alias of Triglycerides, and
+ *  the client app listed a second "Triglycerides" at 1.45 against the 0-150
+ *  mg/dL range. A ratio marker only fuzzy-matches an entry that is itself a
+ *  ratio (any of its keys is compound), by any of that entry's keys ("NLR"). */
+const isRatioName = (s: string) => /\bratio\b|-to-/i.test(s);
 
 /**
  * Find the catalogue LabTest record matching a free-form test name.
@@ -123,6 +129,7 @@ export function findCatalogueLabTest(
   for (const t of catalogue) {
     for (const key of t.match_keys) {
       if (key.length < 3) continue;
+      if (isRatioName(needle) && !t.match_keys.some(isCompoundName)) continue;
       const hit =
         tokenIncludes(needle, key) ||
         (!needleCompound && !isCompoundName(key) && tokenIncludes(key, needle));

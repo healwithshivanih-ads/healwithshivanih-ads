@@ -49,7 +49,7 @@ export function SqResultsSheet({ results, onAsk }: { results: AppResults | null;
         <SqCard key={g.system} title={g.system}>
           <ul className="sq-res">
             {g.rows.map((r) => (
-              <li key={r.name} className={`sq-res-${r.tag}`}>
+              <li key={`${r.name}|${r.unit}|${r.date}`} className={`sq-res-${r.tag}`}>
                 <div className="sq-res-top">
                   <span className="sq-res-name">{r.name}</span>
                   <span className="sq-res-val">

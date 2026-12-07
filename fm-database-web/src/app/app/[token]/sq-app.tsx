@@ -415,7 +415,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
     } else if (sheet.k === "dayrecipe") {
       const slot = days[sheet.d]?.slots[sheet.s];
       sheetTitle = slot?.recipe?.title ?? slot?.slot ?? "Recipe";
-      sheetBody = <SqDayRecipeSheet slot={slot} />;
+      sheetBody = <SqDayRecipeSheet slot={slot} data={data} />;
     } else if (sheet.k === "recipe") {
       sheetTitle = recipeTitle(data, sheet.slot);
       sheetBody = <SqRecipeSheet data={data} slot={sheet.slot} />;
@@ -517,7 +517,12 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             }}
           >
             <SqDayRow days={days} at={dayAt} pick={setDayAt} />
-            <SqDayView days={days} at={dayAt} open={open} />
+            <SqDayView
+              days={days}
+              at={dayAt}
+              open={open}
+              morning={moments.filter((m) => m.band === "waking" && m.counted).map((m) => ({ name: m.title, note: m.sub }))}
+            />
           </div>
         ) : tab === "today" ? (
           <div
