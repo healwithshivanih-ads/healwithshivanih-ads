@@ -703,7 +703,21 @@ def main() -> None:
             break  # nothing left the model recognises as a cookable dish
 
     if not all_recipes:
-        print(json.dumps({"ok": False, "error": "model returned no recipes", "path": None, "count": 0, "usage": None}))
+        # Nothing to write is a real answer, not a failure: every cooked dish on
+        # the menu already has a catalogue recipe (the app fills each dish from
+        # the library), and what is left is fruit, nuts and drinks. cl-911, 7 Dec
+        # 2026: 46 of 60 dishes in the catalogue, the other 14 were fruit-and-nut
+        # snacks. Reporting ok:false left the pack file missing, so the 07:45
+        # grocery-backfill re-asked the model for the same nothing every day.
+        # An empty pack parses to zero recipes; the library still serves every
+        # dish, and the file's mtime tells the sweep it is up to date.
+        write_text_atomic(
+            out_path,
+            "<!-- No generated recipes needed: every cooked dish on this menu has a "
+            "catalogue recipe, and the rest need no cooking. -->\n",
+        )
+        print(json.dumps({"ok": True, "path": str(out_path), "count": 0, "usage": usage_entry,
+                          "error": None, "note": "nothing to write: catalogue covers every cooked dish"}))
         return
 
     # ── shrink guard ─────────────────────────────────────────────────────────
