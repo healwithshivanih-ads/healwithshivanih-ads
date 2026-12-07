@@ -597,8 +597,10 @@ class Client(BaseModel):
     #   detailed   = 7-day Mon-Sun tables (canonical, most structured)
     #   principles = do's/don'ts + categories + portions + 5 ideas per slot
     #   hybrid     = principles FIRST, then a single sample week table
-    # Default "hybrid" — works for most new clients; coach can refine.
-    meal_plan_style: str = "hybrid"
+    # Default "detailed": every client gets the full daily menu (and the
+    # recipes built from it) unless the coach chooses otherwise (7 Dec 2026 —
+    # a "hybrid" default left cl-911 with no menu and no recipes in the app).
+    meal_plan_style: str = "detailed"
     # Coach-set pause on weekly AI generation for this client — the menu draft
     # AND the recipe pack that follows it.
     #

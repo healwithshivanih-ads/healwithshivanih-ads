@@ -88,6 +88,11 @@ cd fm-database-web && echo '{"client_id":"cl-0XX","session_id":"<from step 3>","
   | ../fm-database/.venv/bin/python3 scripts/generate-draft.py
 ```
 
+The daily menu and recipes are built when the plan is activated (Activate plan, or
+`fmdb plan-publish`), not here: every client gets the full plan unless the coach says
+otherwise (7 Dec 2026, after cl-911 went live with no menu). Do not set
+`meal_plan_style` to hybrid or principles unless she asks.
+
 Then run `plan-check` and fix anything CRITICAL before telling the coach it's ready:
 
 ```bash

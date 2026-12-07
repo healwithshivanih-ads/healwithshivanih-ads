@@ -320,8 +320,13 @@ verdict rather than an impression:
 
 - **It does not activate.** Publishing supersedes the live plan and changes what the
   client sees the next morning. That is the coach's call, always.
-- **It does not generate letters or menus.** Those spend credits and have their own
-  gates.
+- **It does not generate letters.** Letters are retired.
+- **It does not build the daily menu by hand unless the coach asks.** Activation does it:
+  `publishPlan` (Activate plan) and `fmdb plan-publish` / `plan-supersede` build the first
+  two weeks + recipes + grocery for any live plan with no menu (`menuAfterPublishAction`,
+  `fmdb/plan/first_menu.py`; ~$0.05, the coach's Activate is the authorization). Every
+  client is on the full plan (`meal_plan_style: detailed`) unless she says otherwise
+  (7 Dec 2026). Skip with `--no-menu` only when she asks.
 - **It does not touch a published plan.** Mid-phase edits go through Quick edit
   practices / `removeSupplementFromActivePlan`, which append to `status_history`.
 

@@ -66,7 +66,7 @@ async function publishedFileForClient(
 }
 
 /** client.meal_plan_style — "detailed" | "principles" | "hybrid" (default
- *  "hybrid"). Only "principles" changes weekly-cadence gating here: it means
+ *  "detailed" since 7 Dec 2026: full plan unless the coach says otherwise). Only "principles" changes weekly-cadence gating here: it means
  *  no fixed weekly menu by design, same intent as the (never-written)
  *  plan.no_weekly_menu flag. "detailed" vs "hybrid" is NOT used to gate the
  *  cron — that's still driven by the plan's actual app_menu.is_sample (week
@@ -74,7 +74,7 @@ async function publishedFileForClient(
  *  for a client whose menu was already generated under the old default.
  *
  *  Returns null when client.yaml could NOT be read, which is not the same as
- *  "no style set". An ABSENT key already returns "hybrid" without throwing, so
+ *  "no style set". An ABSENT key already returns "detailed" without throwing, so
  *  nothing legitimate lands in the catch — only ENOENT or a parse error (a
  *  duplicate top-level key makes js-yaml throw where PyYAML shrugs; that is the
  *  cl-021 shape, see api/cron/client-yaml-integrity). Answering "hybrid" there
@@ -92,7 +92,8 @@ async function mealPlanStyle(
     const doc =
       (yaml.load(await withFsRetry(() => fs.readFile(f, "utf-8"))) as { meal_plan_style?: string }) ?? {};
     const v = doc.meal_plan_style;
-    return v === "detailed" || v === "principles" ? v : "hybrid";
+    // Full plan unless the coach chose otherwise (coach rule, 7 Dec 2026).
+    return v === "hybrid" || v === "principles" ? v : "detailed";
   } catch (e) {
     console.error(`[weekly-menu] cannot read meal_plan_style for ${clientId}:`, e);
     return null;
@@ -411,6 +412,47 @@ export async function ensureDetailedMenuAction(
   }
 }
 
+/** Run right after a plan is PUBLISHED (Activate plan, and the 07:00 cron's
+ *  safety net): a live plan with no menu gets its first two weeks, then its
+ *  grocery list and recipe pack, so the client never opens an app with no
+ *  meals and no recipes. cl-911, 6-7 Dec 2026: activated with app_menu: null,
+ *  nothing built it. Coach rule since then: full plan for every client unless
+ *  she says otherwise, so only her explicit opt-outs skip it — a principles
+ *  client, a no_weekly_menu or maintenance plan — plus lapsed clients and a
+ *  plan that already carries a menu. Takes ~2 min; callers do not await it. */
+export async function menuAfterPublishAction(
+  clientId: string,
+): Promise<{ ok: boolean; built?: boolean; skipped?: string; error?: string }> {
+  const hit = await publishedFileForClient(clientId);
+  if (!hit) return { ok: false, error: "No published plan." };
+  const plan = hit.plan;
+  if (plan.is_maintenance) return { ok: true, skipped: "maintenance plan" };
+  if (plan.no_weekly_menu) return { ok: true, skipped: "no_weekly_menu" };
+  if ((plan.app_menu?.weeks ?? []).length > 0) return { ok: true, skipped: "already has a menu" };
+  const style = await mealPlanStyle(clientId);
+  if (style === null) return { ok: false, error: "client.yaml unreadable — menu not built" };
+  if (style === "principles") return { ok: true, skipped: "principles client" };
+  if (await clientIsLapsed(clientId)) return { ok: true, skipped: "lapsed" };
+
+  const gen = await ensureDetailedMenuAction(clientId);
+  if (!gen.ok) return { ok: false, error: gen.error };
+  const slug = String(plan.slug ?? "");
+  try {
+    const g = await generateGroceryListAction(clientId, slug);
+    if (!g.ok) console.error(`[menu-after-publish] ${clientId}: grocery failed: ${g.error}`);
+  } catch (e) {
+    console.error(`[menu-after-publish] ${clientId}: grocery threw: ${e instanceof Error ? e.message : "unknown"}`);
+  }
+  try {
+    const { generateWeekRecipesAction } = await import("./recipes");
+    const r = await generateWeekRecipesAction(clientId, slug);
+    if (!r.ok) console.error(`[menu-after-publish] ${clientId}: recipe pack failed: ${r.error}`);
+  } catch (e) {
+    console.error(`[menu-after-publish] ${clientId}: recipe pack threw: ${e instanceof Error ? e.message : "unknown"}`);
+  }
+  return { ok: true, built: true };
+}
+
 /** Coach approval: the pending week goes LIVE on the client's app. */
 export async function approveWeekMenuAction(
   clientId: string,
@@ -593,6 +635,7 @@ export async function weeklyMenuQueueAction(withinDays = 3): Promise<
     changeNote?: string;
     dormantDays?: number; // set when auto-draft is PAUSED (client not opening the app)
     coachPaused?: boolean; // set when the COACH paused weekly generation for them
+    firstMenu?: boolean; // plan is live with NO menu at all — build its first two weeks
   }[]
 > {
   const dir = path.join(getPlansRoot(), "published");
@@ -724,6 +767,9 @@ export async function weeklyMenuQueueAction(withinDays = 3): Promise<
         onTravel: !!travelNote,
         travelNote: travelNote ?? undefined,
         changeNote: pending?.change_note,
+        // generate-week-menu.py can only ADD a week to a menu that exists, so
+        // an empty one must go through the first-menu build instead (cron).
+        firstMenu: weeks.length === 0,
       });
     } catch {
       /* skip unparseable */

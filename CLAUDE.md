@@ -87,6 +87,7 @@ Each line is a pointer, not the full rule: open the linked file before changing 
 - **Drug matching is consolidated** in `fmdb/drug_match.py` + `drug-match.ts`; aliases under 5 chars need a LETTER boundary. Never hand-roll another matcher. → [v0.74](docs/claude/invariants-v0.73-v0.80.md)
 - **Food cautions down-rank and surface, never hard-filter**; foods keyed by `_ingredient_nutrients.yaml`; `match` (one food) vs `match_all` (every mention); bajra ≠ ragi ≠ foxtail — don't re-merge the millet cautions. → [v0.79](docs/claude/invariants-v0.73-v0.80.md), [v0.83](docs/claude/invariants-v0.81-v0.91.md)
 - **Published plans are frozen**; `updatePlan` refuses them. Start dates go only through `updatePlanStartDates`; compare dates through `effectiveRecheckDate()` (+3d meals / +7d supplements). → [v0.70](docs/claude/history-v0.61-v0.72.md), [v0.77](docs/claude/invariants-v0.73-v0.80.md)
+- **Activation builds the menu + recipes; every client is on the full plan unless the coach says otherwise.** → [7 Dec](docs/claude/invariants-v0.81-v0.91.md)
 - **Weekly menu approval APPENDS, never trims** (`weeksAfterApproval`); grocery lists are incremental per week. → [v0.80](docs/claude/invariants-v0.73-v0.80.md)
 - **Mind-body reads are gated three ways** (client depth, map sensitivity, non-empty reframe); `coach_only` maps open one at a time per client; an association must never read as a cause. → [v0.77–v0.78](docs/claude/invariants-v0.73-v0.80.md)
 

@@ -65,6 +65,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
 
+  // Optional {"client_id": "cl-0XX"}: refresh ONE client's missing/stale
+  // artifacts on demand (e.g. right after a first menu is built) without
+  // sweeping everyone else.
+  let only: string | null = null;
+  try {
+    const body = (await req.json()) as { client_id?: unknown };
+    if (typeof body?.client_id === "string" && /^[\w-]+$/.test(body.client_id)) only = body.client_id;
+  } catch {
+    /* no body — the normal daily sweep */
+  }
+
   const root = getPlansRoot();
   const dir = path.join(root, "published");
   let names: string[] = [];
@@ -96,6 +107,7 @@ export async function POST(req: NextRequest) {
     const slug = String(p.slug ?? "");
     if (!cid || !slug || seen.has(cid)) continue;
     seen.add(cid);
+    if (only && cid !== only) continue;
     // A lapsed client's plan never leaves published/, and its menu never
     // empties, so "has a menu" kept two ended programmes in this sweep for a
     // month. The generators refuse lapsed clients anyway; skipping here keeps

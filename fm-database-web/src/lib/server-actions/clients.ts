@@ -983,14 +983,14 @@ export async function updateClientProfile(
     if (input.family_history !== undefined)
       data.family_history = input.family_history.trim() || undefined;
     if (input.meal_plan_style !== undefined) {
-      // Coerce unknown values to "hybrid" (the canonical default) so a
-      // bad request can't corrupt the field. Pydantic on the Python side
-      // also enforces this, but defending at the write boundary too.
+      // Coerce unknown values to "detailed" (the default: full plan unless
+      // the coach says otherwise, 7 Dec 2026) so a bad request can't corrupt
+      // the field. Pydantic on the Python side also enforces this.
       const v = input.meal_plan_style;
       data.meal_plan_style =
         v === "detailed" || v === "principles" || v === "hybrid"
           ? v
-          : "hybrid";
+          : "detailed";
     }
 
     if (input.active_conditions !== undefined)
