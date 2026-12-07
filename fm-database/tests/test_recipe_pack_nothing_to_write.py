@@ -34,7 +34,9 @@ def test_everything_covered_writes_an_empty_pack_and_reports_ok(tmp_path):
         [sys.executable, str(SCRIPT)], input=json.dumps(payload), capture_output=True,
         text=True, env=env, cwd=str(SCRIPT.parent), timeout=60,
     )
-    res = json.loads(out.stdout.strip().splitlines()[-1])
+    lines = out.stdout.strip().splitlines()
+    assert lines, f"script printed nothing (exit {out.returncode}); stderr:\n{out.stderr[-3000:]}"
+    res = json.loads(lines[-1])
     assert res["ok"] is True, res
     assert res["count"] == 0
     pack = tmp_path / "clients" / "cl-t" / "meal-plans" / "t-plan-1-recipes.md"
