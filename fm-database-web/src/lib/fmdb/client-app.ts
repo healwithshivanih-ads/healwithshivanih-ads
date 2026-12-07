@@ -2671,7 +2671,11 @@ export function buildLibraryRecipeResolver(
  *  57 massages, steams, packs and gargles — serving one as "how to make your
  *  breakfast" would be worse than the blank tile it replaces. */
 export function isMealMethodRemedy(r: AppRemedy): boolean {
-  return r.route !== "external" && !r.stub && r.prepSteps.length > 0;
+  // A stage remedy (pregnancy, period, menopause, lactation) is never a
+  // meal's method: "Coconut water" on a man's evening menu opened "Coconut
+  // Water with Lemon for Morning Sickness" (cl-911, 7 Dec 2026). The coach can
+  // still assign one; assigned remedies do not come through this fallback.
+  return r.route !== "external" && !r.stub && r.prepSteps.length > 0 && r.suitableStages.length === 0;
 }
 
 /** The ingestible, method-bearing slice of the remedy catalogue. */
@@ -2692,11 +2696,17 @@ export async function loadRemedyFallbackLibrary(): Promise<AppRemedy[]> {
  * preparation prose, and inventing a list would put words in the coach's
  * mouth. The overlay hides that section when it is empty.
  */
-export function homeRemedyAsRecipe(r: AppRemedy): LetterRecipe {
+export function homeRemedyAsRecipe(r: AppRemedy, opts: { meal?: boolean } = {}): LetterRecipe {
   const method = [...r.prepSteps];
   if (r.dose) method.push(`How much: ${r.dose}`);
-  if (r.timing) method.push(`When: ${r.timing}`);
-  if (r.duration) method.push(`How long: ${r.duration}`);
+  // As a MEAL's method the menu slot already says when, and the plan says for
+  // how long. The remedy's own timing and duration are written for the
+  // condition it treats ("throughout a colitis flare", "while the dry cough
+  // persists", "the first trimester") and contradicted the slot (cl-911).
+  if (!opts.meal) {
+    if (r.timing) method.push(`When: ${r.timing}`);
+    if (r.duration) method.push(`How long: ${r.duration}`);
+  }
   const cautions: string[] = [];
   const seen = new Set<string>();
   for (const c of [...r.cautions, ...r.avoidIn]) {
@@ -2741,18 +2751,39 @@ export function homeRemedyAsRecipe(r: AppRemedy): LetterRecipe {
  * slug and a handful of aliases, so the dish that names it may line up with no
  * single one of them. A recipe has exactly one name and no such gap.
  */
+/**
+ * A remedy whose name JOINS foods ("Orange Juice and Coconut Water Blend",
+ * "Coconut Water with Lemon and Rock Salt") is a particular preparation, and
+ * only answers a dish that names every one of them. Plain "Coconut water (1
+ * glass)" is coconut water: serving the orange blend's method put foods on
+ * the client's glass that the coach never wrote (cl-911, 7 Dec 2026). A
+ * single-part name ("CCF Tea", "Kokum Sherbet") is not affected.
+ */
+export function remedyPartsNamedByDish(remedyName: string, dish: string): boolean {
+  const words = (s: string) => new Set(s.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2));
+  const dishWords = words(dish);
+  const parts = remedyName
+    .replace(/\([^)]*\)/g, " ")
+    .split(/\b(?:with|and)\b|\+|&/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length < 2) return true;
+  return parts.every((p) => [...words(p)].some((w) => dishWords.has(w)));
+}
+
 export function buildHomeRemedyResolver(
   remedies: AppRemedy[],
 ): (dish: string) => LetterRecipe | undefined {
   const candidates = remedies.map((r) => ({
     names: [r.name, r.slug, ...r.aliases].filter(Boolean),
-    value: { remedy: r, recipe: homeRemedyAsRecipe(r) },
+    value: { remedy: r, recipe: homeRemedyAsRecipe(r, { meal: true }) },
   }));
   const resolve = buildNameResolver(candidates, containsWord, true);
   return (dish: string): LetterRecipe | undefined => {
     const hit = resolve(dish);
     if (!hit) return undefined;
     const head = primaryDishPart(dish);
+    if (!remedyPartsNamedByDish(hit.remedy.name, head)) return undefined;
     return recipeConsistentWithDish(head, {
       title: hit.recipe.title,
       mains: hit.recipe.mains,

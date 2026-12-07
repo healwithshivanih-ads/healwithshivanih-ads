@@ -170,16 +170,31 @@ const listOf = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? "" : `${xs.slice(0, 
 /**
  * "Swap this meal": the other dishes this plan serves in the same slot, which
  * the coach has already approved. Today's app had it on the meal page; the
- * Sequoya sheet lost it (coach, 7 Dec 2026). A pick is sent to the coach the
- * same way (/api/app-swap) and shown here at once, even if the note fails.
+ * Sequoya sheet lost it (coach, 7 Dec 2026). It sits at the TOP of the sheet,
+ * closed, so it is seen without scrolling past the recipe. A pick is sent to
+ * the coach the same way (/api/app-swap) and shown here at once.
+ *
+ * `slot` is the meal's slot name; on another day of the week the sheet passes
+ * that day's dish as `fromDish`, and the list leaves that dish out.
  */
-function SqMealSwaps({ data, slot }: { data: ClientAppData; slot: string }) {
-  const ex = data.mealExtra[slot];
-  const meal = data.meals.find((m) => m.slot === slot);
+export function SqMealSwaps({
+  data,
+  slot,
+  fromDish,
+}: {
+  data: ClientAppData;
+  slot: string;
+  fromDish?: string;
+}) {
+  const key = Object.keys(data.mealExtra).find((k) => k.toLowerCase() === slot.trim().toLowerCase()) ?? slot;
+  const ex = data.mealExtra[key];
+  const meal = data.meals.find((m) => m.slot === key);
+  const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const swaps = ex?.swaps ?? [];
-  if (!meal || swaps.length === 0) return null;
+  const from = (fromDish ?? meal?.pills.join(" + ") ?? "").trim();
+  const swaps = (ex?.swaps ?? []).filter((s) => s.name.trim().toLowerCase() !== from.toLowerCase());
+  if (swaps.length === 0) return null;
   const pick = async (i: number) => {
     setChosen(i);
     const to = swaps[i];
@@ -190,10 +205,10 @@ function SqMealSwaps({ data, slot }: { data: ClientAppData; slot: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           token: data.token,
-          slot,
-          from_dish: meal.pills.join(" + "),
+          slot: key,
+          from_dish: from,
           to_dish: to.name,
-          from_kcal: meal.kcal ?? null,
+          from_kcal: fromDish ? null : meal?.kcal ?? null,
           to_kcal: to.kcal ?? null,
         }),
       });
@@ -203,27 +218,35 @@ function SqMealSwaps({ data, slot }: { data: ClientAppData; slot: string }) {
     setSaving(false);
   };
   return (
-    <SqCard title="Swap this meal">
-      <p className="sq-sub">Other meals from your own plan, for the same time of day.</p>
+    <SqCard>
       <div className="sq-list">
-        {swaps.map((s, i) => {
-          const delta = swapDeltaLabel(s.kcalDelta);
-          return (
-            <button key={i} type="button" className="sq-li" onClick={() => void pick(i)} aria-pressed={chosen === i}>
-              <span className="sq-li-body">
-                <b>{s.name}</b>
-                <small>{[s.note, delta].filter(Boolean).join(" · ")}</small>
-              </span>
-              {chosen === i ? <SqIcon name="check" /> : <SqIcon name="right" />}
-            </button>
-          );
-        })}
+        <button type="button" className="sq-li" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <span className="sq-li-body">
+            <b>Swap this meal</b>
+            <small>
+              {chosen != null
+                ? saving
+                  ? "Saving your swap…"
+                  : `Swapped to ${swaps[chosen].name.toLowerCase()}. Your coach will see it.`
+                : `${swaps.length} other ${swaps.length === 1 ? "meal" : "meals"} from your plan for this time of day`}
+            </small>
+          </span>
+          <SqIcon name={open ? "up" : "right"} />
+        </button>
+        {open &&
+          swaps.map((s, i) => {
+            const delta = swapDeltaLabel(s.kcalDelta);
+            return (
+              <button key={i} type="button" className="sq-li" onClick={() => void pick(i)} aria-pressed={chosen === i}>
+                <span className="sq-li-body">
+                  <b>{s.name}</b>
+                  <small>{[s.note, delta].filter(Boolean).join(" · ")}</small>
+                </span>
+                {chosen === i ? <SqIcon name="check" /> : null}
+              </button>
+            );
+          })}
       </div>
-      {chosen != null && (
-        <p className="sq-sub" role="status">
-          {saving ? "Saving your swap…" : `Swapped to ${swaps[chosen].name.toLowerCase()}. Your coach will see it.`}
-        </p>
-      )}
     </SqCard>
   );
 }
@@ -233,8 +256,8 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
   if (!ex || (ex.recipe.length === 0 && ex.ingredients.length === 0)) {
     return (
       <>
-        <section className="sq-soft">There is no written recipe for this meal yet.</section>
         <SqMealSwaps data={data} slot={slot} />
+        <section className="sq-soft">There is no written recipe for this meal yet.</section>
       </>
     );
   }
@@ -248,6 +271,7 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
       )}
       {meta && <p className="sq-sub">{meta}</p>}
       {mm && <p className="sq-macros">{macroLine(mm)}</p>}
+      <SqMealSwaps data={data} slot={slot} />
       {/* A food left out of this recipe FOR THIS CLIENT (an allergy, a food she
           avoids). It must be said before the method, in the same words today's
           app uses, because the steps may still name it. */}
@@ -295,7 +319,6 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
           )}
         </SqCard>
       ))}
-      <SqMealSwaps data={data} slot={slot} />
     </>
   );
 }

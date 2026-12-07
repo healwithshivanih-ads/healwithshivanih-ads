@@ -63,17 +63,46 @@ describe("a menu slot that names a home remedy gets that remedy's method", () =>
     }
   });
 
-  it("carries the remedy's dose, timing and CAUTIONS into the method", async () => {
+  it("carries the remedy's dose and CAUTIONS into the method, never its timing", async () => {
     const resolve = buildHomeRemedyResolver(await loadRemedyFallbackLibrary());
     const method = resolve(CCF_DISHES[0])!.method.join(" \n ");
     expect(method).toMatch(/simmer/i);           // the preparation itself
     expect(method).toMatch(/How much:/);         // typical_dose, folded in
-    expect(method).toMatch(/When:/);             // timing_notes, folded in
+    // The menu slot says when; the remedy's timing and duration are written
+    // for the condition it treats and contradicted the slot (cl-911).
+    expect(method).not.toMatch(/When:/);
+    expect(method).not.toMatch(/How long:/);
     // The catalogue's contraindications — the one thing a recipe does not
     // carry, and the reason showing nothing would beat showing a bare method.
     expect(method).toMatch(/Take care/);
     expect(method).toMatch(/biliary colic/i);
     expect(method).toMatch(/reflux/i);
+  });
+
+  it("away from a meal the remedy keeps its timing and duration", () => {
+    const r = remedy({ slug: "t", name: "T", timing: "at bedtime", duration: "4 weeks" });
+    expect(homeRemedyAsRecipe(r).method.join(" ")).toMatch(/When: at bedtime.*How long: 4 weeks/);
+    expect(homeRemedyAsRecipe(r, { meal: true }).method.join(" ")).not.toMatch(/When:|How long:/);
+  });
+
+  it("plain coconut water is not a morning-sickness drink or an orange blend (cl-911)", async () => {
+    const resolve = buildHomeRemedyResolver(await loadRemedyFallbackLibrary());
+    expect(resolve("Coconut water (1 glass, 250 ml) + roasted pumpkin seeds (2 tbsp)")).toBeUndefined();
+  });
+
+  it("a stage remedy is never a meal's method", () => {
+    const r = remedy({ slug: "rose-milk", name: "Rose Petal Milk", suitableStages: ["pregnancy"] });
+    expect(isMealMethodRemedy(r)).toBe(false);
+    expect(isMealMethodRemedy({ ...r, suitableStages: [] })).toBe(true);
+  });
+
+  it("a remedy that joins foods answers only a dish naming every one", () => {
+    const lib = [remedy({ slug: "oc", name: "Orange Juice and Coconut Water Blend", aliases: ["coconut water"] })];
+    expect(buildHomeRemedyResolver(lib)("Coconut water (1 glass)")).toBeUndefined();
+    const apple = [remedy({ slug: "ca", name: "Cooked Apple with Nutmeg and Ghee", prepSteps: ["Cook the apple with nutmeg in ghee."] })];
+    expect(buildHomeRemedyResolver(apple)("Cooked apple with nutmeg and ghee (1 medium apple)")?.title).toBe(
+      "Cooked Apple with Nutmeg and Ghee",
+    );
   });
 
   it("never drops a caution: a remedy with cautions always ends on one", () => {

@@ -6,7 +6,8 @@
  * opens its recipe, nothing is ticked, and the day's groceries open on tap.
  */
 
-import type { WeekMenuSlot } from "@/lib/fmdb/client-app";
+import type { ClientAppData, WeekMenuSlot } from "@/lib/fmdb/client-app";
+import { SqMealSwaps } from "./sq-sheets";
 import { dayGroceries, prepFor, type SqDay } from "./sq-days";
 import { SqCard, SqNavRow, type SqSheet } from "./sq-ui";
 
@@ -147,10 +148,17 @@ export function SqDayView({
 }
 
 /** One meal's recipe from the day row. */
-export function SqDayRecipeSheet({ slot }: { slot: WeekMenuSlot | undefined }) {
+export function SqDayRecipeSheet({ slot, data }: { slot: WeekMenuSlot | undefined; data: ClientAppData }) {
   const r = slot?.recipe;
   if (!slot) return null;
-  if (!r) return <section className="sq-soft">There is no written recipe for {slot.dish} yet.</section>;
+  const swap = <SqMealSwaps data={data} slot={slot.slot} fromDish={slot.dish} />;
+  if (!r)
+    return (
+      <>
+        {swap}
+        <section className="sq-soft">There is no written recipe for {slot.dish} yet.</section>
+      </>
+    );
   const meta = [r.mins, r.serves ? `serves ${r.serves}` : ""].filter(Boolean).join(" · ");
   return (
     <>
@@ -160,6 +168,7 @@ export function SqDayRecipeSheet({ slot }: { slot: WeekMenuSlot | undefined }) {
       )}
       <p className="sq-sub">{slot.dish}</p>
       {meta && <p className="sq-sub">{meta}</p>}
+      {swap}
       {r.omits && r.omits.length > 0 && (
         <section className="sq-soft">
           Made without <strong>{r.omits.join(", ")}</strong> for you
