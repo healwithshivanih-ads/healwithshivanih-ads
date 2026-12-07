@@ -457,8 +457,10 @@ def implied_conditions(client: dict, plan: Optional[dict], drugs: list[dict]) ->
 
     def add(cid: str, firm: bool, evidence: str) -> None:
         cur = found.get(cid)
+        seen = (cur or {}).get("all", []) + [evidence]
         if cur is None or (firm and not cur["firm"]):
             found[cid] = {"concept": cid, "firm": firm, "evidence": evidence}
+        found[cid]["all"] = seen
 
     concepts = _concepts()
     plan = plan or {}
@@ -701,10 +703,23 @@ def check_record(ctx: Ctx) -> list[Result]:
     if not missing:
         r.append(ok("record.conditions", "active_conditions covers what the plan, labs, medications and notes imply"))
     for d in missing:
-        msg = (f"record implies {d['concept'].replace('-', ' ')} ({d['evidence']}) but active_conditions / "
-               "medical_history do not list it: the exercise, supplement and ritual screens read those lists "
-               "and are blind to it")
-        how = "add it to active_conditions (coach decision), then re-run"
+        name = d['concept'].replace('-', ' ')
+        if all(str(e).startswith(("plan topic", "plan symptom")) for e in d.get("all") or [d["evidence"]]):
+            # Only the plan says so. Either the record is missing it, or the plan
+            # (or a protocol) was written for someone else: the fix differs, so
+            # say both rather than send the coach to add a condition the client
+            # does not have (7 Dec sandbox run: a healthy profile told to add
+            # hypertension because the copied plan was about BP).
+            msg = (f"the plan treats {name} ({d['evidence']}) but this client's record has no sign of it "
+                   "(conditions, labs, medicines, notes): either the record is missing it, or the plan was "
+                   "written for someone else")
+            how = ("if the client has it: add it to active_conditions (coach decision), then re-run; "
+                   "if not: re-author the plan for this client")
+        else:
+            msg = (f"record implies {name} ({d['evidence']}) but active_conditions / "
+                   "medical_history do not list it: the exercise, supplement and ritual screens read those lists "
+                   "and are blind to it")
+            how = "add it to active_conditions (coach decision), then re-run"
         r.append(fail("record.conditions", msg, how) if d["firm"] else look("record.conditions", msg, how))
     return r
 
@@ -1046,6 +1061,86 @@ def check_recipes_match(ctx: Ctx) -> list[Result]:
     if not r:
         r.append(ok("food.recipe_match", f"{len(seen)} dish/recipe pairs: titles match the dishes"))
     return r
+
+
+# A remedy card's own lines ("When:", "How long:", "How much:", "Take care")
+# must never show as a meal's recipe sheet. Found 7 Dec on cl-911: the evening
+# "Coconut water" resolved to the catalogue remedy "Coconut Water with Lemon
+# for Morning Sickness" and his meal sheet said "How long: ... first trimester".
+_REMEDY_LINE = re.compile(r"^\s*(when|how long|how much|duration|dose)\s*:|take care\s*[\u2014-]\s*skip this", re.I)
+_STAGE_WORDS = {
+    "pregnancy": re.compile(r"\b(pregnan\w*|trimester|morning sickness|antenatal|prenatal|gestation\w*)\b", re.I),
+    "lactation": re.compile(r"\b(breast ?feeding|lactation|nursing mothers?|postpartum)\b", re.I),
+    "menstruating": re.compile(r"\b(period pain|menstrual cramps?|dysmenorrh\w*|pms)\b", re.I),
+    "perimenopausal": re.compile(r"\b(hot flush\w*|hot flash\w*|perimenopaus\w*)\b", re.I),
+    "postmenopausal": re.compile(r"\b(postmenopaus\w*)\b", re.I),
+}
+
+
+def client_stages(client: dict) -> set[str]:
+    """The client's life stages in the catalogue's vocabulary (LifeStage)."""
+    out: set[str] = set()
+    if str(client.get("pregnancy_status") or "").strip().lower() in ("pregnant", "pregnancy", "yes", "trying", "expecting"):
+        out.add("pregnancy")
+    if client.get("lactation_started") or str(client.get("pregnancy_status") or "").lower() in ("lactating", "breastfeeding"):
+        out.add("lactation")
+    cyc = str(client.get("cycle_status") or "").strip().lower()
+    if str(client.get("sex") or "").upper() in ("F", "FEMALE") and cyc in ("menstruating", "perimenopausal", "postmenopausal"):
+        out.add(cyc)
+    return out
+
+
+def check_meal_sheets(ctx: Ctx) -> list[Result]:
+    """No meal's recipe sheet reads like a remedy card or names a life stage or
+    condition the client does not have."""
+    if ctx.is_maintenance:
+        return [na("food.meal_sheet", "maintenance: no menu")]
+    if ctx.app is None:
+        return [look("food.meal_sheet", "app not loaded: open each snack/drink recipe and check it reads as food, "
+                     "with no 'When:' / 'How long:' remedy lines and no stage (pregnancy, periods) the client is not in")]
+    stages = client_stages(ctx.client)
+    rem = ctx.raw_dir("home_remedies")
+    by_title: dict[str, dict] = {}
+    for d in rem.values():
+        for t in [d.get("display_name"), d.get("name"), d.get("title"), *(d.get("aliases") or [])]:
+            if t:
+                by_title.setdefault(_fold_title(str(t)), d)
+    r: list[Result] = []
+    seen: set[str] = set()
+    for w in ctx.app.get("weekMenus") or []:
+        for d in w.get("days") or []:
+            for s in d.get("slots") or []:
+                rec = s.get("recipe") if isinstance(s.get("recipe"), dict) else None
+                if not rec or not rec.get("title"):
+                    continue
+                title = str(rec["title"])
+                if title in seen:
+                    continue
+                seen.add(title)
+                lines = [str(x) for x in (rec.get("method") or []) + (rec.get("ingredients") or []) if isinstance(x, str)]
+                where = f"{_short(str(s.get('dish') or ''), 50)!r} → recipe {title!r}"
+                dosing = [x for x in lines if _REMEDY_LINE.search(x)]
+                if dosing:
+                    r.append(fail("food.meal_sheet", f"{where} shows a remedy's dosing text as a meal recipe: "
+                                  f"{_short(dosing[0], 90)!r}", "client-app.ts meal recipe resolution (remedy fallback)"))
+                text = " ".join([title] + lines)
+                wrong = sorted(st for st, rx in _STAGE_WORDS.items() if rx.search(text) and st not in stages)
+                ft = _fold_title(title)
+                src = by_title.get(ft) or next((v for k, v in by_title.items() if len(ft) >= 12 and k.startswith(ft + " ")), None)
+                suit = [str(x) for x in (src or {}).get("suitable_stages") or []]
+                if suit and not (set(suit) & stages):
+                    wrong = sorted(set(wrong) | {f"remedy only for {'/'.join(suit)}"})
+                sex = str((src or {}).get("suitable_sex") or "").lower()
+                if sex in ("female", "male") and sex[0] != str(ctx.client.get("sex") or "").lower()[:1]:
+                    wrong = sorted(set(wrong) | {f"a {sex}-only remedy"})
+                if wrong:
+                    r.append(fail("food.meal_sheet", f"{where} speaks to {', '.join(wrong)}, which this client is not in",
+                                  "client-app.ts meal recipe resolution"))
+    return r or [ok("food.meal_sheet", f"{len(seen)} meal recipe sheets read as food, none for another life stage")]
+
+
+def _fold_title(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
 
 
 def check_swaps(ctx: Ctx) -> list[Result]:
@@ -1552,6 +1647,7 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_menu, MOMENTS),
     (check_menu_safety, MOMENTS),
     (check_recipes_match, ("launch", "expiry")),
+    (check_meal_sheets, ("launch", "expiry")),
     (check_swaps, ("launch", "expiry")),
     (check_exercise, MOMENTS),
     (check_practices, MOMENTS),

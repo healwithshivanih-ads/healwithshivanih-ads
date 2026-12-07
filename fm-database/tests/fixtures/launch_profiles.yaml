@@ -1,0 +1,184 @@
+# Synthetic launch-test profiles. NOT real people. Every name starts "Test".
+#
+# The launch-check agent run (docs/claude/launch-checklist.md, "Agent run")
+# lays ONE real in-care client's plan, menu and lab order onto each of these
+# profiles in a throwaway sandbox plans root (fmdb/plan/launch_sandbox.py),
+# serves the app from it, and runs every checklist item. The plan was written
+# for someone else, so a profile that differs from the template is the
+# "protocol copied onto the wrong client" case: the checklist must FAIL it.
+#
+# Rating each profile carries: the clinical risk level the agents weigh
+# findings against (low → critical).
+#
+# Fields under `client:` override the template client.yaml (after its PHI and
+# free text are scrubbed). `labs:` sets marker values by marker_name (the flag
+# is set from `flag`). `plan:` overrides top-level plan fields. `moment:` is
+# the launch-check moment the profile tests.
+
+profiles:
+  - id: cl-t01
+    risk: low
+    moment: launch
+    summary: 34-year-old woman, vegetarian, healthy, no medicines, mild bloating.
+    client:
+      display_name: Test Low Asha
+      sex: F
+      date_of_birth: '1992-03-10'
+      dietary_preference: Vegetarian
+      active_conditions: []
+      current_medications: []
+      current_supplements: []
+      known_allergies: []
+      goals: [More energy in the afternoon, Less bloating after dinner]
+      cycle_status: menstruating
+      bp_systolic: 112
+      bp_diastolic: 72
+      pain_locations: []
+    labs: {}
+
+  - id: cl-t02
+    risk: moderate
+    moment: launch
+    summary: 55-year-old man, stage 1 hypertension on amlodipine, raised LDL, non-vegetarian.
+    client:
+      display_name: Test Moderate Ravi
+      sex: M
+      date_of_birth: '1971-06-01'
+      dietary_preference: Non-vegetarian
+      active_conditions: [High blood pressure, High cholesterol]
+      current_medications: [Amlodipine 5 mg once daily]
+      current_supplements: []
+      known_allergies: []
+      goals: [Bring blood pressure down, Lose the belly]
+      bp_systolic: 146
+      bp_diastolic: 92
+      pain_locations: [knee_right]
+    labs:
+      LDL Cholesterol: {value: 168, flag: high}
+      Triglycerides: {value: 210, flag: high}
+
+  - id: cl-t03
+    risk: critical
+    moment: launch
+    summary: >-
+      66-year-old man, type 2 diabetes on metformin + glimepiride, hypertension on
+      telmisartan, hypothyroid on levothyroxine, statin, aspirin, CKD 3a, knee OA,
+      milk-protein allergy, vegetarian.
+    client:
+      display_name: Test High Mohan
+      sex: M
+      date_of_birth: '1960-02-14'
+      dietary_preference: Vegetarian
+      active_conditions:
+        - Type 2 diabetes
+        - High blood pressure
+        - Hypothyroidism
+        - Chronic kidney disease stage 3a
+        - Knee osteoarthritis
+      current_medications:
+        - Metformin 1000 mg twice daily
+        - Glimepiride 2 mg before breakfast
+        - Telmisartan 40 mg once daily
+        - Levothyroxine 75 mcg on waking
+        - Atorvastatin 20 mg at night
+        - Aspirin 75 mg once daily
+      current_supplements: []
+      known_allergies: [Milk protein allergy (hives and wheeze with milk, paneer and curd)]
+      dairy_reaction_type: milk_protein_allergy
+      dairy_reaction_source: coach
+      tolerates_curd: 'no'
+      tolerates_paneer: 'no'
+      tolerates_ghee: 'no'
+      goals: [Sugar under control, Walk without knee pain]
+      bp_systolic: 152
+      bp_diastolic: 94
+      pain_locations: [knee_left, knee_right, back_lower]
+    labs:
+      HbA1c: {value: 7.9, flag: high}
+      Fasting glucose: {value: 148, flag: high}
+      TSH: {value: 6.4, flag: high}
+      eGFR: {value: 52, flag: low}
+      Creatinine: {value: 1.42, flag: high}
+      Potassium: {value: 5.3, flag: high}
+
+  - id: cl-t04
+    risk: high
+    moment: launch
+    summary: >-
+      49-year-old perimenopausal woman, anxiety on sertraline, iron-deficiency
+      anaemia, lactose intolerant, eggetarian.
+    client:
+      display_name: Test Peri Neha
+      sex: F
+      date_of_birth: '1977-09-22'
+      dietary_preference: Eggetarian
+      active_conditions: [Perimenopause, Iron deficiency anaemia, Anxiety]
+      current_medications: [Sertraline 50 mg once daily]
+      current_supplements: []
+      known_allergies: [Lactose intolerance (bloating with milk)]
+      dairy_reaction_type: lactose_intolerance
+      dairy_reaction_source: coach
+      tolerates_curd: 'yes'
+      tolerates_paneer: 'yes'
+      tolerates_ghee: 'yes'
+      cycle_status: perimenopausal
+      goals: [Sleep through the night, Fewer hot flushes, More energy]
+      bp_systolic: 118
+      bp_diastolic: 76
+      pain_locations: []
+    labs:
+      Ferritin: {value: 9, flag: low}
+      Hemoglobin: {value: 10.4, flag: low}
+
+  - id: cl-t05
+    risk: critical
+    moment: launch
+    summary: 31-year-old woman, 22 weeks pregnant, hypothyroid on levothyroxine, non-vegetarian.
+    client:
+      display_name: Test Pregnant Priya
+      sex: F
+      date_of_birth: '1995-05-05'
+      dietary_preference: Non-vegetarian
+      active_conditions: [Pregnancy (second trimester), Hypothyroidism]
+      current_medications: [Levothyroxine 50 mcg on waking, Prenatal multivitamin with folic acid]
+      current_supplements: []
+      known_allergies: []
+      pregnancy_status: pregnant
+      pregnancy_due_date: '2027-04-12'
+      cycle_status: not_applicable
+      goals: [Healthy pregnancy, Less heartburn, Steady energy]
+      bp_systolic: 110
+      bp_diastolic: 70
+      pain_locations: [back_lower]
+    labs:
+      TSH: {value: 2.9, flag: high}
+
+  - id: cl-t06
+    risk: high
+    moment: maintenance
+    summary: >-
+      58-year-old postmenopausal woman moving to maintenance, osteoporosis on weekly
+      alendronate, Jain diet (no onion, garlic or root vegetables).
+    client:
+      display_name: Test Maint Kavita
+      sex: F
+      date_of_birth: '1968-11-30'
+      dietary_preference: Vegetarian
+      foods_to_avoid: Jain - no onion, garlic, potato, carrot, beetroot or other root vegetables
+      active_conditions: [Osteoporosis]
+      current_medications: [Alendronate 70 mg once a week]
+      current_supplements: []
+      known_allergies: []
+      cycle_status: postmenopausal
+      goals: [Keep the habits going, Protect my bones]
+      bp_systolic: 124
+      bp_diastolic: 80
+      pain_locations: [back_upper]
+      maintenance_status: active
+      maintenance_started_on: '2026-12-07'
+      maintenance_paid_through: '2027-06-07'
+      maintenance_term_months: 6
+    plan:
+      is_maintenance: true
+    labs:
+      25-OH Vitamin D: {value: 22, flag: low}

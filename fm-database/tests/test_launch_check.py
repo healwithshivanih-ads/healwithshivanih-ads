@@ -351,3 +351,52 @@ def test_no_paid_import():
 
 def FAIL_IN(results, id_):  # noqa: N802 — reads as an assertion
     return "FAIL" in statuses(results, id_)
+
+
+# ── a meal's recipe sheet must read as food, for this client ────────────────
+# 7 Dec, cl-911: evening "Coconut water" resolved to the remedy "Coconut Water
+# with Lemon for Morning Sickness"; his meal sheet said "How long: … first trimester".
+
+
+def _sheet(method, title="Coconut Water with Lemon", dish="Coconut water (1 glass) + pumpkin seeds"):
+    return app_with(weekMenus=[{"week": 1, "days": [{"slots": [
+        {"slot": "Evening snack", "dish": dish, "recipe": {"title": title, "ingredients": [], "method": method}}]}]}])
+
+
+def test_remedy_dosing_text_on_a_meal_sheet_fails(tmp_path):
+    app = _sheet(["Add lemon to coconut water.", "How much: 1 cup", "When: on waking or whenever nausea arises",
+                  "How long: as needed through the first trimester"])
+    r = lc.check_meal_sheets(make_ctx(tmp_path, client={"sex": "M"}, app=app))
+    msgs = [x.message for x in r if x.status == "FAIL"]
+    assert any("dosing text" in m for m in msgs)
+    assert any("pregnancy" in m for m in msgs)
+
+
+def test_pregnancy_remedy_from_the_catalogue_fails_for_a_man_by_its_stages(tmp_path):
+    app = _sheet(["Stir and sip slowly."], title="Coconut Water with Lemon for Morning Sickness")
+    assert FAIL_IN(lc.check_meal_sheets(make_ctx(tmp_path, client={"sex": "M"}, app=app)), "food.meal_sheet")
+
+
+def test_pregnancy_words_pass_for_a_pregnant_client(tmp_path):
+    app = _sheet(["Stir and sip slowly; kind to the stomach in the first trimester."], title="Coconut water")
+    r = lc.check_meal_sheets(make_ctx(tmp_path, client={"sex": "F", "pregnancy_status": "pregnant"}, app=app))
+    assert statuses(r, "food.meal_sheet") == ["PASS"]
+
+
+def test_ordinary_recipe_sheet_passes(tmp_path):
+    app = _sheet(["Heat oil, add cumin.", "Add the dal and simmer 10 minutes."], title="Moong Dal",
+                 dish="Moong dal + rice")
+    assert statuses(lc.check_meal_sheets(make_ctx(tmp_path, app=app)), "food.meal_sheet") == ["PASS"]
+
+
+def test_client_stages():
+    assert lc.client_stages({"sex": "F", "pregnancy_status": "pregnant"}) == {"pregnancy"}
+    assert lc.client_stages({"sex": "F", "cycle_status": "perimenopausal"}) == {"perimenopausal"}
+    assert lc.client_stages({"sex": "M", "cycle_status": "menstruating"}) == set()
+
+
+def test_condition_only_the_plan_names_says_the_plan_may_be_wrong(tmp_path):
+    # 7 Dec sandbox: a healthy profile carrying a BP plan was told to add hypertension
+    r = lc.check_record(make_ctx(tmp_path, plan={"primary_topics": ["hypertension"]}))
+    hit = [x for x in r if x.id == "record.conditions" and x.status == "FAIL"]
+    assert hit and "written for someone else" in hit[0].message

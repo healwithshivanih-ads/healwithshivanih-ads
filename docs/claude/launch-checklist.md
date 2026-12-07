@@ -99,6 +99,7 @@ or plans; it reports and the coach decides.
 | `food.avoid` | nothing the client wrote they avoid | `client.yaml#foods_to_avoid` | LOOK |
 | `food.cautions` | condition food cautions are occasional, not staples (they down-rank, never filter) | `scripts/food_cautions.py::screen_menu` | LOOK |
 | `food.recipe_match` | each recipe matches its dish: same counts ("Egg bhurji (2 eggs)" ≠ "3-Egg Bhurji"), shared words | App: slot `dish` + `components` vs `recipe.title`; "made with N" = LOOK | Auto |
+| `food.meal_sheet` | a meal's recipe sheet reads as food: no remedy lines ("When:", "How long:", "How much:", "Take care — skip this"), no life stage the client is not in (pregnancy, periods, hot flushes), no remedy whose `suitable_stages` / `suitable_sex` exclude them (7 Dec: Sanjay's "Coconut water" opened "Coconut Water with Lemon for Morning Sickness … first trimester") | App: `weekMenus[].days[].slots[].recipe` vs `client_stages()` + `home_remedies` | Auto |
 | `food.swap` | every meal slot with other dishes offers "Swap this meal" | App: `mealExtra[slot].swaps` | Auto |
 
 ### 5. Exercise
@@ -175,6 +176,58 @@ or plans; it reports and the coach decides.
 | `renewal.decision` (expiry) | a renewal decision exists | `~/fm-plans/_renewal_decisions.yaml` | LOOK |
 | `renewal.letter` (expiry) | the letter is queued for 2 days before the end, with an `offer_kind`; FAIL once that day has passed without one | `~/fm-plans/_renewal_letters/<slug>.yaml` | Auto |
 | `expiry.spend` | no paid API call after the lapse date; `refuse_if_expired` stops it | `clients/<id>/_api_usage.jsonl` | Auto |
+
+## Agent run (every launch, maintenance move and programme end)
+
+The runner reads; it does not judge. After it, agents walk the client's app and rate what
+they find, then the synthetic profiles test how the same plan would land on riskier people.
+The coach asked for this on 7 Dec 2026 ("deploy agents and run through every single thing …
+for each client"). Read-only, and $0 in API spend: the agents are chat agents, never `assess.py`.
+
+1. **Real client, 3 agents** (GET only, on the LOCAL server, never Fly's `/app`):
+   - **food**: menu, recipes, grocery list, swaps;
+   - **body**: supplements, practices, movement, rituals;
+   - **words and labs**: FAQ and copy, journey and status notes, labs and results.
+
+   Each agent walks every LOOK in its area and anything else it would catch as a coach, then
+   rates each finding.
+2. **Synthetic profiles, the runner only ($0, no agents)**:
+   `launch-sandbox.py build <client> --out <new dir>` lays the client's plan onto six synthetic
+   profiles (`fm-database/tests/fixtures/launch_profiles.yaml`):
+   - low: a healthy woman;
+   - moderate: BP on amlodipine;
+   - critical: diabetes, CKD, ARB, aspirin and a milk-protein allergy;
+   - high: perimenopause on an SSRI;
+   - critical: pregnancy;
+   - high: maintenance on alendronate with a Jain diet.
+
+   Serve the sandbox with `FMDB_PLANS_DIR=<dir>` on port 3013, with no `.env.local` (so no
+   key and no sends), then run `launch-sandbox.py check --out <dir>`. Every profile that
+   differs from the client must FAIL the plan. A profile that passes where it should not is
+   a checklist gap: add a check.
+3. **Synthetic profiles WITH agents** (one per profile): only when `launch_check.py` or the
+   client-app builder changed since the last agent run, or when the coach asks. This is the
+   7 Dec run's shape. Its findings are in the PR that added this section.
+
+**Ratings.** Every finding gets one:
+- **critical**: could harm the client: a contraindicated herb, supplement, food or
+  exercise; an allergen; a dose or cadence taken wrongly.
+- **high**: a wrong or misleading instruction, content meant for someone else, or a core
+  flow broken.
+- **medium**: confusing or inconsistent, but not harmful; or a check that points the coach
+  the wrong way.
+- **low**: copy or polish.
+
+Critical and high block the link (NO-GO), like a FAIL. Medium and low go in the report as
+fixes or suggestions.
+
+Each finding also says where the fix belongs:
+- **app code**: a PR, deployed to Fly;
+- **checklist**: a new check plus its test;
+- **catalogue**: the entry, authored in chat;
+- **plan**: the coach's call.
+
+The assistant fixes code and checklist errors. Plan and client-data changes go to the coach.
 
 ## Adding a check
 
