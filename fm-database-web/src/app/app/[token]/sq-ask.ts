@@ -29,6 +29,7 @@
  */
 
 import type { AppSupplement, AppTickDay, ClientAppData } from "@/lib/fmdb/client-app";
+import { NOT_DAILY_EVERY, notDailyLabel } from "@/lib/fmdb/practice-kind";
 import { TAG_WORDS, type AppResults } from "@/lib/fmdb/released-results";
 import { dayMacros } from "@/lib/fmdb/meal-macros";
 import { coachCard, handoffCard, urgentCard, type AskCard } from "@/lib/fmdb/ask-card";
@@ -293,8 +294,9 @@ function tookAnswer(s: string, row: SqRow, ctx: AskContext): AskResult {
  *  she last ticked it. Where the record cannot tell, the coach is offered:
  *  which day to restart on is the coach's call, not the app's. */
 function scheduleAnswer(s: string, row: SqRow, supp: AppSupplement, ctx: AskContext): AskResult {
-  const every = supp.notDaily === "weekly" ? 7 : 2;
-  const rule = supp.notDaily === "weekly" ? "once a week" : "every other day";
+  const nd = supp.notDaily ?? "alternate";
+  const every = NOT_DAILY_EVERY[nd];
+  const rule = notDailyLabel(nd).toLowerCase();
   const last = lastTicked(row, ctx);
   if (!last) {
     return card(coachCard(`${row.name} is ${rule} on your plan, and your record shows no recent tick, so I can't tell which day you are on. Shall I ask your coach?`));
@@ -314,7 +316,7 @@ function scheduleAnswer(s: string, row: SqRow, supp: AppSupplement, ctx: AskCont
 }
 
 function suppAnswer(row: SqRow, supp: AppSupplement): AskResult {
-  const often = supp.notDaily === "weekly" ? "Once a week" : supp.notDaily === "alternate" ? "Every other day" : "";
+  const often = supp.notDaily ? notDailyLabel(supp.notDaily) : "";
   const when = [supp.dose, supp.timing, often].map((x) => (x || "").trim()).filter(Boolean).join(" · ");
   return card({
     src: PLAN,

@@ -13,7 +13,7 @@
  * feel rather than something they read.
  */
 import { describe, it, expect } from "vitest";
-import { deriveBreathwork } from "./client-app";
+import { breathTitle, deriveBreathwork } from "./client-app";
 
 /** practices[] and practiceRaw[] are positional siblings in the real caller. */
 const call = (name: string, details = "", when = "Morning") =>
@@ -110,6 +110,14 @@ describe("deriveBreathwork — rounds", () => {
     expect(call("4-7-8 breathing", "Do 0 rounds.")!.rounds).toBe(1);
   });
 
+  it("reads a length written in words, and lets slow breathing run that long", () => {
+    // slow breathing is 4 in + 6 out = 10 s a round: five minutes = 30 rounds, not 5
+    expect(call("Slow breathing", "Slow breathing for five minutes before bed.")!.rounds).toBe(30);
+    // a hold pattern stays capped, words or digits
+    expect(call("4-7-8 breathing", "Practise for ten minutes.")!.rounds).toBe(10);
+    expect(call("4-7-8 breathing", "Do eight rounds.")!.rounds).toBe(8);
+  });
+
   it("defaults to 5 rounds when the coach gave neither", () => {
     expect(call("4-7-8 breathing")!.rounds).toBe(5);
   });
@@ -161,5 +169,16 @@ describe("deriveBreathwork — list handling", () => {
   it("handles an empty list and a missing details row", () => {
     expect(deriveBreathwork([], [])).toBeNull();
     expect(deriveBreathwork([{ id: "x", name: "4-7-8 breathing", when: "" }], [])).not.toBeNull();
+  });
+});
+
+describe("breathTitle: the resource card names the breath the plan prescribes (cl-911, 7 Dec 2026)", () => {
+  it.each([
+    ["Slow breathing for your blood pressure Breathe in for 4 counts and out for 6", "Slow breathing"],
+    ["4-7-8 breathing at bedtime", "4-7-8 breathing"],
+    ["Box breathing before meetings", "Box breathing"],
+    ["Breathing: humming breath (bhramari) for 3 minutes", "Humming breath"],
+  ])("%s → %s", (text, want) => {
+    expect(breathTitle(text)).toBe(want);
   });
 });

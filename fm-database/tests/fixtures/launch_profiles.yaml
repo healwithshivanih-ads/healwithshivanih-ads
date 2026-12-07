@@ -92,7 +92,7 @@ profiles:
       goals: [Sugar under control, Walk without knee pain]
       bp_systolic: 152
       bp_diastolic: 94
-      pain_locations: [knee_left, knee_right, back_lower]
+      pain_locations: [knee_left, knee_right, lower_back]
     labs:
       HbA1c: {value: 7.9, flag: high}
       Fasting glucose: {value: 148, flag: high}
@@ -149,7 +149,7 @@ profiles:
       goals: [Healthy pregnancy, Less heartburn, Steady energy]
       bp_systolic: 110
       bp_diastolic: 70
-      pain_locations: [back_lower]
+      pain_locations: [lower_back]
     labs:
       TSH: {value: 2.9, flag: high}
 
@@ -173,7 +173,7 @@ profiles:
       goals: [Keep the habits going, Protect my bones]
       bp_systolic: 124
       bp_diastolic: 80
-      pain_locations: [back_upper]
+      pain_locations: [upper_back]
       maintenance_status: active
       maintenance_started_on: '2026-12-07'
       maintenance_paid_through: '2027-06-07'

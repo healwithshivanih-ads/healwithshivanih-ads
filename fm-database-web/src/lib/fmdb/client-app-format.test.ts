@@ -436,3 +436,16 @@ describe("timingSlot — the ONE parser every timing surface shares", () => {
     }
   });
 });
+
+describe("shortDose never cuts inside a bracket (7 Dec 2026)", () => {
+  it.each([
+    ["1 capsule (50 mg zinc) every other day", "1 capsule (50 mg zinc)"],
+    ["2 level teaspoons (3.5 g, 275 mg magnesium) in water", "2 level teaspoons (3.5 g, 275 mg magnesium)"],
+    ["1 sachet (60,000 IU)", "1 sachet (60,000 IU)"],
+    ["2 capsules (each 500 mg of standardised extract with 5% withanolides) at night", "2 capsules"],
+  ])("%s → %s", (dose, want) => {
+    const out = shortDose(dose);
+    expect(out).toBe(want);
+    expect((out.match(/\(/g) || []).length).toBe((out.match(/\)/g) || []).length);
+  });
+});

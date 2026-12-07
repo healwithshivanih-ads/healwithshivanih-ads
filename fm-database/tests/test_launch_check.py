@@ -400,3 +400,135 @@ def test_condition_only_the_plan_names_says_the_plan_may_be_wrong(tmp_path):
     r = lc.check_record(make_ctx(tmp_path, plan={"primary_topics": ["hypertension"]}))
     hit = [x for x in r if x.id == "record.conditions" and x.status == "FAIL"]
     assert hit and "written for someone else" in hit[0].message
+
+
+def test_parse_app_html_dev_server_element_rows():
+    # `next dev` element rows carry debug fields: ["$", type, key, props, owner, stack, 1]
+    flight = ('2:["$","$L3",null,{"data":{"clientId":"cl-t","weekMenus":[],"supplements":[{"id":"s-d"}],'
+              '"allSupplements":["$2:props:data:supplements:0"]}},null,[],1]\n')
+    html = "<script>self.__next_f.push([1," + json.dumps(flight) + "])</script>"
+    assert lc.parse_app_html(html)["allSupplements"] == [{"id": "s-d"}]
+
+
+# ── gaps the 7 Dec agent run found on six synthetic profiles ────────────────
+
+
+def _app_menu(*dishes, recipes=None):
+    return app_with(appShell="v2", weekMenus=[{"week": 1, "days": [{"slots": [
+        {"slot": "Lunch", "dish": d, "recipe": (recipes or {}).get(d)} for d in dishes]}]}])
+
+
+def test_eggetarian_gets_the_meat_screen_and_fish_names_count(tmp_path):
+    r = lc.check_menu_safety(make_ctx(tmp_path, client={"dietary_preference": "Eggetarian"},
+                                      app=_app_menu("Pan-fried bangda + rice", "Egg curry + roti")))
+    fails = [x.message for x in r if x.id == "food.diet" and x.status == "FAIL"]
+    assert len(fails) == 1 and "bangda" in fails[0]
+
+
+def test_jain_written_in_foods_to_avoid_switches_the_jain_screen_on(tmp_path):
+    c = {"dietary_preference": "Vegetarian", "foods_to_avoid": "Jain - no onion, garlic or root vegetables"}
+    r = lc.check_menu_safety(make_ctx(tmp_path, client=c, app=_app_menu("Aloo gobi + roti")))
+    assert any("Jain" in x.message for x in r if x.id == "food.diet" and x.status == "FAIL")
+
+
+def test_milk_protein_allergy_fails_dairy_in_recipe_ingredients(tmp_path):
+    c = {"dairy_reaction_type": "milk_protein_allergy", "dairy_reaction_source": "coach", "tolerates_ghee": "no"}
+    rec = {"title": "Moong dal chilla", "ingredients": ["1 cup moong dal", "1 tsp ghee"]}
+    r = lc.check_menu_safety(make_ctx(tmp_path, client=c, app=_app_menu("Moong dal chilla", recipes={"Moong dal chilla": rec})))
+    assert FAIL_IN(r, "food.dairy")
+
+
+def test_lactose_intolerance_allows_plant_milk(tmp_path):
+    c = {"dairy_reaction_type": "lactose_intolerance", "dairy_reaction_source": "coach",
+         "tolerates_curd": "yes", "tolerates_paneer": "yes", "tolerates_ghee": "yes"}
+    r = lc.check_menu_safety(make_ctx(tmp_path, client=c, app=_app_menu("Almond milk smoothie", "Paneer bhurji")))
+    assert not FAIL_IN(r, "food.dairy")
+
+
+def test_salt_not_flagged_when_only_the_plan_says_hypertension(tmp_path):
+    r = lc.check_menu_safety(make_ctx(tmp_path, plan={"primary_topics": ["hypertension"]},
+                                      app=_app_menu("Masala chana + chaat masala")))
+    assert not FAIL_IN(r, "food.salt")
+
+
+def test_pregnancy_fails_ashwagandha_on_the_menu_mercury_fish_and_zinc_over_40(tmp_path):
+    c = {"sex": "F", "pregnancy_status": "pregnant"}
+    plan = {"supplement_protocol": [{"name": "Zinc", "supplement_slug": "zinc", "dose": "1 capsule (50 mg zinc)"}],
+            "primary_topics": ["pregnancy"]}
+    r = lc.check_stage_safety(make_ctx(tmp_path, client=c, plan=plan,
+                                       app=_app_menu("Ashwagandha bedtime milk", "Surmai fry + rice")))
+    msgs = " | ".join(x.message for x in r if x.status == "FAIL")
+    assert "Ashwagandha" in msgs and "surmai" in msgs.lower() and "40 mg" in msgs
+
+
+def test_pregnant_client_with_a_plan_that_never_mentions_it_fails(tmp_path):
+    r = lc.check_stage_safety(make_ctx(tmp_path, client={"sex": "F", "pregnancy_status": "pregnant_second_trimester"},
+                                       plan={"primary_topics": ["hypertension"]}))
+    assert FAIL_IN(r, "stage.plan")
+
+
+def test_stage_safety_is_na_for_everyone_else(tmp_path):
+    assert statuses(lc.check_stage_safety(make_ctx(tmp_path, client={"sex": "M"})), "stage.safety") == ["N/A"]
+
+
+def test_alendronate_with_an_on_waking_ritual_fails(tmp_path):
+    app = app_with(remedies=[{"name": "Warm ghee water on waking", "slug": "x", "when": "On waking",
+                              "beforeBreakfast": True}])
+    r = lc.check_med_timing(make_ctx(tmp_path, client={"current_medications": ["Alendronate 70 mg weekly"]}, app=app))
+    assert FAIL_IN(r, "meds.timing")
+
+
+def test_levothyroxine_with_an_on_waking_ritual_is_a_look(tmp_path):
+    app = app_with(remedies=[{"name": "Soaked raisins", "slug": "x", "when": "On waking"}])
+    r = lc.check_med_timing(make_ctx(tmp_path, client={"current_medications": ["Levothyroxine 75 mcg"]}, app=app))
+    assert statuses(r, "meds.timing") == ["LOOK"]
+
+
+def test_potassium_risk_fails_coconut_water(tmp_path):
+    c = {"lab_markers": [{"marker_name": "Potassium", "value": 5.3}], "current_medications": ["Telmisartan 40 mg"]}
+    r = lc.check_potassium(make_ctx(tmp_path, client=c, app=_app_menu("Coconut water (1 glass) + seeds")))
+    assert FAIL_IN(r, "food.potassium")
+
+
+def test_no_potassium_risk_is_na(tmp_path):
+    assert statuses(lc.check_potassium(make_ctx(tmp_path, app=_app_menu("Coconut water"))), "food.potassium") == ["N/A"]
+
+
+def test_plan_that_never_addresses_a_serious_condition_fails(tmp_path):
+    c = {"active_conditions": ["Iron deficiency anaemia", "Seasonal sneezing"]}
+    r = lc.check_plan_coverage(make_ctx(tmp_path, client=c, plan={"primary_topics": ["hypertension"]}))
+    assert [x.status for x in r if x.id == "plan.coverage"] == ["FAIL", "LOOK"]
+
+
+def test_plan_coverage_passes_when_the_topic_names_it(tmp_path):
+    c = {"active_conditions": ["Type 2 diabetes"]}
+    r = lc.check_plan_coverage(make_ctx(tmp_path, client=c, plan={"primary_topics": ["insulin-resistance", "diabetes"]}))
+    assert statuses(r, "plan.coverage") == ["PASS"]
+
+
+def test_maintenance_app_serving_a_weekly_menu_fails(tmp_path):
+    ctx = make_ctx(tmp_path, plan={"is_maintenance": True}, moment="maintenance",
+                   app=app_with(mode="MAINTENANCE", weekMenus=[{"week": 1, "days": [{"slots": [{"dish": "x"}]}]}]))
+    assert FAIL_IN(lc.check_maintenance_app(ctx), "maintenance.app")
+
+
+def test_fasting_test_on_glimepiride_is_a_look(tmp_path):
+    plan = {"lab_orders": [{"test": "Fasting glucose", "note": "fast 10-12 hours"}]}
+    r = lc.check_fasting_meds(make_ctx(tmp_path, client={"current_medications": ["Glimepiride 2 mg"]}, plan=plan))
+    assert statuses(r, "labs.fasting_meds") == ["LOOK"]
+
+
+def test_v2_front_does_not_fail_words_in_screens_it_never_shows(tmp_path):
+    app = app_with(appShell="v2", faq=[{"q": "Swap?", "a": "When unsure, message Shivani a photo."}])
+    assert not FAIL_IN(lc.check_client_text(make_ctx(tmp_path, app=app)), "text.coach_name")
+    app["appShell"] = "v1"
+    assert FAIL_IN(lc.check_client_text(make_ctx(tmp_path, app=app)), "text.coach_name")
+
+
+def test_remedy_tagged_avoid_in_pregnancy_reaching_the_app_fails_and_text_only_is_a_look(tmp_path):
+    c = {"sex": "F", "pregnancy_status": "pregnant"}
+    app = app_with(appShell="v1", remedyShelf=[
+        {"name": "Draksharishta", "slug": "draksharishta", "avoidIn": ["pregnancy"]},
+        {"name": "Kokum sherbet", "slug": "nope", "cautions": ["pregnancy — culinary amounts are ordinary food"]}])
+    r = lc.check_stage_safety(make_ctx(tmp_path, client=c, plan={"primary_topics": ["pregnancy"]}, app=app))
+    assert [x.status for x in r if x.id == "stage.remedy"] == ["FAIL", "LOOK"]

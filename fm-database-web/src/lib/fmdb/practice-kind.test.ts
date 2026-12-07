@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyPracticeKind, parseAppKind, partOfDay, supplementCadence, weeklyDueToday } from "./practice-kind";
+import { classifyPracticeKind, NOT_DAILY_EVERY, notDailyLabel, parseAppKind, partOfDay, supplementCadence, weeklyDueToday } from "./practice-kind";
 
 // Phrasings modelled on the live roster (2026-10-22, 124 distinct practices:
 // 64 daily · 42 guideline · 13 weekly · 5 as-needed). Real client text stays
@@ -152,5 +152,24 @@ describe("supplements taken less than daily", () => {
     ["200 mg elemental", "Before Bed"],
   ])("stays daily: %s", (dose, timing) => {
     expect(supplementCadence(dose, timing)).toBeNull();
+  });
+});
+
+describe("supplementCadence: fortnightly and monthly (7 Dec 2026, D-Rise 60K shown daily)", () => {
+  it.each([
+    ["1 sachet (60,000 IU)", "Once a fortnight, with a meal", "fortnightly"],
+    ["60,000 IU", "fortnightly with lunch", "fortnightly"],
+    ["60K IU sachet", "every 2 weeks after breakfast", "fortnightly"],
+    ["60,000 IU", "once in 15 days", "fortnightly"],
+    ["60,000 IU", "once a month with a fatty meal", "monthly"],
+    ["1 capsule", "once weekly, Sunday", "weekly"],
+  ])("%s / %s → %s", (dose, timing, want) => {
+    expect(supplementCadence(dose, timing)?.cadence).toBe(want);
+  });
+
+  it("labels every cadence in the client's words", () => {
+    expect(notDailyLabel("fortnightly")).toBe("Once a fortnight");
+    expect(notDailyLabel("alternate", true)).toBe("Alternate days");
+    expect(NOT_DAILY_EVERY.fortnightly).toBe(14);
   });
 });

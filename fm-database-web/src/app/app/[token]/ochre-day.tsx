@@ -12,6 +12,7 @@
 
 import { useMemo, useState } from "react";
 import type { AppMeal, AppPractice, AppRemedy } from "@/lib/fmdb/client-app";
+import { notDailyLabel } from "@/lib/fmdb/practice-kind";
 import { Icon, useOchre } from "./ochre-context";
 import { MealThumb, mealThumbKind, Section, SuppRow } from "./ochre-ui";
 import { crisp } from "./crisp";
@@ -170,7 +171,7 @@ function DayRow({ it, a }: { it: DayItem; a: DayActions }) {
   if (it.type === "meal") return <MealRow meal={it.meal} onOpen={() => a.openMeal(it.meal.slot)} />;
   if (it.type === "supp") {
     const s = it.supp;
-    const timing = s.notDaily === "weekly" ? "Once a week" : s.notDaily === "alternate" ? "Alternate days" : s.timing;
+    const timing = s.notDaily ? notDailyLabel(s.notDaily, true) : s.timing;
     return <SuppRow supp={{ ...s, timing }} logged={!!a.logged[s.id]} takenAt={a.logged[s.id]} onToggle={a.onToggleSupp} />;
   }
   if (it.type === "remedy") {

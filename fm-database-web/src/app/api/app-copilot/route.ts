@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAppToken } from "@/lib/server-actions/letter-token";
 import { clientIsLapsed } from "@/lib/fmdb/engagement";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
+import { notDailyLabel } from "@/lib/fmdb/practice-kind";
 import { runShim } from "@/lib/fmdb/shim";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
 import { isEmergency } from "@/lib/fmdb/triage";
@@ -71,7 +72,7 @@ function cardContext(data: ClientAppData, question: string): string {
     part(
       "Supplements",
       data.supplements
-        .map((x) => `${x.name} ${x.dose} (${x.timing || x.slot}${x.notDaily ? `, ${x.notDaily === "weekly" ? "once a week" : "every other day"}` : ""})${x.why ? ` — ${x.why}` : ""}`)
+        .map((x) => `${x.name} ${x.dose} (${x.timing || x.slot}${x.notDaily ? `, ${notDailyLabel(x.notDaily).toLowerCase()}` : ""})${x.why ? ` — ${x.why}` : ""}`)
         .join("; "),
     ) +
     part("Practices", data.practices.map((p) => (p.kind === "weekly" ? `${p.name} (${p.perWeek ? `${p.perWeek}× a week` : "weekly"})` : p.name)).join("; ")) +
