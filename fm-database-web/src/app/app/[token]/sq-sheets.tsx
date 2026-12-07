@@ -6,6 +6,8 @@
  * draws the title bar and the close button around it.
  */
 
+import { useState } from "react";
+import { swapDeltaLabel } from "@/lib/fmdb/swap-ranking";
 import { gramsLine, macroLine, type MealMacros } from "@/lib/fmdb/meal-macros";
 import { targetLine, type DayTargets } from "@/lib/fmdb/day-targets";
 import type { ClientAppData } from "@/lib/fmdb/client-app";
@@ -165,10 +167,76 @@ export function recipeTitle(data: ClientAppData, slot: string): string {
 
 const listOf = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? "" : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
+/**
+ * "Swap this meal": the other dishes this plan serves in the same slot, which
+ * the coach has already approved. Today's app had it on the meal page; the
+ * Sequoya sheet lost it (coach, 7 Dec 2026). A pick is sent to the coach the
+ * same way (/api/app-swap) and shown here at once, even if the note fails.
+ */
+function SqMealSwaps({ data, slot }: { data: ClientAppData; slot: string }) {
+  const ex = data.mealExtra[slot];
+  const meal = data.meals.find((m) => m.slot === slot);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const swaps = ex?.swaps ?? [];
+  if (!meal || swaps.length === 0) return null;
+  const pick = async (i: number) => {
+    setChosen(i);
+    const to = swaps[i];
+    setSaving(true);
+    try {
+      await fetch("/api/app-swap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: data.token,
+          slot,
+          from_dish: meal.pills.join(" + "),
+          to_dish: to.name,
+          from_kcal: meal.kcal ?? null,
+          to_kcal: to.kcal ?? null,
+        }),
+      });
+    } catch {
+      /* the swap still shows here even if the note did not save */
+    }
+    setSaving(false);
+  };
+  return (
+    <SqCard title="Swap this meal">
+      <p className="sq-sub">Other meals from your own plan, for the same time of day.</p>
+      <div className="sq-list">
+        {swaps.map((s, i) => {
+          const delta = swapDeltaLabel(s.kcalDelta);
+          return (
+            <button key={i} type="button" className="sq-li" onClick={() => void pick(i)} aria-pressed={chosen === i}>
+              <span className="sq-li-body">
+                <b>{s.name}</b>
+                <small>{[s.note, delta].filter(Boolean).join(" · ")}</small>
+              </span>
+              {chosen === i ? <SqIcon name="check" /> : <SqIcon name="right" />}
+            </button>
+          );
+        })}
+      </div>
+      {chosen != null && (
+        <p className="sq-sub" role="status">
+          {saving ? "Saving your swap…" : `Swapped to ${swaps[chosen].name.toLowerCase()}. Your coach will see it.`}
+        </p>
+      )}
+    </SqCard>
+  );
+}
+
 export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: string }) {
   const ex = data.mealExtra[slot];
   if (!ex || (ex.recipe.length === 0 && ex.ingredients.length === 0)) {
-    return <section className="sq-soft">There is no written recipe for this meal yet.</section>;
+    return (
+      <>
+        <section className="sq-soft">There is no written recipe for this meal yet.</section>
+        <SqMealSwaps data={data} slot={slot} />
+      </>
+    );
   }
   const meta = [ex.mins, ex.serves ? `serves ${ex.serves}` : ""].filter(Boolean).join(" · ");
   const mm = data.meals.find((m) => m.slot === slot)?.macros;
@@ -227,6 +295,7 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
           )}
         </SqCard>
       ))}
+      <SqMealSwaps data={data} slot={slot} />
     </>
   );
 }

@@ -46,11 +46,16 @@ export interface PrintPack {
   weeks: number[];
 }
 
-/** The seven days the app attaches recipes to: from today in the current week
- *  (or that week's first day, before the plan has started), running on into the
- *  following weeks. Mirrors the window in client-app.ts. */
-export function printDays(weekMenus: AppWeekMenu[]): { wi: number; di: number }[] {
+/** The days to print. With a menu week asked for (`?week=2`), every day of
+ *  that week. Otherwise the seven days the app attaches recipes to: from today
+ *  in the current week (or that week's first day, before the plan has
+ *  started), running on into the following weeks. Mirrors client-app.ts. */
+export function printDays(weekMenus: AppWeekMenu[], week?: number | null): { wi: number; di: number }[] {
   const out: { wi: number; di: number }[] = [];
+  if (week != null) {
+    const wi = weekMenus.findIndex((w) => w.week === week);
+    if (wi >= 0) return weekMenus[wi].days.map((_, di) => ({ wi, di }));
+  }
   const start = Math.max(0, weekMenus.findIndex((w) => w.current));
   for (let wi = start; wi < weekMenus.length && out.length < 7; wi++) {
     const days = weekMenus[wi].days;
@@ -62,8 +67,12 @@ export function printDays(weekMenus: AppWeekMenu[]): { wi: number; di: number }[
 
 const key = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
-export function buildPrintPack(weekMenus: AppWeekMenu[], grocery: AppGrocery | null): PrintPack {
-  const picked = printDays(weekMenus);
+export function buildPrintPack(
+  weekMenus: AppWeekMenu[],
+  grocery: AppGrocery | null,
+  week?: number | null,
+): PrintPack {
+  const picked = printDays(weekMenus, week);
   const days: PrintDay[] = [];
   const recipes: PrintRecipe[] = [];
   const seen = new Set<string>();
@@ -121,6 +130,13 @@ export function buildPrintPack(weekMenus: AppWeekMenu[], grocery: AppGrocery | n
     staples,
     weeks,
   };
+}
+
+/** `?week=2` → that menu week, if the client has it; anything else → null,
+ *  which prints the next seven days. */
+export function parseWeek(raw: string | undefined | null, weekMenus: AppWeekMenu[]): number | null {
+  const n = Number.parseInt(String(raw ?? ""), 10);
+  return Number.isFinite(n) && weekMenus.some((w) => w.week === n) ? n : null;
 }
 
 /** `?show=menu,grocery` → the sections to print; anything unknown or empty

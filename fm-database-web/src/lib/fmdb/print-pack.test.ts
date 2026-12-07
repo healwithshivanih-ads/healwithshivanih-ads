@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppGrocery, AppWeekMenu } from "./client-app";
-import { buildPrintPack, parseSections, printDays } from "./print-pack";
+import { buildPrintPack, parseSections, parseWeek, printDays } from "./print-pack";
 
 const DOWS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -72,6 +72,28 @@ describe("print pack", () => {
       { category: "Vegetables & fresh", items: [{ item: "Guava", qty: "4" }] },
     ]);
     expect(pack.staples).toEqual([{ item: "Jeera" }]);
+  });
+
+  it("prints a whole menu week when one is asked for, with that week's shopping", () => {
+    const menus = [week(1, { current: true, today: 4 }), week(2)];
+    expect(printDays(menus, 2)).toEqual([0, 1, 2, 3, 4, 5, 6].map((di) => ({ wi: 1, di })));
+    const grocery: AppGrocery = {
+      weeks: [
+        { week: 1, items: [{ item: "Moong dal", category: "Dals & legumes" }] },
+        { week: 2, items: [{ item: "Guava", category: "Vegetables & fresh" }] },
+      ],
+    };
+    const pack = buildPrintPack(menus, grocery, 1);
+    expect(pack.days.map((d) => d.dow)).toEqual(DOWS);
+    expect(pack.weeks).toEqual([1]);
+    expect(pack.grocery).toEqual([{ category: "Dals & legumes", items: [{ item: "Moong dal" }] }]);
+  });
+
+  it("reads which week to print: only one the client has", () => {
+    const menus = [week(1, { current: true }), week(2)];
+    expect(parseWeek("2", menus)).toBe(2);
+    expect(parseWeek("3", menus)).toBeNull();
+    expect(parseWeek(undefined, menus)).toBeNull();
   });
 
   it("reads which sections to print", () => {

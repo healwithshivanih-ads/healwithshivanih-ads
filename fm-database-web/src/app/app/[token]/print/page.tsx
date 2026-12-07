@@ -1,7 +1,8 @@
 /**
  * /app/<token>/print — the client's next seven days on paper: the menu, every
  * recipe on it, and the shopping list. `?show=menu|recipes|grocery` (comma-
- * separated) narrows it; no `show` prints all three.
+ * separated) narrows it; no `show` prints all three. `?week=N` prints that whole
+ * menu week instead of the next seven days.
  *
  * Plain English, for the client themself; the bilingual cook's copy stays at
  * /kitchen-sheet. Pure render from loadClientAppData() + buildPrintPack(), no
@@ -9,7 +10,7 @@
  */
 import { cookies } from "next/headers";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
-import { buildPrintPack, parseSections, type PrintSection } from "@/lib/fmdb/print-pack";
+import { buildPrintPack, parseSections, parseWeek, type PrintSection } from "@/lib/fmdb/print-pack";
 import { KitchenSheetPrintButton } from "../kitchen-sheet/kitchen-sheet-controls";
 
 export const dynamic = "force-dynamic";
@@ -41,12 +42,13 @@ export default async function PrintPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ show?: string }>;
+  searchParams: Promise<{ show?: string; week?: string }>;
 }) {
   const { token } = await params;
-  const { show } = await searchParams;
+  const { show, week: weekRaw } = await searchParams;
   const deviceTz = (await cookies()).get("ochre_tz")?.value ?? null;
-  const data = await loadClientAppData(token, { deviceTz }).catch((err) => {
+  // A whole week needs recipes on every day, not just the next seven.
+  const data = await loadClientAppData(token, { deviceTz, allRecipes: !!weekRaw }).catch((err) => {
     console.error("[print] app data failed:", err);
     return null;
   });
@@ -59,8 +61,21 @@ export default async function PrintPage({
     );
   }
 
-  const pack = buildPrintPack(data.weekMenus, data.grocery);
+  const week = parseWeek(weekRaw, data.weekMenus);
+  const pack = buildPrintPack(data.weekMenus, data.grocery, week);
   const sections = parseSections(show);
+  const href = (o: { show?: PrintSection | null; week?: number | null }) => {
+    const q = new URLSearchParams();
+    if (o.show) q.set("show", o.show);
+    if (o.week != null) q.set("week", String(o.week));
+    const qs = q.toString();
+    return `/app/${token}/print${qs ? `?${qs}` : ""}`;
+  };
+  const oneShow = sections.length === 1 ? sections[0] : null;
+  const weekChoices: { label: string; week: number | null }[] = [
+    { label: "Next 7 days", week: null },
+    ...data.weekMenus.map((w) => ({ label: `Week ${w.week}`, week: w.week })),
+  ];
   const first = pack.days[0];
   const last = pack.days[pack.days.length - 1];
   const span = first && last ? `${dayName(first)} to ${dayName(last)}` : "";
@@ -91,9 +106,13 @@ export default async function PrintPage({
       `}</style>
 
       <header style={{ borderBottom: `2px solid ${FOREST}`, paddingBottom: 12, marginBottom: 22 }}>
+        <a className="no-print" href={`/app/${token}`} style={{ display: "inline-block", marginBottom: 14, color: FOREST, fontSize: 15, textDecoration: "none" }}>
+          ← Back to your app
+        </a>
         <h1 style={{ margin: 0, fontSize: 26, color: FOREST, fontWeight: 600 }}>{heading}</h1>
         <p style={{ margin: "6px 0 0", color: MUTED, fontSize: 14 }}>
           {data.client.firstName}
+          {week != null ? ` · Week ${week}` : ""}
           {span ? ` · ${span}` : ""}
         </p>
         <div className="no-print" style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -109,7 +128,7 @@ export default async function PrintPage({
                 {on ? (
                   <b style={{ color: INK }}>{c.label}</b>
                 ) : (
-                  <a href={`/app/${token}/print${c.show ? `?show=${c.show}` : ""}`} style={{ color: FOREST }}>
+                  <a href={href({ show: c.show, week })} style={{ color: FOREST }}>
                     {c.label}
                   </a>
                 )}
@@ -117,6 +136,23 @@ export default async function PrintPage({
             );
           })}
         </nav>
+        {weekChoices.length > 2 && (
+          <nav className="no-print" aria-label="Which days" style={{ marginTop: 8, fontSize: 14, color: MUTED }}>
+            Days:{" "}
+            {weekChoices.map((c, i) => (
+              <span key={c.label}>
+                {i > 0 ? " · " : ""}
+                {c.week === week ? (
+                  <b style={{ color: INK }}>{c.label}</b>
+                ) : (
+                  <a href={href({ show: oneShow, week: c.week })} style={{ color: FOREST }}>
+                    {c.label}
+                  </a>
+                )}
+              </span>
+            ))}
+          </nav>
+        )}
       </header>
 
       {sections.includes("menu") && (

@@ -37,6 +37,13 @@ describe("standing rules are guidelines, not ticks", () => {
     // names yoga, but is the instruction to pause it
     expect(k("Hold the yoga, keep dinner before 5.30pm", "Mon/Wed/Fri")).toBe("guideline");
   });
+
+  it("what to do before a blood test is guidance, not a tick in the day (cl-911)", () => {
+    expect(k("Before your next blood test: rest, water and a light dinner", "Before each blood test")).toBe("guideline");
+    expect(k("Light dinner the night before", "before your next lab test")).toBe("guideline");
+    // a daily practice that merely mentions a test stays daily
+    expect(k("Check your blood pressure at home", "daily, and note it for your next test")).toBe("daily");
+  });
 });
 
 describe("things you do are daily ticks", () => {

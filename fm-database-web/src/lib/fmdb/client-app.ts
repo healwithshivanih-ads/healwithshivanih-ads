@@ -1,5 +1,6 @@
 import { classifyPracticeKind, partOfDay, supplementCadence, weeklyDueToday, type DayPart } from "./practice-kind";
 import { releasedResults, type AppResults } from "./released-results";
+import { withArrivedResults } from "./lab-order-arrived";
 import { releasedProgress, type AppProgressShare } from "./progress-view";
 import { pickEatingOutGuide, type AppEatingOut } from "./eating-out";
 import { type DairyClient, resolveDairy, treatsAsAllergy } from "./dairy-reaction";
@@ -110,8 +111,8 @@ import type { CatalogueLabRange, LabReferenceRanges } from "@/lib/server-actions
  *  `list_inr` — the à-la-carte catalogue total — so the app can show the deal
  *  (strike-through "regular price" + savings). `list_inr` is display-only and
  *  never written to disk. One provider load per call; fails soft to no-deal. */
-async function projectClientLabOrders(clientId: string): Promise<LabOrder[]> {
-  const orders = (await loadClientOrders(clientId)).map((o) => ({ ...o, our_cost_inr: 0 }));
+async function projectClientLabOrders(clientId: string, labMarkersDate?: unknown): Promise<LabOrder[]> {
+  const orders = (await loadClientOrders(clientId)).map((o) => withArrivedResults({ ...o, our_cost_inr: 0 }, labMarkersDate));
   if (orders.length === 0) return orders;
   // Each order is priced by the lab it was recommended from (Thyrocare or
   // Acumen) — load each provider once.
@@ -4047,7 +4048,12 @@ async function buildDiscoveryAppData(
 
 export async function loadClientAppData(
   token: string,
-  opts?: { deviceTz?: string | null },
+  opts?: {
+    deviceTz?: string | null;
+    /** Attach recipes to EVERY day of every menu week, not just the next seven.
+     *  Only the print page asks: it prints a whole week on request. */
+    allRecipes?: boolean;
+  },
 ): Promise<ClientAppData | null> {
   if (!token || token.length < 16) return null;
 
@@ -4491,13 +4497,15 @@ export async function loadClientAppData(
   }));
 
   // Recipes for the day row: today and the next six days, in menu order
-  // (current week from today, then the weeks after it).
+  // (current week from today, then the weeks after it). The print page asks
+  // for every day of every week instead.
   {
-    const start = weekMenus.findIndex((w) => w.current);
-    let left = 7;
+    const all = !!opts?.allRecipes;
+    const start = all ? 0 : weekMenus.findIndex((w) => w.current);
+    let left = all ? Number.POSITIVE_INFINITY : 7;
     for (let wi = Math.max(0, start); wi < weekMenus.length && left > 0; wi++) {
       const days = weekMenus[wi].days;
-      const from = wi === start ? Math.max(0, days.findIndex((d) => d.today)) : 0;
+      const from = !all && wi === start ? Math.max(0, days.findIndex((d) => d.today)) : 0;
       for (let di = from; di < days.length && left > 0; di++, left--) {
         for (const slot of days[di].slots) {
           const rec = recipeFor(slot.dish);
@@ -6502,7 +6510,7 @@ export async function loadClientAppData(
   // Coach-recommended lab orders (Thyrocare / Acumen) — payable in app. Redacts our_cost_inr
   // and attaches list_inr (à-la-carte deal anchor); the coach dashboard reads the
   // un-redacted order separately.
-  const labOrders = await projectClientLabOrders(clientId);
+  const labOrders = await projectClientLabOrders(clientId, client.lab_markers_date);
 
   // ── Tissue salts (Schüssler) — gentle optional adjunct ─────────────────
   // Only when the client is on the schussler_salts module AND the plan carries

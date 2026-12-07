@@ -151,6 +151,13 @@ const RULE_RE = new RegExp(
 const ACTION_RE =
   /\bwalk(?:ing|s)?\b|\bbreath(?:ing|s|work)?\b|\bbreaths\b|\bpranayama\b|\b4-?7-?8\b|\byoga\b|\bstrength(?:ening)?\b|\bresistance\b|\bexercise\b|\bmovement session\b|\bworkout\b|\bsun(?:light| exposure)\b|\bdaylight\b|\bjournal(?:l?ing)?\b|\bgratitude\b|\babhyanga\b|\bmassage\b|\bnasya\b|\bspray\b|\bcompress\b|\bcastor oil\b|\btapping\b|\beft\b|\bstretch|\brelease\b|\bmouth[- ]tap(?:e|ing)\b|\bregulation\b|\bactivation\b|\bstress[- ](?:reduction|downshift)\b|\bwind[- ]down\b|\britual\b|\bgrounding\b|\bblood[- ]pressure\b|\bbp check\b|\bpack the\b|\btriphala\b|\bseed mix\b|\btea\b|\blemon water\b|\belectrolytes?\b|\bcheck\b/i;
 
+/** Bound to an EVENT, not a day: "Before your next blood test: rest, water and
+ *  a light dinner" (cl-911, 7 Dec 2026) read as a daily practice and sat in
+ *  his day as a tick he could never earn. It is guidance he reads before the
+ *  test, so it goes to the guidance card. */
+const BEFORE_TEST_RE =
+  /\bbefore (?:each|every|your|the|any|a)\s+(?:next\s+)?(?:(?:blood|lab|fasting|kidney|thyroid|follow[- ]up|repeat)\s+)?(?:tests?|draws?|retests?|scans?|labs?|reports?)\b/i;
+
 // ── time of day ─────────────────────────────────────────────────────────────
 
 /** Same cue order as client-app.ts practiceTimeRank, so the timeline and the
@@ -179,7 +186,8 @@ export function partOfDay(name: string, cadence: string): DayPart {
  *   1. a coach override always wins;
  *   2. a guided session (somatic / exercise) is always something you do —
  *      the app opens a player for it;
- *   3. a rule OPENER ("Keep…", "Stop…", "Hold the yoga…") is a guideline;
+ *   3. a rule OPENER ("Keep…", "Stop…", "Hold the yoga…") is a guideline,
+ *      and so is anything done "before your next blood test";
  *   4. as-needed, unless it is also "once daily";
  *   5. a weekly cadence → weekly;
  *   6. an action word → daily (before rule phrases: a walk after every meal);
@@ -216,6 +224,7 @@ export function classifyPracticeKind(
 
   if (opts.guided) return isWeekly() ? weekly() : { kind: "daily", part };
   if (RULE_OPENER_RE.test(n)) return { kind: "guideline", part };
+  if (BEFORE_TEST_RE.test(text)) return { kind: "guideline", part };
   if (AS_NEEDED_RE.test(text) && !ALSO_DAILY_RE.test(c)) return { kind: "as_needed", part };
   if (isWeekly()) return weekly();
   if (ACTION_RE.test(n)) return { kind: "daily", part };

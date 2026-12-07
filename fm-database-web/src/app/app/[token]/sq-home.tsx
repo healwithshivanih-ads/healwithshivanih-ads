@@ -87,6 +87,7 @@ function Hero({ m, p }: { m: SqMoment; p: SqHomeProps }) {
   const extra = m.slot ? p.data.mealExtra[m.slot] : undefined;
   const heroMacros = m.slot ? p.data.meals.find((x) => x.slot === m.slot)?.macros : undefined;
   const hasRecipe = !!extra && (extra.recipe.length > 0 || extra.ingredients.length > 0);
+  const hasSwaps = (extra?.swaps ?? []).length > 0;
   return (
     <section className="sq-hero" aria-label="Next">
       <div className="sq-eyebrow">
@@ -115,12 +116,12 @@ function Hero({ m, p }: { m: SqMoment; p: SqHomeProps }) {
       )}
       {m.how && showHow && <p className="sq-how">{m.how}</p>}
       <div className="sq-hero-actions">
-        {hasRecipe && m.slot && (
+        {(hasRecipe || hasSwaps) && m.slot && (
           <button type="button" className="sq-btn sq-btn-primary" onClick={() => p.open({ k: "recipe", slot: m.slot! })}>
-            See recipe
+            {hasRecipe ? "See recipe" : "Swap this meal"}
           </button>
         )}
-        <button type="button" className={"sq-btn " + (hasRecipe ? "sq-btn-ghost" : "sq-btn-primary")} onClick={() => p.onDone(m)}>
+        <button type="button" className={"sq-btn " + (hasRecipe || hasSwaps ? "sq-btn-ghost" : "sq-btn-primary")} onClick={() => p.onDone(m)}>
           <SqIcon name="check" /> Done
         </button>
         {m.how && (
