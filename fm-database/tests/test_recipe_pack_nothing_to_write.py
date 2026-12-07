@@ -26,8 +26,8 @@ def test_everything_covered_writes_an_empty_pack_and_reports_ok(tmp_path):
         "weeks": [{"week": 1, "days": [{"dow": "Mon", "slots": [{"slot": "Lunch", "dish": d} for d in dishes]}]}],
         "covered_dishes": dishes,
     }
-    # FM_API_OK only gets past the client builder; every dish is covered, so no
-    # request is ever sent (a dummy key would fail loudly if one were).
+    # FM_API_OK only gets past the spend guard; every dish is covered, so no API
+    # client is even built (a dummy key would fail loudly if a request were sent).
     env = {**os.environ, "FMDB_PLANS_DIR": str(tmp_path), "ANTHROPIC_API_KEY": "unused-no-call", "FM_API_OK": "1"}
     env.pop("ANTHROPIC_BASE_URL", None)
     out = subprocess.run(
