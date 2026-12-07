@@ -20,6 +20,7 @@ export function SqPractices({
   onBegin,
   open,
   course,
+  movement,
 }: {
   list: SqPractice[];
   prefs: PracticePrefs;
@@ -33,6 +34,9 @@ export function SqPractices({
   open: (s: SqSheet) => void;
   /** A course the coach gave this client (sq-course.tsx), shown first. */
   course?: ReactNode;
+  /** The plan's movement session(s): exercises are practices too (coach,
+   *  7 Dec 2026), so they sit here as well as under Everything. */
+  movement?: ReactNode;
 }) {
   const last = prefs.last ? list.find((p) => p.id === prefs.last!.id) ?? null : null;
   const first = last ?? list[0] ?? null;
@@ -49,7 +53,9 @@ export function SqPractices({
 
       {course}
 
-      {!first && course ? null : !first ? (
+      {movement}
+
+      {!first && (course || movement) ? null : !first ? (
         <SqCard>
           <p className="sq-sub">There are no practices on your plan yet. Your coach adds them when they will help.</p>
         </SqCard>

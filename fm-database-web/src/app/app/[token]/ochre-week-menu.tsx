@@ -403,8 +403,6 @@ export function GroceryOverlay({ onClose }: { onClose: () => void }) {
         </div>
         <a
           href={`/app/${data.token}/print?show=grocery`}
-          target="_blank"
-          rel="noopener noreferrer"
           style={{ display: "inline-block", marginTop: 10, fontSize: 13.5, fontWeight: 600, color: "var(--forest)" }}
         >
           🖨️ Print this list

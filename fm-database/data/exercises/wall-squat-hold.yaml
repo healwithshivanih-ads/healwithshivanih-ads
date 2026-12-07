@@ -45,6 +45,16 @@ levels:
   hold_seconds: 60
   sets: 2
   support: thighs approaching parallel
+- level: BP
+  prescription: 4 holds of 2 minutes, 2 minutes' rest between, 3 times a week on non-consecutive days
+  hold_seconds: 120
+  sets: 4
+  support: a depth you can just hold for the full 2 minutes, hard by the last 30 seconds and never a
+    strain; higher up the wall if the knees complain
+  note: The blood-pressure protocol from the trials (Wiles 2017; Cohen 2023; Edwards 2023 network
+    meta-analysis), not a strength rung. Only for a client who measures blood pressure at home and is
+    under 160/100. In the plan's exercise note tell the client to breathe out loud throughout, stand up
+    if dizzy, and skip the session on a day the reading is 160/100 or higher.
 frequency: 2-3x/week with a rest day between.
 builds:
 - thigh strength held under tension
@@ -73,13 +83,16 @@ cautions:
   - uncontrolled hypertension
   - preeclampsia
   severity: caution
-  reason: Sustained isometric contraction drives a pressor response — blood pressure climbs for as
-    long as the hold lasts, and climbs much higher if the breath is held against it. This book
-    states plainly that isometric exercises should be avoided by anyone with high blood pressure.
-  modification: Keep holds to 15-20 seconds, breathe out audibly throughout so the breath cannot be
-    held, and rest fully between holds. Do not prescribe at all while blood pressure is uncontrolled
-    or unmeasured, or in pregnancy with raised blood pressure — use bodyweight-squat repetitions
-    instead, which do not sustain the contraction.
+  reason: Blood pressure climbs for as long as a hold lasts, and much higher if the breath is held
+    against it, so an older book (Martinoli 2011) said to avoid isometrics with high blood pressure.
+    The trials since point the other way for TRAINING. Across 270 RCTs, isometric work lowered resting
+    blood pressure more than any other exercise, and the wall squat most of all (Edwards 2023). The
+    risk is the single hold done badly, not the practice.
+  modification: Use level BP (4 x 2 minutes, 2 minutes' rest, 3 times a week) only once blood pressure
+    is being measured at home and is under 160/100. Breathe out audibly throughout so the breath
+    cannot be held, stand up if dizzy, and skip the session on a day the reading is 160/100 or higher.
+    Unmeasured or uncontrolled blood pressure, or raised blood pressure in pregnancy, gets no holds at
+    all — use bodyweight-squat repetitions instead.
 - condition: post-exertional malaise
   condition_aliases:
   - long covid
@@ -140,14 +153,25 @@ notes_for_coach: 'THE ONE SAFETY POINT THIS BOOK ADDS THAT OTAGO DOES NOT. Every
   is not yet safe. If the practice ever decides to be stricter, change it here, not by adding a
   second overlapping caution.
 
+  UPDATED 7 Dec 2026 (cl-911): the hypertension caution no longer says "holds of 15-20 seconds".
+  The isometric-training trials (sources below) prescribe 4 x 2-minute wall squats for blood
+  pressure, and that is now level BP. The caution stays a `caution`, with the 160/100 cut-off and
+  the home readings as its conditions.
+
   `harder_variant` points at bodyweight-squat because moving is genuinely harder than holding here,
   and this is the gentler doorway into leg strengthening for a knee that objects to repetitions.'
 sources:
 - id: martinoli-5-minute-fitness-2011
   location: Chapter 4, Index of Exercises — Lower Body, Wall Squat and Squat Hold; isometrics
     warning in Chapter 2, "Isometrics"
+- id: edwards-2023-exercise-bp-network-meta-analysis
+  location: Results; isometric wall squat ranked most effective for systolic pressure
+- id: wiles-2017-home-wall-squat-bp
+  location: Methods; the 4 x 2-minute home wall-squat protocol
+- id: cohen-2023-isometric-training-hypertensives
+  location: Results; hypertensive adults, three sessions a week then one
 evidence_tier: plausible_emerging
-version: 1
+version: 2
 status: active
-updated_at: '2026-08-04'
+updated_at: '2026-12-07'
 updated_by: Shivani

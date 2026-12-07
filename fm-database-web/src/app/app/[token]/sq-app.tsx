@@ -49,6 +49,7 @@ import { SqRemindSheet } from "./sq-remind";
 import { SqCourseCard, SqCourseLayer, SqCourseWeeksSheet } from "./sq-course";
 import { SqProgressSheet } from "./sq-progress";
 import { SqCard, SqIcon, SqNavRow, SqSwitchRow, type SqIconName, type SqSheet, type SqShellState } from "./sq-ui";
+import { sessionWhen } from "./ochre-exercise";
 import "./sq.css";
 import { SqOfflineNote } from "./sq-offline";
 import { isMaint, maintLine, monthName, SqMaintRows, SqMaintTop, SqMonthlyCheckinSheet, SqMonthSheet, SqRenewSheet, SqResetSheet, useMonthlySent } from "./sq-maint";
@@ -574,6 +575,28 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             next={data.mindBody}
             onBegin={beginPractice}
             open={open}
+            movement={
+              data.exerciseSessions.length > 0 ? (
+                <SqCard title="Movement">
+                  <div className="sq-list">
+                    <SqNavRow
+                      title={data.exerciseSessions.length === 1 ? data.exerciseSessions[0].name : "Your movement sessions"}
+                      note={
+                        data.exerciseSessions.length === 1
+                          ? [
+                              `${data.exerciseSessions[0].items.length} ${data.exerciseSessions[0].items.length === 1 ? "exercise" : "exercises"}`,
+                              sessionWhen(data.exerciseSessions[0]),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : data.exerciseSessions.map((s) => s.name).join(" · ")
+                      }
+                      onOpen={() => open({ k: "hosted", id: "move" })}
+                    />
+                  </div>
+                </SqCard>
+              ) : null
+            }
             course={
               data.course ? (
                 <SqCourseCard
@@ -625,7 +648,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                               <SqNavRow
                                 title="Print your week"
                                 note="Menu, recipes and shopping list, on paper or as a PDF"
-                                onOpen={() => window.open(`/app/${data.token}/print`, "_blank", "noopener")}
+                                onOpen={() => window.location.assign(`/app/${data.token}/print`)}
                               />
                             )}
                           </div>
