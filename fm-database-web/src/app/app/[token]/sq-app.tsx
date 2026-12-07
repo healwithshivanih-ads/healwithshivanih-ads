@@ -23,7 +23,10 @@
  */
 
 import { dayMacros } from "@/lib/fmdb/meal-macros";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+// The context, not useRouter(): it is null instead of throwing where no app
+// router is mounted (the static render tests).
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import type { ClientAppData } from "@/lib/fmdb/client-app";
 import { SequoyaFonts, SequoyaRingMark } from "@/components/sequoya/sequoya-brand";
 import { bandForHour } from "./day-plan";
@@ -42,8 +45,8 @@ import { SqPractices, SqScenesSheet } from "./sq-practices";
 import { sqSound } from "./sq-sound";
 import { SqHome } from "./sq-home";
 import { SqDiarySheet, useSqDiary } from "./sq-diary";
-import { recipeTitle, recordDayTitle, SqDaySheet, SqEatingOutSheet, SqRecipeSheet, SqRecordDaySheet, SqRecordSheet } from "./sq-sheets";
-import { SqStartSheet } from "./sq-start";
+import { recipeTitle, recordDayTitle, SQ_MENU_CHANGED, SqDaySheet, SqEatingOutSheet, SqRecipeSheet, SqRecordDaySheet, SqRecordSheet } from "./sq-sheets";
+import { SqStartSheet, SqReadyCard } from "./sq-start";
 import { orderRows, SqOrderSheet, SqSuppsSheet, SqTripSheet, SqVitalsSheet } from "./sq-everything";
 import { SqRemindSheet } from "./sq-remind";
 import { SqCourseCard, SqCourseLayer, SqCourseWeeksSheet } from "./sq-course";
@@ -206,7 +209,19 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
   const scrollRef = useRef<HTMLElement | null>(null);
   // The day row on Today: 0 is today, then the next days; THREE (-1) lists
   // the next three days together.
-  const days = useMemo(() => upcomingDays(data.weekMenus ?? []), [data.weekMenus]);
+  const days = useMemo(
+    () => upcomingDays(data.weekMenus ?? [], 14, data.client.notStarted),
+    [data.weekMenus, data.client.notStarted],
+  );
+  // A saved swap changes the menu, the day's "You need" and the shopping
+  // list: fetch the app's data again so every screen follows it.
+  const router = useContext(AppRouterContext);
+  useEffect(() => {
+    if (!router) return;
+    const f = () => router.refresh();
+    window.addEventListener(SQ_MENU_CHANGED, f);
+    return () => window.removeEventListener(SQ_MENU_CHANGED, f);
+  }, [router]);
   const [dayAt, setDayAt] = useState(0);
   const swipeX = useRef<number | null>(null);
   const go = (next: SqTabId) => {
@@ -415,7 +430,8 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
     } else if (sheet.k === "dayrecipe") {
       const slot = days[sheet.d]?.slots[sheet.s];
       sheetTitle = slot?.recipe?.title ?? slot?.slot ?? "Recipe";
-      sheetBody = <SqDayRecipeSheet slot={slot} data={data} />;
+      const dd = days[sheet.d];
+      sheetBody = <SqDayRecipeSheet slot={slot} day={dd ? { week: dd.week, dow: dd.dow } : undefined} data={data} />;
     } else if (sheet.k === "recipe") {
       sheetTitle = recipeTitle(data, sheet.slot);
       sheetBody = <SqRecipeSheet data={data} slot={sheet.slot} />;
@@ -505,6 +521,32 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
       <main className="sq-scroll" ref={scrollRef} aria-busy={!ready} inert={sheet ? true : undefined}>
         {tab === "today" && view === "ask" ? (
           <SqAskView turns={turns} onBack={() => setView("home")} onButton={onCardButton} onSend={sendToCoach} onAsk={ask} />
+        ) : tab === "today" && data.client.notStarted && view !== "ask" ? (
+          <div
+            onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}
+            onTouchEnd={(e) => {
+              const x0 = swipeX.current;
+              swipeX.current = null;
+              if (x0 === null || dayAt < 0) return;
+              const dx = e.changedTouches[0].clientX - x0;
+              if (Math.abs(dx) > 60) setDayAt(Math.max(0, Math.min(days.length - 1, dayAt + (dx < 0 ? 1 : -1))));
+            }}
+          >
+            <SqReadyCard
+              startLabel={data.client.startDateLabel}
+              inDays={data.client.startsInDays}
+              onShop={data.grocery?.weeks.some((w) => w.items.length > 0) ? () => open({ k: "hosted", id: "grocery" }) : undefined}
+              onPrint={() => window.location.assign(`/app/${data.token}/print`)}
+              onHow={() => open({ k: "start" })}
+            />
+            <SqDayRow days={days} at={Math.max(0, dayAt)} pick={setDayAt} />
+            <SqDayView
+              days={days}
+              at={Math.max(0, dayAt)}
+              open={open}
+              morning={moments.filter((m) => m.band === "waking" && m.counted).map((m) => ({ name: m.title, note: m.sub }))}
+            />
+          </div>
         ) : tab === "today" && dayAt !== 0 ? (
           <div
             onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}

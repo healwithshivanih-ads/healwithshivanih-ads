@@ -6,11 +6,11 @@
  * draws the title bar and the close button around it.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { swapDeltaLabel } from "@/lib/fmdb/swap-ranking";
 import { gramsLine, macroLine, type MealMacros } from "@/lib/fmdb/meal-macros";
 import { targetLine, type DayTargets } from "@/lib/fmdb/day-targets";
-import type { ClientAppData } from "@/lib/fmdb/client-app";
+import type { AppSwap, ClientAppData, SlotRecipe } from "@/lib/fmdb/client-app";
 import type { AppEatingOut } from "@/lib/fmdb/eating-out";
 import {
   buildRecord,
@@ -167,6 +167,9 @@ export function recipeTitle(data: ClientAppData, slot: string): string {
 
 const listOf = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? "" : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
+/** Fired after a swap is saved, so the app reloads its data. */
+export const SQ_MENU_CHANGED = "sq-menu-changed";
+
 /**
  * "Swap this meal": the other dishes this plan serves in the same slot, which
  * the coach has already approved. Today's app had it on the meal page; the
@@ -181,23 +184,34 @@ export function SqMealSwaps({
   data,
   slot,
   fromDish,
+  day,
+  onPick,
 }: {
   data: ClientAppData;
   slot: string;
   fromDish?: string;
+  /** which menu day this is, so the swap sticks for that day (menu-swaps.ts);
+   *  `planDish` is the plan's own meal there, so picking it puts the day back. */
+  day?: { week: number; dow: string; planDish: string };
+  /** the sheet switches to the meal picked (its photo, ingredients, method). */
+  onPick?: (swap: AppSwap) => void;
 }) {
   const key = Object.keys(data.mealExtra).find((k) => k.toLowerCase() === slot.trim().toLowerCase()) ?? slot;
   const ex = data.mealExtra[key];
   const meal = data.meals.find((m) => m.slot === key);
   const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState<number | null>(null);
+  // by name, not list position: the list changes once the swap is saved
+  const [chosenName, setChosenName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const from = (fromDish ?? meal?.pills.join(" + ") ?? "").trim();
   const swaps = (ex?.swaps ?? []).filter((s) => s.name.trim().toLowerCase() !== from.toLowerCase());
   if (swaps.length === 0) return null;
+  const chosen = chosenName ? swaps.findIndex((x) => x.name === chosenName) : -1;
+  const backToPlan = (name: string) => !!day && name.trim() === day.planDish.trim() && (fromDish ?? "").trim() !== day.planDish.trim();
   const pick = async (i: number) => {
-    setChosen(i);
     const to = swaps[i];
+    setChosenName(to.name);
+    onPick?.(to);
     setSaving(true);
     try {
       await fetch("/api/app-swap", {
@@ -210,8 +224,12 @@ export function SqMealSwaps({
           to_dish: to.name,
           from_kcal: fromDish ? null : meal?.kcal ?? null,
           to_kcal: to.kcal ?? null,
+          ...(day ? { plan: data.planSlug, week: day.week, dow: day.dow, plan_dish: day.planDish } : {}),
         }),
       });
+      // The day's menu, "You need" and the shopping list now follow the swap.
+      // (sq-app.tsx refreshes the app's data when it hears this.)
+      if (day) window.dispatchEvent(new Event(SQ_MENU_CHANGED));
     } catch {
       /* the swap still shows here even if the note did not save */
     }
@@ -224,11 +242,11 @@ export function SqMealSwaps({
           <span className="sq-li-body">
             <b>Swap this meal</b>
             <small>
-              {chosen != null
-                ? saving
-                  ? "Saving your swap…"
-                  : `Swapped to ${swaps[chosen].name.toLowerCase()}. Your coach will see it.`
-                : `${swaps.length} other ${swaps.length === 1 ? "meal" : "meals"} from your plan for this time of day`}
+              {saving
+                ? "Saving your swap…"
+                : chosenName
+                  ? `Swapped to ${chosenName.toLowerCase()}. Your coach will see it.`
+                  : `${swaps.length} other ${swaps.length === 1 ? "meal" : "meals"} from your plan for this time of day`}
             </small>
           </span>
           <SqIcon name={open ? "up" : "right"} />
@@ -240,7 +258,7 @@ export function SqMealSwaps({
               <button key={i} type="button" className="sq-li" onClick={() => void pick(i)} aria-pressed={chosen === i}>
                 <span className="sq-li-body">
                   <b>{s.name}</b>
-                  <small>{[s.note, delta].filter(Boolean).join(" · ")}</small>
+                  <small>{[backToPlan(s.name) ? "Your plan's meal for this day" : s.note, delta].filter(Boolean).join(" · ")}</small>
                 </span>
                 {chosen === i ? <SqIcon name="check" /> : null}
               </button>
@@ -251,49 +269,65 @@ export function SqMealSwaps({
   );
 }
 
-export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: string }) {
-  const ex = data.mealExtra[slot];
-  if (!ex || (ex.recipe.length === 0 && ex.ingredients.length === 0)) {
+/**
+ * One meal's recipe: photo, timing, the swap card, then what you need and how
+ * to make it. Today's sheet and another day's sheet both draw it, and both
+ * switch it to the swapped-in meal when the client picks one, so "You need"
+ * lists what that meal needs, not the one they swapped away from.
+ */
+export function SqRecipeView({
+  r,
+  dish,
+  macros,
+  swap,
+}: {
+  r: SlotRecipe | undefined;
+  dish: string;
+  /** shown under the meta line; omitted after a swap (it was the old meal's). */
+  macros?: string;
+  swap: ReactNode;
+}) {
+  if (!r || (r.method.length === 0 && r.ingredients.length === 0)) {
     return (
       <>
-        <SqMealSwaps data={data} slot={slot} />
-        <section className="sq-soft">There is no written recipe for this meal yet.</section>
+        {swap}
+        <section className="sq-soft">There is no written recipe for {dish || "this meal"} yet.</section>
       </>
     );
   }
-  const meta = [ex.mins, ex.serves ? `serves ${ex.serves}` : ""].filter(Boolean).join(" · ");
-  const mm = data.meals.find((m) => m.slot === slot)?.macros;
+  const meta = [r.mins, r.serves ? `serves ${r.serves}` : ""].filter(Boolean).join(" · ");
   return (
     <>
-      {ex.imageUrl && (
+      {r.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- recipe photos are remote catalogue URLs, not local assets
-        <img className="sq-rphoto" src={ex.imageUrl} alt="" />
+        <img className="sq-rphoto" src={r.imageUrl} alt="" />
       )}
+      {dish && <p className="sq-sub">{dish}</p>}
       {meta && <p className="sq-sub">{meta}</p>}
-      {mm && <p className="sq-macros">{macroLine(mm)}</p>}
-      <SqMealSwaps data={data} slot={slot} />
+      {macros && <p className="sq-macros">{macros}</p>}
+      {swap}
       {/* A food left out of this recipe FOR THIS CLIENT (an allergy, a food she
           avoids). It must be said before the method, in the same words today's
           app uses, because the steps may still name it. */}
-      {ex.omits && ex.omits.length > 0 && (
+      {r.omits && r.omits.length > 0 && (
         <section className="sq-soft">
-          Made without <strong>{listOf(ex.omits)}</strong> for you
-          {ex.omitsInSteps ? ". Leave it out wherever the steps below mention it." : "."}
+          Made without <strong>{listOf(r.omits)}</strong> for you
+          {r.omitsInSteps ? ". Leave it out wherever the steps below mention it." : "."}
         </section>
       )}
-      {ex.ingredients.length > 0 && (
+      {r.ingredients.length > 0 && (
         <SqCard title="You need">
           <ul className="sq-ing">
-            {ex.ingredients.map((x, i) => (
+            {r.ingredients.map((x, i) => (
               <li key={i}>{x}</li>
             ))}
           </ul>
         </SqCard>
       )}
-      {ex.recipe.length > 0 && (
+      {r.method.length > 0 && (
         <SqCard title="Method">
           <ol className="sq-steps">
-            {ex.recipe.map((x, i) => (
+            {r.method.map((x, i) => (
               <li key={i}>{x}</li>
             ))}
           </ol>
@@ -301,7 +335,7 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
       )}
       {/* The rest of a compound meal. The method above is the main dish only;
           each other dish is named, so nothing reads as the whole meal. */}
-      {(ex.componentRecipes ?? []).map((c) => (
+      {(r.more ?? []).map((c) => (
         <SqCard key={c.title} title={c.title}>
           {c.ingredients.length > 0 && (
             <ul className="sq-ing">
@@ -321,6 +355,30 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
       ))}
     </>
   );
+}
+
+export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: string }) {
+  const [swapped, setSwapped] = useState<AppSwap | null>(null);
+  const ex = data.mealExtra[slot];
+  const wk = (data.weekMenus ?? []).find((w) => w.current);
+  const td = wk?.days.find((d) => d.today);
+  const ts = td?.slots.find((x) => x.slot.toLowerCase() === slot.trim().toLowerCase());
+  const day = wk && td && ts ? { week: wk.week, dow: td.dow, planDish: ts.planDish ?? ts.dish } : undefined;
+  const swap = <SqMealSwaps data={data} slot={slot} fromDish={ts?.dish} day={day} onPick={setSwapped} />;
+  if (swapped) return <SqRecipeView r={swapped.recipe} dish={swapped.name} swap={swap} />;
+  const mm = data.meals.find((m) => m.slot === slot)?.macros;
+  const r: SlotRecipe | undefined = ex && {
+    title: slot,
+    imageUrl: ex.imageUrl,
+    mins: ex.mins,
+    serves: ex.serves,
+    ingredients: ex.ingredients,
+    method: ex.recipe,
+    omits: ex.omits,
+    omitsInSteps: ex.omitsInSteps,
+    more: ex.componentRecipes,
+  };
+  return <SqRecipeView r={r} dish="" macros={mm ? macroLine(mm) : undefined} swap={swap} />;
 }
 
 /**

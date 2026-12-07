@@ -217,6 +217,32 @@ export default async function PrintPage({
           {pack.grocery.length === 0 && pack.staples.length === 0 && (
             <p style={{ color: MUTED }}>Your shopping list for these days is not ready yet.</p>
           )}
+          {pack.swaps.length > 0 && (
+            <div className="pr-group" style={{ marginBottom: 18 }}>
+              <h3 style={{ margin: "0 0 4px", fontSize: 15, color: FOREST }}>For the meals you swapped</h3>
+              <p style={{ color: MUTED, fontSize: 13, margin: "0 0 8px" }}>
+                The list below was made for your plan&rsquo;s meals. Add these for your swaps, and check before buying anything only the meals you swapped away needed.
+              </p>
+              {pack.swaps.map((m) => (
+                <div key={`${m.week}-${m.dow}-${m.slot}`} style={{ marginBottom: 10 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>
+                    {m.dow} {m.slot}: {m.dish}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: MUTED }}>instead of {m.planDish}</div>
+                  {m.items.length > 0 ? (
+                    m.items.map((x, i) => (
+                      <div key={i} style={{ fontSize: 14, padding: "2px 0" }}>
+                        <span className="pr-check" />
+                        {x}
+                      </div>
+                    ))
+                  ) : (
+                    <div style={{ fontSize: 13, color: MUTED }}>No written recipe: see the meal for what goes in it.</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           {pack.grocery.map((g) => (
             <div key={g.category} className="pr-group" style={{ marginBottom: 14 }}>
               <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>{g.category}</h3>

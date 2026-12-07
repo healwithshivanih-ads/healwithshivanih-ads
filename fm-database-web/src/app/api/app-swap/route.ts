@@ -5,6 +5,11 @@
  * plan. Lands as a quick_note session (source: client_app_swap) so the coach
  * sees what the client actually ate. Does not rewrite the plan.
  *
+ * With `plan`, `week` and `dow` the swap also STICKS for that day
+ * (menu-swaps.ts): the day's menu, its "You need", the shopping list and print
+ * follow it. Picking the plan's own meal again (`to_dish` === `plan_dish`)
+ * puts the day back.
+ *
  * Auth: body.token resolves to the client server-side (never trusted from
  * the request). No AI, no cost — a plain file write.
  */
@@ -12,6 +17,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAppToken } from "@/lib/server-actions/letter-token";
 import { runShim } from "@/lib/fmdb/shim";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
+import { appendMenuSwap } from "@/lib/fmdb/menu-swaps-store";
+import { DOWS } from "@/lib/fmdb/menu-swaps";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +48,28 @@ export async function POST(req: NextRequest) {
   const toDish = typeof body.to_dish === "string" ? body.to_dish.slice(0, 200) : "";
   if (!toDish) {
     return NextResponse.json({ ok: false, error: "to_dish required" }, { status: 400 });
+  }
+
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const plan = str(body.plan, 160);
+  const dow = str(body.dow, 3);
+  const week = intOrNull(body.week);
+  const slot = str(body.slot, 40);
+  if (plan && week !== null && week > 0 && (DOWS as readonly string[]).includes(dow) && slot) {
+    const planDish = str(body.plan_dish, 200);
+    try {
+      appendMenuSwap(lookup.client_id, {
+        ts: new Date().toISOString(),
+        plan,
+        week,
+        dow,
+        slot,
+        to: planDish && planDish === toDish.trim() ? null : toDish.trim(),
+      });
+    } catch (err) {
+      console.error("[app-swap] swap log failed:", err);
+      return NextResponse.json({ ok: false, error: "save failed" }, { status: 500 });
+    }
   }
 
   try {

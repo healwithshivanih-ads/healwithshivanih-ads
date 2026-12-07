@@ -203,6 +203,9 @@ export interface WeekMenuSlot {
    *  so the phone can open it from the day row (Sequoya front) without
    *  carrying every recipe on the plan. */
   recipe?: SlotRecipe;
+  /** Set when the client swapped this day's meal: the plan's own dish, which
+   *  `dish` replaced (menu-swaps.ts). */
+  planDish?: string;
 }
 export interface SlotRecipe {
   title: string;
@@ -316,6 +319,8 @@ import { diaryGentle } from "./food-diary-balance";
 import { diaryEstimate, gramsByDate } from "./food-diary-estimate";
 import { loadDiary } from "./food-diary-store";
 import { loadSupply } from "./supply-store";
+import { loadMenuSwaps } from "./menu-swaps-store";
+import { DOWS, swapKey } from "./menu-swaps";
 import { recipePortion } from "./recipe-portion";
 import { buildPlainFoodLookup } from "./plain-foods";
 import { targetsForWeek, type DayTargets } from "./day-targets";
@@ -377,6 +382,11 @@ function remedyWhenLabel(timing: string, fallback: string): string {
   return slots.map((s) => REMEDY_SLOT_LABEL[s]).join(" · ");
 }
 
+/** A swap option with the recipe of the meal it swaps to, so a pick turns
+ *  the sheet into THAT meal: its ingredients are what the client needs to
+ *  have in, and its method is how to make it (coach, 7 Dec 2026). */
+export type AppSwap = RankedSwap & { recipe?: SlotRecipe };
+
 export interface AppMealExtra {
   grad: string;
   imageUrl?: string;
@@ -387,7 +397,7 @@ export interface AppMealExtra {
   /** coach-approved alternatives for this slot, ordered like-for-like first
    *  and — for a client eating to a calorie target — never leading with one
    *  that costs them (see swap-ranking.ts). */
-  swaps: RankedSwap[];
+  swaps: AppSwap[];
   /** foods left out of this method for this client (see recipe-adapt.ts). */
   omits?: string[];
   omitsInSteps?: boolean;
@@ -4384,6 +4394,13 @@ export async function loadClientAppData(
     const fb = fallbackWeekFor(weekTables.map((t) => t.week), week);
     table = weekTables.find((t) => t.week === fb) ?? weekTables[weekTables.length - 1];
   }
+  // The client's own swaps (menu-swaps.ts): a day's meal they swapped for
+  // another meal on their plan reads as the swapped-in meal everywhere that
+  // day is shown — Today, the day row, its "You need", the shopping list and
+  // print. The published plan is untouched.
+  const menuSwaps = loadMenuSwaps(clientId, planSlug);
+  const swappedDish = (week: number, di: number, slot: string): string | undefined =>
+    menuSwaps.get(swapKey(week, DOWS[di] ?? "", slot.replace(/\s*\([^)]*\)\s*$/, "").trim()));
   const SLOT_GLYPH: Record<string, string> = {
     "on waking": "sun",
     breakfast: "sun",
@@ -4428,12 +4445,29 @@ export async function loadClientAppData(
     packRecipes: recipes,
     fromRemedy: remedyRecipeFor,
   });
+  /** A dish's recipe in the shape the day row and the swap list carry. */
+  const slotRecipeFor = (dish: string): SlotRecipe | undefined => {
+    const rec = recipeFor(dish);
+    if (!rec || (rec.method.length === 0 && rec.ingredients.length === 0)) return undefined;
+    return {
+      title: rec.title || dish,
+      imageUrl: rec.imageUrl ?? libraryRecipeFor(dish)?.imageUrl,
+      mins: rec.time,
+      serves: rec.serves,
+      ingredients: rec.ingredients ?? [],
+      method: rec.method ?? [],
+      omits: rec.omits,
+      omitsInSteps: rec.omitsInSteps,
+      more: componentRecipesFor(dish, rec, recipeFor),
+    };
+  };
   if (table) {
     for (const row of table.rows) {
       const slotL = row.slot.toLowerCase();
       if (slotL.includes("bedtime")) continue; // bedtime drinks are remedies, folded in separately
-      const cell = row.cells[colIdx] ?? row.cells[0] ?? "";
-      if (!cell) continue;
+      const planCell = row.cells[colIdx] ?? row.cells[0] ?? "";
+      if (!planCell) continue;
+      const cell = swappedDish(table.week, colIdx, row.slot) ?? planCell;
       const pills = splitDishPills(cell);
       // strip header qualifiers like "Breakfast (≥25 g protein)" for the label
       const slotName = row.slot.replace(/\s*\([^)]*\)\s*$/, "").trim();
@@ -4481,7 +4515,10 @@ export async function loadClientAppData(
           candidates.push({ name: c, note: `On your plan — week ${wt.week} rotation`, kcal: dishKcal(c) });
         }
       }
-      const swaps = rankSwaps(candidates, dishKcal(cell), weightLossEnabled);
+      const swaps: AppSwap[] = rankSwaps(candidates, dishKcal(cell), weightLossEnabled).map((sw) => {
+        const recipe = slotRecipeFor(sw.name);
+        return recipe ? { ...sw, recipe } : sw;
+      });
       mealExtra[slotName] = {
         grad: SLOT_GRAD[slotL] ?? "linear-gradient(140deg,#e3cf9a,#9a8a4f)",
         // Letter recipes (personalised) win the method match but carry no
@@ -4515,10 +4552,13 @@ export async function loadClientAppData(
       slots: t.rows
         .filter((r) => !r.slot.toLowerCase().includes("bedtime"))
         .map((r) => {
-          const dish = r.cells[di] ?? "";
+          const planDish = r.cells[di] ?? "";
+          const swapped = planDish ? swappedDish(t.week, di, r.slot) : undefined;
+          const dish = swapped ?? planDish;
           return {
             slot: r.slot.replace(/\s*\([^)]*\)\s*$/, "").trim(),
             dish,
+            ...(swapped ? { planDish } : {}),
             components: splitDishComponents(dish),
             ayurveda: AYURVEDIC_DISH_RE.test(dish) || undefined,
           };
@@ -4533,28 +4573,27 @@ export async function loadClientAppData(
   {
     const all = !!opts?.allRecipes;
     const start = all ? 0 : weekMenus.findIndex((w) => w.current);
-    let left = all ? Number.POSITIVE_INFINITY : 7;
+    // Two weeks, so a client can plan (and swap) next week's meals too.
+    let left = all ? Number.POSITIVE_INFINITY : 14;
     for (let wi = Math.max(0, start); wi < weekMenus.length && left > 0; wi++) {
       const days = weekMenus[wi].days;
       const from = !all && wi === start ? Math.max(0, days.findIndex((d) => d.today)) : 0;
       for (let di = from; di < days.length && left > 0; di++, left--) {
         for (const slot of days[di].slots) {
-          const rec = recipeFor(slot.dish);
-          if (!rec || (rec.method.length === 0 && rec.ingredients.length === 0)) continue;
-          slot.recipe = {
-            title: rec.title || slot.dish,
-            imageUrl: rec.imageUrl ?? libraryRecipeFor(slot.dish)?.imageUrl,
-            mins: rec.time,
-            serves: rec.serves,
-            ingredients: rec.ingredients ?? [],
-            method: rec.method ?? [],
-            omits: rec.omits,
-            omitsInSteps: rec.omitsInSteps,
-            more: componentRecipesFor(slot.dish, rec, recipeFor),
-          };
+          const recipe = slotRecipeFor(slot.dish);
+          if (recipe) slot.recipe = recipe;
         }
       }
     }
+    // A swapped-in meal always carries its recipe, whichever week it is in:
+    // the shopping list lists what it needs.
+    for (const w of weekMenus)
+      for (const d of w.days)
+        for (const slot of d.slots)
+          if (slot.planDish && !slot.recipe) {
+            const recipe = slotRecipeFor(slot.dish);
+            if (recipe) slot.recipe = recipe;
+          }
   }
 
   // Warm, food-first "nourishment" note per week — what the week's dishes are

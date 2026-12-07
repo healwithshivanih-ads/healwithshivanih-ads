@@ -14,30 +14,46 @@ export interface SqDay {
   /** short form for the row: "Today", "Sun 22" */
   chip: string;
   isToday: boolean;
+  /** the menu week and day this is, so a swap sticks for it */
+  week: number;
+  dow: string;
   slots: WeekMenuSlot[];
 }
 
-/** Today and the next six days that have a menu, in order. */
-export function upcomingDays(menus: AppWeekMenu[], max = 7): SqDay[] {
+/** Today and the next thirteen days that have a menu, in order: this week and
+ *  next, so a client can plan and swap next week's meals and shop for them.
+ *  Before the plan starts there is no "today": the row starts on the plan's
+ *  first day and stays put until the start date (coach, 7 Dec 2026). */
+export function upcomingDays(menus: AppWeekMenu[], max = 14, notStarted = false): SqDay[] {
   const out: SqDay[] = [];
-  const start = menus.findIndex((w) => w.current);
+  const start = notStarted ? (menus.length ? 0 : -1) : menus.findIndex((w) => w.current);
   if (start < 0) return out;
   for (let wi = start; wi < menus.length && out.length < max; wi++) {
     const days = menus[wi].days;
-    const from = wi === start ? Math.max(0, days.findIndex((d) => d.today)) : 0;
+    const from = wi === start && !notStarted ? Math.max(0, days.findIndex((d) => d.today)) : 0;
     for (let di = from; di < days.length && out.length < max; di++) {
       const d = days[di];
       if (d.slots.length === 0) continue;
-      const isToday = out.length === 0 && !!d.today;
+      const isToday = !notStarted && out.length === 0 && !!d.today;
       const date = d.dateLabel ? ` ${d.dateLabel}` : "";
       out.push({
         label: isToday ? "Today" : `${d.dow}${date}`,
         chip: isToday ? "Today" : `${d.dow}${d.dateLabel ? " " + d.dateLabel.split(" ")[0] : ""}`,
         isToday,
+        week: menus[wi].week,
+        dow: d.dow,
         slots: d.slots,
       });
     }
   }
+  // Two weeks of undated days would show "Mon" twice: an undated day past the
+  // first week says which week it is.
+  const first = out[0]?.week;
+  for (const d of out)
+    if (d.week !== first && !d.isToday && !/\d/.test(d.chip)) {
+      d.chip = `${d.chip} W${d.week}`;
+      d.label = `Week ${d.week}, ${d.label}`;
+    }
   return out;
 }
 

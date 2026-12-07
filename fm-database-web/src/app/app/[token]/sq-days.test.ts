@@ -20,10 +20,23 @@ const week = (n: number, current: boolean, todayIdx = -1): AppWeekMenu => ({
 });
 
 describe("upcomingDays", () => {
-  it("starts at today and runs into the next week", () => {
+  it("starts at today and runs through next week, so next week can be planned", () => {
     const d = upcomingDays([week(1, true, 5), week(2, false)]);
-    expect(d.map((x) => x.chip)).toEqual(["Today", "Sun 14", "Mon 15", "Tue 16", "Wed 17", "Thu 18", "Fri 19"]);
+    expect(d.map((x) => x.chip)).toEqual(["Today", "Sun 14", "Mon 15", "Tue 16", "Wed 17", "Thu 18", "Fri 19", "Sat 20", "Sun 21"]);
     expect(d[0].isToday).toBe(true);
+    expect(d[2]).toMatchObject({ week: 2, dow: "Mon" });
+  });
+  it("before the plan starts there is no today: it starts on the plan's first day", () => {
+    const d = upcomingDays([week(1, true, 3), week(2, false)], 14, true);
+    expect(d[0]).toMatchObject({ week: 1, dow: "Mon", isToday: false });
+    expect(d).toHaveLength(14);
+    expect(d.some((x) => x.isToday)).toBe(false);
+  });
+  it("an undated day in the second week says which week it is", () => {
+    const undated = (w: AppWeekMenu): AppWeekMenu => ({ ...w, days: w.days.map((x) => ({ ...x, dateLabel: undefined })) });
+    const d = upcomingDays([undated(week(1, true, 0)), undated(week(2, false))]);
+    expect(d[1].chip).toBe("Tue");
+    expect(d[7].chip).toBe("Mon W2");
   });
   it("stops where the menu stops", () => {
     expect(upcomingDays([week(1, true, 5)]).length).toBe(2);
