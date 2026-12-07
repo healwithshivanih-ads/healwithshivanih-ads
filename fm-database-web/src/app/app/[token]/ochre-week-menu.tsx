@@ -401,6 +401,14 @@ export function GroceryOverlay({ onClose }: { onClose: () => void }) {
           Quantities are for one person — multiply for the family pot. Tap ⇄ on any
           item you can&apos;t find for a plan-approved swap.
         </div>
+        <a
+          href={`/app/${data.token}/print?show=grocery`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ display: "inline-block", marginTop: 10, fontSize: 13.5, fontWeight: 600, color: "var(--forest)" }}
+        >
+          🖨️ Print this list
+        </a>
 
         {grocery.weeks.length > 1 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "12px 0 0" }}>

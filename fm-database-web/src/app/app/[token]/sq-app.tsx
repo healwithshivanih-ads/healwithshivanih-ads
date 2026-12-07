@@ -621,6 +621,13 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                           <div className="sq-list">
                             {row("menu", "Every meal, day by day")}
                             {row("grocery", "What to buy, ticked off as you go")}
+                            {have.has("menu") && (
+                              <SqNavRow
+                                title="Print your week"
+                                note="Menu, recipes and shopping list, on paper or as a PDF"
+                                onOpen={() => window.open(`/app/${data.token}/print`, "_blank", "noopener")}
+                              />
+                            )}
                           </div>
                         </SqCard>
                       )}
