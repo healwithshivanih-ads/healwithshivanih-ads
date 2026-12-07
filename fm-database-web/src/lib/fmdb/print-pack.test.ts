@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import type { AppGrocery, AppWeekMenu } from "./client-app";
+import { buildPrintPack, parseSections, printDays } from "./print-pack";
+
+const DOWS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function week(n: number, opts: { current?: boolean; today?: number } = {}): AppWeekMenu {
+  return {
+    week: n,
+    current: !!opts.current,
+    days: DOWS.map((dow, i) => ({
+      dow,
+      today: opts.today === i ? true : undefined,
+      slots: [
+        {
+          slot: "Lunch",
+          dish: `Dal fry (1 bowl) + roti, w${n} ${dow}`,
+          recipe:
+            i % 2 === 0
+              ? {
+                  title: "Dal fry",
+                  ingredients: ["1 cup moong dal"],
+                  method: ["Cook the dal."],
+                  more: [{ title: "Whole-wheat roti", ingredients: ["1 cup atta"], method: ["Knead, roll, cook."] }],
+                }
+              : undefined,
+        },
+        { slot: "Evening snack", dish: "Pomegranate seeds (small bowl)" },
+      ],
+    })),
+  };
+}
+
+describe("print pack", () => {
+  it("prints the same seven days the app attaches recipes to, across the week break", () => {
+    const menus = [week(1, { current: true, today: 4 }), week(2)];
+    const picked = printDays(menus);
+    expect(picked).toHaveLength(7);
+    expect(picked[0]).toEqual({ wi: 0, di: 4 }); // Friday of week 1
+    expect(picked[6]).toEqual({ wi: 1, di: 3 }); // Thursday of week 2
+  });
+
+  it("starts at the first day before the plan has begun", () => {
+    expect(printDays([week(1, { current: true })])[0]).toEqual({ wi: 0, di: 0 });
+  });
+
+  it("collects each recipe once, including the meal's other dishes", () => {
+    const pack = buildPrintPack([week(1, { current: true, today: 0 })], null);
+    expect(pack.recipes.map((r) => r.title)).toEqual(["Dal fry", "Whole-wheat roti"]);
+    expect(pack.days).toHaveLength(7);
+    expect(pack.days[0].slots[1].dish).toBe("Pomegranate seeds (small bowl)");
+  });
+
+  it("lists the shopping for the weeks being printed, staples apart and no repeats", () => {
+    const grocery: AppGrocery = {
+      weeks: [
+        { week: 1, items: [
+          { item: "Moong dal", qty: "500 g", category: "Dals & legumes" },
+          { item: "Jeera", category: "Spices & masala", staple: true },
+        ] },
+        { week: 2, items: [
+          { item: "Moong dal", qty: "500 g", category: "Dals & legumes" },
+          { item: "Guava", qty: "4", category: "Vegetables & fresh" },
+        ] },
+        { week: 3, items: [{ item: "Paneer", category: "Dairy" }] },
+      ],
+    };
+    const pack = buildPrintPack([week(1, { current: true, today: 3 }), week(2), week(3)], grocery);
+    expect(pack.weeks).toEqual([1, 2]);
+    expect(pack.grocery).toEqual([
+      { category: "Dals & legumes", items: [{ item: "Moong dal", qty: "500 g" }] },
+      { category: "Vegetables & fresh", items: [{ item: "Guava", qty: "4" }] },
+    ]);
+    expect(pack.staples).toEqual([{ item: "Jeera" }]);
+  });
+
+  it("reads which sections to print", () => {
+    expect(parseSections(undefined)).toEqual(["menu", "recipes", "grocery"]);
+    expect(parseSections("grocery")).toEqual(["grocery"]);
+    expect(parseSections("grocery,menu")).toEqual(["menu", "grocery"]);
+    expect(parseSections("nonsense")).toEqual(["menu", "recipes", "grocery"]);
+  });
+});

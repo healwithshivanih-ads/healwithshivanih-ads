@@ -1,0 +1,212 @@
+/**
+ * /app/<token>/print — the client's next seven days on paper: the menu, every
+ * recipe on it, and the shopping list. `?show=menu|recipes|grocery` (comma-
+ * separated) narrows it; no `show` prints all three.
+ *
+ * Plain English, for the client themself; the bilingual cook's copy stays at
+ * /kitchen-sheet. Pure render from loadClientAppData() + buildPrintPack(), no
+ * app chrome, the same isolated print surface as /keepsake and /kitchen-sheet.
+ */
+import { cookies } from "next/headers";
+import { loadClientAppData } from "@/lib/fmdb/client-app";
+import { buildPrintPack, parseSections, type PrintSection } from "@/lib/fmdb/print-pack";
+import { KitchenSheetPrintButton } from "../kitchen-sheet/kitchen-sheet-controls";
+
+export const dynamic = "force-dynamic";
+
+const FOREST = "#2d5a3d";
+const INK = "#2c2a24";
+const MUTED = "#6f6a5d";
+const LINE = "#e6e1d6";
+
+const TITLES: Record<PrintSection, string> = {
+  menu: "Your menu",
+  recipes: "Your recipes",
+  grocery: "Your shopping list",
+};
+
+const CHOICES: { label: string; show?: PrintSection }[] = [
+  { label: "Everything" },
+  { label: "Menu", show: "menu" },
+  { label: "Recipes", show: "recipes" },
+  { label: "Shopping list", show: "grocery" },
+];
+
+function dayName(d: { dow: string; dateLabel?: string }) {
+  return d.dateLabel ? `${d.dow} ${d.dateLabel}` : d.dow;
+}
+
+export default async function PrintPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ show?: string }>;
+}) {
+  const { token } = await params;
+  const { show } = await searchParams;
+  const deviceTz = (await cookies()).get("ochre_tz")?.value ?? null;
+  const data = await loadClientAppData(token, { deviceTz }).catch((err) => {
+    console.error("[print] app data failed:", err);
+    return null;
+  });
+
+  if (!data || data.weekMenus.length === 0) {
+    return (
+      <main style={{ fontFamily: "Georgia, serif", maxWidth: 640, margin: "60px auto", padding: 24, color: INK, textAlign: "center" }}>
+        <p>There is no menu to print yet. It will be here as soon as your coach has set it up.</p>
+      </main>
+    );
+  }
+
+  const pack = buildPrintPack(data.weekMenus, data.grocery);
+  const sections = parseSections(show);
+  const first = pack.days[0];
+  const last = pack.days[pack.days.length - 1];
+  const span = first && last ? `${dayName(first)} to ${dayName(last)}` : "";
+  const heading =
+    sections.length === 1 ? TITLES[sections[0]] : "Your week: menu, recipes and shopping list";
+
+  return (
+    <main
+      style={{
+        fontFamily: "Georgia, 'Times New Roman', serif",
+        background: "#fff",
+        color: INK,
+        maxWidth: 820,
+        margin: "0 auto",
+        padding: "32px 26px 64px",
+        lineHeight: 1.5,
+      }}
+    >
+      <style>{`
+        @page { margin: 14mm; }
+        @media print {
+          .no-print { display: none !important; }
+          .pr-day, .pr-recipe, .pr-group { break-inside: avoid; }
+          .pr-break { break-before: page; }
+          body { background: #fff !important; }
+        }
+        .pr-check { display: inline-block; width: 12px; height: 12px; border: 1.5px solid ${MUTED}; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+      `}</style>
+
+      <header style={{ borderBottom: `2px solid ${FOREST}`, paddingBottom: 12, marginBottom: 22 }}>
+        <h1 style={{ margin: 0, fontSize: 26, color: FOREST, fontWeight: 600 }}>{heading}</h1>
+        <p style={{ margin: "6px 0 0", color: MUTED, fontSize: 14 }}>
+          {data.client.firstName}
+          {span ? ` · ${span}` : ""}
+        </p>
+        <div className="no-print" style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <KitchenSheetPrintButton label="Print or save as PDF" />
+        </div>
+        <nav className="no-print" aria-label="What to print" style={{ marginTop: 12, fontSize: 14, color: MUTED }}>
+          Print:{" "}
+          {CHOICES.map((c, i) => {
+            const on = c.show ? sections.length === 1 && sections[0] === c.show : sections.length === 3;
+            return (
+              <span key={c.label}>
+                {i > 0 ? " · " : ""}
+                {on ? (
+                  <b style={{ color: INK }}>{c.label}</b>
+                ) : (
+                  <a href={`/app/${token}/print${c.show ? `?show=${c.show}` : ""}`} style={{ color: FOREST }}>
+                    {c.label}
+                  </a>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+      </header>
+
+      {sections.includes("menu") && (
+        <section>
+          {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Menu</h2>}
+          {pack.days.map((d) => (
+            <div key={`${d.week}-${d.dow}`} className="pr-day" style={{ borderBottom: `1px solid ${LINE}`, padding: "10px 0" }}>
+              <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 4 }}>{dayName(d)}</div>
+              {d.slots.map((s) => (
+                <div key={s.slot} style={{ display: "flex", gap: 12, fontSize: 14.5 }}>
+                  <span style={{ minWidth: 130, color: MUTED }}>{s.slot}</span>
+                  <span style={{ flex: 1 }}>{s.dish}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {sections.includes("recipes") && (
+        <section className={sections[0] !== "recipes" ? "pr-break" : undefined} style={{ marginTop: 28 }}>
+          {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Recipes</h2>}
+          {pack.recipes.length === 0 && (
+            <p style={{ color: MUTED }}>No recipes are needed for these days: every meal is simple to put together.</p>
+          )}
+          {pack.recipes.map((r) => (
+            <article key={r.title} className="pr-recipe" style={{ borderBottom: `1px solid ${LINE}`, padding: "12px 0" }}>
+              <h3 style={{ margin: "0 0 4px", fontSize: 17 }}>{r.title}</h3>
+              {(r.mins || r.serves) && (
+                <p style={{ margin: "0 0 6px", color: MUTED, fontSize: 13 }}>
+                  {[r.mins, r.serves ? `serves ${r.serves}` : ""].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {r.omits && r.omits.length > 0 && (
+                <p style={{ margin: "0 0 6px", color: MUTED, fontSize: 13 }}>Made without {r.omits.join(", ")} for you.</p>
+              )}
+              {r.ingredients.length > 0 && (
+                <ul style={{ margin: "4px 0 8px", paddingLeft: 20, fontSize: 14 }}>
+                  {r.ingredients.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              )}
+              {r.method.length > 0 && (
+                <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+                  {r.method.map((x, i) => (
+                    <li key={i} style={{ marginBottom: 3 }}>
+                      {x}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
+
+      {sections.includes("grocery") && (
+        <section className={sections[0] !== "grocery" ? "pr-break" : undefined} style={{ marginTop: 28 }}>
+          {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Shopping list</h2>}
+          <p style={{ color: MUTED, fontSize: 13, margin: "0 0 12px" }}>Quantities are for one person: multiply for the family pot.</p>
+          {pack.grocery.length === 0 && pack.staples.length === 0 && (
+            <p style={{ color: MUTED }}>Your shopping list for these days is not ready yet.</p>
+          )}
+          {pack.grocery.map((g) => (
+            <div key={g.category} className="pr-group" style={{ marginBottom: 14 }}>
+              <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>{g.category}</h3>
+              {g.items.map((it) => (
+                <div key={it.item} style={{ fontSize: 14, padding: "2px 0" }}>
+                  <span className="pr-check" />
+                  {it.item}
+                  {it.qty ? <span style={{ color: MUTED }}> · {it.qty}</span> : null}
+                </div>
+              ))}
+            </div>
+          ))}
+          {pack.staples.length > 0 && (
+            <div className="pr-group" style={{ marginTop: 18 }}>
+              <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>Check you have</h3>
+              {pack.staples.map((it) => (
+                <div key={it.item} style={{ fontSize: 14, padding: "2px 0" }}>
+                  <span className="pr-check" />
+                  {it.item}
+                  {it.qty ? <span style={{ color: MUTED }}> · {it.qty}</span> : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
