@@ -180,7 +180,15 @@ version written explicitly or it reaches the phone.
 **The check that can fail:** `client-facing-leak.test.ts`. Run it before handing over. It
 scans every field that prints verbatim and fails on anything NEW.
 
-### 4a. If the plan prescribes EXERCISE, prescribe the PROGRESSION with it
+### 4a. Every plan prescribes EXERCISE, with the PROGRESSION
+
+Exercises are part of every programme plan (coach rule, 7 Dec 2026): carry the
+predecessor's Movement session forward and advance it, or build one. Every exercise
+is LINKED by slug in a practice's `exercises` — never written as a plain practice.
+plan-check warns on a plan with no session and on any practice whose name is a
+catalogue exercise but links none (cl-911's "Wall sit for your blood pressure"
+reached him as text: no player, no level, never screened).
+
 
 A level with no next rung is a plateau with extra steps. Every prescribed exercise gets three
 things in its `note`, in the client's own words:

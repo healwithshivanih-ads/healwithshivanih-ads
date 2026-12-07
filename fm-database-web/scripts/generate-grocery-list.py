@@ -212,6 +212,10 @@ def main() -> None:
     pref = payload.get("dietary_preference") or ""
     avoid = payload.get("foods_to_avoid") or ""
     country = payload.get("country") or ""
+    from fmdb.plan.menu_vs_plan import plan_nutrition, reduced_items, scrub_grocery_items  # noqa: E402
+    _cut = reduced_items(plan_nutrition(plans_root, plan_slug))
+    if _cut:
+        avoid = ", ".join(x for x in [avoid, *[v for k, v in _cut.items() if k != "fruit_juice"]] if x)
     recipes_text = payload.get("recipes_text") or ""
     all_weeks: list[dict[str, Any]] = []
     usage_entry = None
@@ -246,6 +250,11 @@ def main() -> None:
             return
 
         good_weeks = _usable_weeks(tool_input["weeks"], wk_no)
+        # The list follows the plan's own eat-less list (cl-911: "Kala namak"
+        # listed as a staple on a plan that cuts black salt).
+        for gw in good_weeks:
+            for note in scrub_grocery_items(gw.get("items") or [], _cut):
+                print(f"[grocery] week {gw.get('week')}: {note}", file=sys.stderr)
         for gw in good_weeks:
             if wk.get("menu_key"):
                 gw["menu_key"] = str(wk["menu_key"])

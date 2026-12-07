@@ -1,0 +1,85 @@
+"""The menu, its recipes and the grocery list follow the plan's own eat-less list.
+
+cl-911, 7 Dec 2026: the plan said whole fruit rather than juice and named chaat
+masala and black salt as hidden salt; the menu served pomegranate juice and
+Masala Roasted Chana (cooked with both) four times each, and the grocery list
+carried Kala namak as a staple.
+"""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from fmdb.plan.checker import Finding
+from fmdb.plan.menu_vs_plan import (
+    check_plan_menu,
+    clashing_recipe_titles,
+    fix_menu_days,
+    reduced_items,
+    scrub_grocery_items,
+)
+
+SANJAY = {
+    "add": ["Fruit two or three times a day: guava, orange, pomegranate. Eat it whole rather than as juice."],
+    "reduce": ["Hidden salt, so your day stays under 5 g: pickles, papad, namkeen, chips, chaat masala and "
+               "black salt (kala namak is still salt), bread, cheese."],
+}
+
+
+def test_reads_what_the_plan_cuts():
+    cut = reduced_items(SANJAY)
+    assert {"chaat_masala", "black_salt", "papad", "pickle", "namkeen", "fruit_juice"} <= set(cut)
+    # A plan that recommends juice, or says nothing, cuts nothing.
+    assert reduced_items({"add": ["Fresh lauki juice in the morning"]}) == {}
+    assert reduced_items({}) == {}
+
+
+def test_only_measured_seasonings_count():
+    titles = clashing_recipe_titles(reduced_items(SANJAY))
+    assert "Masala Roasted Chana" in titles        # ½ tsp chaat masala + ¼ tsp black salt
+    assert "Kachumber salad" not in titles          # black salt "to taste" — the client's pinch
+
+
+def _days(*dishes):
+    return [{"slots": [{"slot": "Evening snack", "dish": d} for d in dishes]}]
+
+
+def test_menu_is_fixed_to_follow_the_plan():
+    cut = reduced_items(SANJAY)
+    days = _days(
+        "Pomegranate juice (Anar Ras) (1 glass, 200 ml) + Masala Roasted Chana (small handful)",
+        "Bottle Gourd (Lauki) Juice (1 glass)",          # a vegetable juice: the coach's remedy, left alone
+        "Kachumber salad (small bowl) + Dal fry (1 bowl)",
+        "Moong chilla (2) + papad (1)",
+    )
+    notes = fix_menu_days(days, cut)
+    out = [s["dish"] for s in days[0]["slots"]]
+    assert out[0] == ("Pomegranate seeds (small bowl) + Masala Roasted Chana, made without chaat masala "
+                      "and black salt (small handful)")
+    assert out[1] == "Bottle Gourd (Lauki) Juice (1 glass)"
+    assert out[2] == "Kachumber salad (small bowl) + Dal fry (1 bowl)"
+    assert out[3] == "Moong chilla (2)"
+    assert len(notes) == 3
+
+
+def test_nothing_changes_when_the_plan_cuts_nothing():
+    days = _days("Pomegranate juice (1 glass) + Masala Roasted Chana (small handful)")
+    assert fix_menu_days(days, {}) == []
+    assert days[0]["slots"][0]["dish"].startswith("Pomegranate juice")
+
+
+def test_grocery_drops_black_salt_but_keeps_salt():
+    items = [{"item": "Kala namak (Black salt)"}, {"item": "Salt (Rock salt / Black salt mix)"},
+             {"item": "Chaat masala"}, {"item": "Jeera (Cumin)"}]
+    scrub_grocery_items(items, reduced_items(SANJAY))
+    assert [i["item"] for i in items] == ["Salt (Rock salt / Black salt mix)", "Jeera (Cumin)"]
+
+
+def test_plan_check_warns_on_a_live_menu_that_goes_against_the_plan():
+    plan = SimpleNamespace(
+        nutrition=SimpleNamespace(**SANJAY),
+        app_menu={"weeks": [{"week": 1, "days": _days("Pomegranate juice (Anar Ras) (1 glass)",
+                                                       "Pomegranate juice (Anar Ras) (1 glass)")}]},
+    )
+    findings: list = []
+    check_plan_menu(plan, findings, Finding)
+    assert [f.severity for f in findings] == ["WARNING"]  # one per dish, not per slot

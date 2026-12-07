@@ -251,6 +251,7 @@ def validate(
     _check_protein(rep, payload, client)
     _check_bp_screen(rep, payload, client)
     _check_potassium(rep, payload, cat, client)
+    _check_movement(rep, payload, cat)
     _check_prose(rep, payload)
     _check_numbers(rep, payload)
     return rep
@@ -899,6 +900,44 @@ def _check_protein(rep: GateReport, payload: dict, client: Optional[dict]) -> No
                 "protein supplement suggested for a client with a renal/urate marker "
                 "flagged high. Remove it unless a clinician has cleared it.",
                 target=str(s.get("supplement_slug") or ""),
+            ))
+
+
+# ── 5b. Movement is part of every plan (cl-911, 7 Dec 2026) ─────────────────
+
+
+def _check_movement(rep: GateReport, payload: dict, cat: Any) -> None:
+    """Exercises are built into every plan, automatically (coach rule).
+
+    HARD when `exercise_suggestions` is empty, unless synthesis_notes says why
+    with "No movement session: <reason>" (bed-bound, post-op, the doctor has
+    stopped exercise). WARN for a lifestyle suggestion whose name IS a catalogue
+    exercise: as a lifestyle line it reaches the client as text, with no player,
+    no level and no suitability screen. cl-911's wall sit went out that way."""
+    from fmdb.plan.exercise_links import NO_MOVEMENT_MARKER, exercise_names, prose_exercise
+
+    if not (payload.get("exercise_suggestions") or []):
+        if NO_MOVEMENT_MARKER not in _norm(payload.get("synthesis_notes")):
+            rep.hard_failures.append(GateFinding(
+                "HARD", "exercise_suggestions", "no_movement_session",
+                "Every plan carries a movement session. Pick 4-8 from the briefing's "
+                "exercise_options (already screened for this client), in session order. "
+                "If movement genuinely has no place in this plan, start a line of "
+                "synthesis_notes with 'No movement session:' and the reason.",
+            ))
+    exercises = list(getattr(cat, "exercises", None) or []) if cat is not None else []
+    if not exercises:
+        return
+    names = exercise_names(exercises)
+    for l in payload.get("lifestyle_suggestions") or []:
+        slug = prose_exercise(str((l or {}).get("name") or ""), names)
+        if slug:
+            rep.warnings.append(GateFinding(
+                "WARN", "lifestyle_suggestions", "exercise_as_prose",
+                f"{(l or {}).get('name')!r} is the catalogue exercise {slug!r}. Put it in "
+                "exercise_suggestions (with its cadence) so the client gets the guided "
+                "player, the right level and the suitability screen, not a line of text.",
+                target=slug,
             ))
 
 
