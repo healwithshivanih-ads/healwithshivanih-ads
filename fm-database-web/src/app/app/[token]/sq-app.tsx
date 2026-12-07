@@ -517,7 +517,12 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             }}
           >
             <SqDayRow days={days} at={dayAt} pick={setDayAt} />
-            <SqDayView days={days} at={dayAt} open={open} />
+            <SqDayView
+              days={days}
+              at={dayAt}
+              open={open}
+              morning={moments.filter((m) => m.band === "waking" && m.counted).map((m) => ({ name: m.title, note: m.sub }))}
+            />
           </div>
         ) : tab === "today" ? (
           <div

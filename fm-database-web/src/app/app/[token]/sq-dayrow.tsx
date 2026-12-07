@@ -70,9 +70,36 @@ export function SqDayGroceries({ day }: { day: SqDay }) {
 
 const mealNote = (s: WeekMenuSlot) => (s.recipe ? s.dish : `${s.dish} · no written recipe`);
 
-function Meals({ day, dayIndex, open }: { day: SqDay; dayIndex: number; open: (s: SqSheet) => void }) {
+/** What starts every day, before the menu: the on-waking drinks and anything
+ *  else the plan puts first thing. The week's days used to show meals only, so
+ *  a client planning tomorrow never saw the warm water that comes before
+ *  breakfast (cl-911, 7 Dec 2026). */
+export interface MorningItem {
+  name: string;
+  note?: string;
+}
+
+function Meals({
+  day,
+  dayIndex,
+  open,
+  morning = [],
+}: {
+  day: SqDay;
+  dayIndex: number;
+  open: (s: SqSheet) => void;
+  morning?: MorningItem[];
+}) {
   return (
     <div className="sq-list">
+      {morning.map((m, i) => (
+        <div key={`m${i}`} className="sq-li">
+          <span className="sq-li-body">
+            <b>On waking</b>
+            <small>{[m.name, m.note].filter(Boolean).join(" · ")}</small>
+          </span>
+        </div>
+      ))}
       {day.slots.map((s, si) => (
         <SqNavRow key={si} title={s.slot} note={mealNote(s)} onOpen={() => open({ k: "dayrecipe", d: dayIndex, s: si })} />
       ))}
@@ -81,13 +108,24 @@ function Meals({ day, dayIndex, open }: { day: SqDay; dayIndex: number; open: (s
 }
 
 /** Another day: its meals, each opening its recipe, and its groceries on tap. */
-export function SqDayView({ days, at, open }: { days: SqDay[]; at: number; open: (s: SqSheet) => void }) {
+export function SqDayView({
+  days,
+  at,
+  open,
+  morning,
+}: {
+  days: SqDay[];
+  at: number;
+  open: (s: SqSheet) => void;
+  /** the plan's every-morning items, shown at the top of each day */
+  morning?: MorningItem[];
+}) {
   if (at === THREE) {
     return (
       <>
         {days.slice(0, 3).map((d, i) => (
           <SqCard key={i} title={d.label}>
-            <Meals day={d} dayIndex={i} open={open} />
+            <Meals day={d} dayIndex={i} open={open} morning={morning} />
           </SqCard>
         ))}
         <p className="sq-sub">Tap a meal for its recipe.</p>
@@ -100,7 +138,7 @@ export function SqDayView({ days, at, open }: { days: SqDay[]; at: number; open:
     <>
       <SqPrepLine next={days[at + 1]} />
       <SqCard title={day.label}>
-        <Meals day={day} dayIndex={at} open={open} />
+        <Meals day={day} dayIndex={at} open={open} morning={morning} />
       </SqCard>
       <SqDayGroceries day={day} />
       <p className="sq-sub">For planning. Tap a meal for its recipe.</p>
