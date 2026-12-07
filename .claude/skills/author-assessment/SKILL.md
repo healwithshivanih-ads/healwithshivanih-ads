@@ -65,6 +65,12 @@ Hard constraints, all enforced in step 3:
   of the generated plan.
 - **Protein**: if a renal/urate marker is flagged high, keep protein moderate.
   Never push it.
+- **Movement**: every plan carries a movement session. Pick 4-8 from
+  `exercise_options` into `exercise_suggestions`, in session order. An exercise
+  written as a lifestyle line ("Wall sit for your BP") reaches the client as text
+  with no player, level or screen: put it in `exercise_suggestions` instead. The
+  gate refuses an empty list unless a line of `synthesis_notes` starts
+  "No movement session:" with the reason (cl-911, 7 Dec 2026).
 - **Prose**: every client-facing line must be true of THIS client. No generic
   filler ("eat a balanced diet", "stay hydrated").
 

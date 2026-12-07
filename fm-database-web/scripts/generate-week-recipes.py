@@ -609,9 +609,6 @@ def main() -> None:
         }))
         return
 
-    from anthropic_client import build_client  # noqa: E402
-
-    client = build_client()
     # Generate in batches of DISHES_PER_CALL distinct dishes so output can never
     # overflow the token cap. Accumulate + dedupe across batches, then ONE atomic
     # write at the end (the Fly-synced .md is never seen half-written).
@@ -643,6 +640,13 @@ def main() -> None:
                 f"[recipes] {_have - len(dishes)}/{_have} dishes already in the pack — not regenerating those",
                 file=sys.stderr,
             )
+    # The client is built only when there is something to ask: a menu the
+    # catalogue fully covers needs no API client at all (and CI has no httpx).
+    client = None
+    if dishes:
+        from anthropic_client import build_client  # noqa: E402
+
+        client = build_client()
     usage_entry = None
 
     def _log(usage):

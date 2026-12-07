@@ -487,3 +487,20 @@ yet" in the pm2 log and nobody saw it. The Sequoya app shows food only through t
   07:45 `grocery-backfill` writes the missing recipes and grocery list.
 - Tests: `fm-database-web/src/lib/server-actions/__tests__/first-menu.test.ts`,
   `fm-database/tests/test_first_menu.py`.
+
+## The menu follows the plan; every plan carries its exercises (7 Dec 2026)
+
+cl-911: the plan cut juice and named chaat masala + black salt as hidden salt, yet the menu served
+pomegranate juice and Masala Roasted Chana, and the grocery list stocked kala namak. Separately, his
+"Wall sit for your blood pressure" was a plain practice with `exercises: []`, so it reached his app
+as text, with no player, no level and no screen.
+
+- `fmdb/plan/menu_vs_plan.py` reads the plan's own eat-less list (`reduced_items`) and is applied by
+  `generate-app-menu.py`, `generate-week-menu.py`, `meal_foods.py` and `generate-grocery-list.py`.
+  Fruit juice becomes the whole fruit; a dish whose MEASURED seasoning is cut is made without it.
+  "To taste" never counts. plan-check warns on a live menu that goes against the plan.
+- `fmdb/plan/exercise_links.py`: plan-check WARNS on a programme plan with no movement session and on
+  a practice whose name is a catalogue exercise (multi-word names/aliases only) but links none.
+  Maintenance plans are exempt. The chat assessment gate REFUSES an empty `exercise_suggestions`
+  unless a `synthesis_notes` line starts "No movement session:", and warns on an exercise written as
+  a lifestyle line. `generate-draft.py` turns `exercise_suggestions` into the Movement session.

@@ -49,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts dir
 
 from meal_foods import relevant_meal_foods  # noqa: E402
 from menu_hygiene import scrub_menu_days  # noqa: E402
+from fmdb.plan.menu_vs_plan import fix_menu_days, prompt_block as plan_cut_block, reduced_items  # noqa: E402
 from model_output import usable_dicts  # noqa: E402
 from morning_rituals import ensure_morning_rituals  # noqa: E402
 
@@ -282,6 +283,13 @@ def main() -> int:
             + "\n".join(f"- {f['name']} — {f['why']}" for f in mfoods)
         )
 
+    # The plan's own "eat less" list (cl-911: juice and masala chana served
+    # against it). Told up front here; enforced after the model below.
+    _cut = reduced_items(plan.get("nutrition") or {})
+    _cut_block = plan_cut_block(_cut)
+    if _cut_block:
+        prompt += "\n\n" + _cut_block
+
     # The negative half of the same question. `relevant_meal_foods` above says
     # what this client's conditions call FOR; this says what they call for care
     # with — and it is preparation + frequency guidance, never a ban list, so
@@ -353,6 +361,12 @@ def main() -> int:
     if not norm_weeks:
         json.dump({"ok": False, "error": "no weeks in model output"}, sys.stdout)
         return 1
+    # Deterministic: the menu follows the plan's own eat-less list whatever the
+    # model wrote (fruit juice → whole fruit; a dish cooked with a cut
+    # seasoning is rewritten to leave it out). fmdb/plan/menu_vs_plan.py.
+    for w in norm_weeks:
+        for note in fix_menu_days(w["days"], _cut):
+            print(f"[app-menu] week {w['week']}: follows the plan — {note}", file=sys.stderr)
 
     if dry_run:
         dishes = sum(len(d["slots"]) for w in norm_weeks for d in w["days"])

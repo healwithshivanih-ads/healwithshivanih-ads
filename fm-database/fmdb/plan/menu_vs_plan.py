@@ -1,0 +1,317 @@
+"""The menu must follow the plan's own "eat less" list.
+
+cl-911, 7 Dec 2026: his plan said "eat fruit whole rather than as juice" and
+named chaat masala and black salt as hidden salt, yet the menu builder served
+"Pomegranate juice (Anar Ras)" four times and "Masala Roasted Chana" (a
+catalogue recipe made with chaat masala AND black salt) four times. Nothing
+compared the dishes, or the recipes behind them, with the plan's nutrition.
+
+One reading of the plan, used everywhere:
+  * `reduced_items(nutrition)` — which watched items the plan cuts. Salty
+    seasonings and snacks (chaat masala, black salt, papad, pickle, namkeen)
+    count when a `reduce` / `avoid` line names them; FRUIT juice counts when a
+    `reduce` / `avoid` line names juice or an `add` line says whole fruit
+    rather than juice. Ordinary salt is not on the list: it is counted, not cut.
+  * `clashing_recipe_titles(reduced)` — catalogue recipes that use a MEASURED
+    amount of a cut seasoning (not a pinch "to taste"), so the builders never
+    offer them.
+  * `fix_menu_days(days, reduced)` — the deterministic pass after the model and
+    before disk: a fruit juice becomes the whole fruit; a component that names
+    or is cooked with a cut item is rewritten to leave it out (or dropped when
+    the slot has other food).
+  * `menu_clashes(weeks, reduced)` — the same test, report-only, for plan-check.
+
+Vegetable and herb juices (ash gourd, amla, wheatgrass) are remedies the coach
+chooses on purpose and are left alone; only fruit juice is the "drink your
+fruit" habit the plans steer away from.
+"""
+from __future__ import annotations
+
+import functools
+import glob
+import re
+from pathlib import Path
+from typing import Any, Iterable
+
+import yaml
+
+DATA = Path(__file__).resolve().parents[2] / "data"
+
+# key → (label for people, pattern over folded text)
+SALTY: dict[str, tuple[str, re.Pattern[str]]] = {
+    "chaat_masala": ("chaat masala", re.compile(r"chaat\s*masala", re.I)),
+    "black_salt": ("black salt", re.compile(r"black\s*salt|kala\s*namak|sanchal", re.I)),
+    "papad": ("papad", re.compile(r"\bpapad|\bpapadum|\bpoppadom|\bappalam", re.I)),
+    "pickle": ("pickle", re.compile(r"\bpickle|\bachaar\b|\bachar\b|\bachar\s", re.I)),
+    "namkeen": ("namkeen", re.compile(r"namkeen|bhujia|\bfarsan", re.I)),
+}
+JUICE = re.compile(r"\bjuice\b|\bras\)|\bras\b(?!am)", re.I)
+_JUICE_NEG = re.compile(r"\b(not|rather than|instead of|never|no|avoid|skip|watch|cut|less)\b", re.I)
+
+# Fruit, so "Pomegranate juice" is a fruit juice and "Ash gourd juice" is not.
+FRUITS = {
+    "pomegranate": "Pomegranate seeds (small bowl)",
+    "anar": "Pomegranate seeds (small bowl)",
+    "orange": "Orange (1 medium)",
+    "mosambi": "Mosambi (1, segments)",
+    "sweet lime": "Sweet lime (1, segments)",
+    "apple": "Apple (1 medium)",
+    "watermelon": "Watermelon (1 bowl, cubed)",
+    "pineapple": "Pineapple (1 small bowl)",
+    "mango": "Mango (½ medium)",
+    "grape": "Grapes (1 small bowl)",
+    "papaya": "Papaya (1 cup, cubed)",
+    "guava": "Guava (1 medium)",
+    "musk melon": "Musk melon (1 bowl, cubed)",
+    "kharbuja": "Musk melon (1 bowl, cubed)",
+    "chikoo": "Chikoo (1)",
+    "banana": "Banana (1 medium)",
+    "fruit": "Seasonal fruit (1 portion, whole)",
+}
+
+
+def _lines(nutrition: Any, key: str) -> list[str]:
+    v = nutrition.get(key) if isinstance(nutrition, dict) else getattr(nutrition, key, None)
+    if isinstance(v, str):
+        return [v]
+    return [str(x) for x in (v or [])]
+
+
+def reduced_items(nutrition: Any) -> dict[str, str]:
+    """{key: label} of watched items this plan tells the client to cut."""
+    out: dict[str, str] = {}
+    cut = _lines(nutrition, "reduce") + _lines(nutrition, "avoid")
+    for line in cut:
+        for key, (label, rx) in SALTY.items():
+            if rx.search(line):
+                out[key] = label
+        if re.search(r"\bjuice", line, re.I):
+            out["fruit_juice"] = "fruit juice"
+    for line in _lines(nutrition, "add"):
+        for m in re.finditer(r"\bjuice", line, re.I):
+            # "eat it whole rather than as juice" — a "don't" word just before.
+            if _JUICE_NEG.search(line[max(0, m.start() - 30): m.start()]):
+                out["fruit_juice"] = "fruit juice"
+    return out
+
+
+def _measured(qty: Any) -> bool:
+    return bool(re.search(r"\d", str(qty or "")))
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", s.lower())).strip()
+
+
+@functools.lru_cache(maxsize=4)
+def _recipe_index(data_dir: str) -> dict[str, tuple[str, str]]:
+    """normalised name/alias → (display name, folded ingredient text)."""
+    idx: dict[str, tuple[str, str]] = {}
+    for f in glob.glob(str(Path(data_dir) / "_recipes" / "*.yaml")):
+        try:
+            r = yaml.safe_load(open(f)) or {}
+        except Exception:
+            continue
+        if isinstance(r, list):
+            r = r[0] if r else {}
+        name = str(r.get("name") or r.get("title") or "").strip()
+        if not name:
+            continue
+        # Only MEASURED ingredients count: "black salt — to taste" in a
+        # kachumber is the client's pinch inside their own salt budget, while
+        # "½ tsp chaat masala + ¼ tsp black salt" in Masala Roasted Chana is
+        # the dish (~0.85 g salt a serving).
+        ingr = " | ".join(
+            str(i.get("item") if isinstance(i, dict) else i)
+            for i in (r.get("ingredients") or [])
+            if not isinstance(i, dict) or _measured(i.get("qty"))
+        )
+        for n in [name, *[str(a) for a in (r.get("aliases") or [])]]:
+            if _norm(n):
+                idx.setdefault(_norm(n), (name, ingr))
+    return idx
+
+
+def _recipe_for(name: str, data_dir: Path) -> tuple[str, str] | None:
+    return _recipe_index(str(data_dir)).get(_norm(name))
+
+
+def clashing_recipe_titles(reduced: dict[str, str], data_dir: Path = DATA) -> list[str]:
+    """Catalogue recipes cooked with a seasoning this plan cuts — never offer them."""
+    rxs = [SALTY[k][1] for k in reduced if k in SALTY]
+    if not rxs:
+        return []
+    seen: set[str] = set()
+    for name, ingr in _recipe_index(str(data_dir)).values():
+        if any(rx.search(ingr) for rx in rxs):
+            seen.add(name)
+    return sorted(seen)
+
+
+def _split(component: str) -> tuple[str, str]:
+    m = re.match(r"^(.*?)((?:\s*\([^)]*\))*)$", component.strip())
+    return ((m.group(1) if m else component).strip(" ,"), (m.group(2) if m else "").strip())
+
+
+def _fruit_juice_swap(component: str) -> str | None:
+    name, _portion = _split(component)
+    if not JUICE.search(component):
+        return None
+    low = component.lower()
+    for fruit, whole in FRUITS.items():
+        if re.search(rf"\b{re.escape(fruit)}", low):
+            return whole
+    return None
+
+
+def _component_clash(component: str, reduced: dict[str, str], data_dir: Path) -> tuple[str, str] | None:
+    """(kind, detail) when this component goes against the plan, else None.
+
+    kind: "juice" (fruit juice), "named" (the dish names a cut item),
+    "recipe" (its catalogue recipe is cooked with a cut item).
+    """
+    if "fruit_juice" in reduced and _fruit_juice_swap(component):
+        return ("juice", "fruit juice")
+    name, _ = _split(component)
+    salty = {k: v for k, v in SALTY.items() if k in reduced}
+    if re.search(r"\b(no|without|skip)\b", name, re.I):
+        return None  # already says to leave it out
+    for _k, (label, rx) in salty.items():
+        if rx.search(name):
+            return ("named", label)
+    hit = _recipe_for(name, data_dir)
+    if hit:
+        used = [label for _k, (label, rx) in salty.items() if rx.search(hit[1])]
+        if used:
+            return ("recipe", " and ".join(used))
+    return None
+
+
+def fix_menu_days(days: list[dict], reduced: dict[str, str], data_dir: Path = DATA) -> list[str]:
+    """Make each slot follow the plan, IN PLACE. Returns one note per change."""
+    notes: list[str] = []
+    if not reduced:
+        return notes
+    for day_no, day in enumerate(days or [], 1):
+        if not isinstance(day, dict):
+            continue
+        for slot in day.get("slots") or []:
+            if not isinstance(slot, dict):
+                continue
+            parts = [p.strip() for p in str(slot.get("dish") or "").split("+") if p.strip()]
+            out: list[str] = []
+            changed = False
+            for i, p in enumerate(parts):
+                c = _component_clash(p, reduced, data_dir)
+                if not c:
+                    out.append(p)
+                    continue
+                kind, detail = c
+                changed = True
+                if kind == "juice":
+                    new = _fruit_juice_swap(p) or p
+                    out.append(new)
+                    notes.append(f"day {day_no} {slot.get('slot')}: {p!r} → {new!r} (whole fruit, not juice)")
+                elif kind == "named" and len(parts) > 1:
+                    notes.append(f"day {day_no} {slot.get('slot')}: dropped {p!r} (plan cuts {detail})")
+                else:
+                    name, portion = _split(p)
+                    new = f"{name}, made without {detail}" + (f" {portion}" if portion else "")
+                    out.append(new)
+                    notes.append(f"day {day_no} {slot.get('slot')}: {p!r} → {new!r}")
+            if changed and out:
+                slot["dish"] = " + ".join(out)
+    return notes
+
+
+def menu_clashes(weeks: Iterable[dict], reduced: dict[str, str], data_dir: Path = DATA) -> list[dict]:
+    """Report-only: every menu component that goes against the plan."""
+    found: list[dict] = []
+    if not reduced:
+        return found
+    for w in weeks or []:
+        for day_no, day in enumerate((w or {}).get("days") or [], 1):
+            for slot in (day or {}).get("slots") or []:
+                for p in str((slot or {}).get("dish") or "").split("+"):
+                    p = p.strip()
+                    c = _component_clash(p, reduced, data_dir) if p else None
+                    if c:
+                        found.append({"week": w.get("week"), "day": day_no, "slot": slot.get("slot"),
+                                      "component": p, "kind": c[0], "detail": c[1]})
+    return found
+
+
+def prompt_block(reduced: dict[str, str], data_dir: Path = DATA) -> str:
+    """What the menu model must hear before it composes."""
+    if not reduced:
+        return ""
+    lines = []
+    if "fruit_juice" in reduced:
+        lines.append("Serve fruit WHOLE (a bowl of pomegranate seeds, an orange, a guava), never as fruit juice.")
+    salty = [v for k, v in reduced.items() if k in SALTY]
+    if salty:
+        lines.append("Never use: " + ", ".join(salty) + " — not as a dish, a side, a topping or a seasoning.")
+        titles = clashing_recipe_titles(reduced, data_dir)
+        if titles:
+            lines.append("So do NOT use these catalogue dishes (their recipes need them): " + "; ".join(titles))
+    return "THE PLAN'S OWN 'EAT LESS' LIST — the menu must follow it:\n- " + "\n- ".join(lines)
+
+
+def check_plan_menu(plan: Any, findings: list, Finding: Any, data_dir: Path = DATA) -> None:
+    """plan-check: the live menu goes against the plan's own eat-less list."""
+    nutrition = getattr(plan, "nutrition", None)
+    menu = getattr(plan, "app_menu", None) or {}
+    if nutrition is None or not isinstance(menu, dict):
+        return
+    reduced = reduced_items(nutrition)
+    seen: set[str] = set()
+    for c in menu_clashes(menu.get("weeks") or [], reduced, data_dir):
+        key = c["component"].lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        why = "the plan says whole fruit, not juice" if c["kind"] == "juice" else f"the plan cuts {c['detail']}"
+        findings.append(Finding(
+            "WARNING", "app_menu", "dish",
+            f"Week {c['week']} day {c['day']} {c['slot']}: {c['component']!r} — {why}. "
+            "Swap it in the menu editor.",
+            target=c["component"],
+        ))
+
+
+def scrub_grocery_items(items: list[dict], reduced: dict[str, str]) -> list[str]:
+    """Drop shopping-list items the plan cuts ("Kala namak (Black salt)"), IN PLACE.
+
+    Matched on the item's own name before any bracket, so "Salt (Rock salt /
+    Black salt mix)" — ordinary salt — stays.
+    """
+    salty = [(label, rx) for k, (label, rx) in SALTY.items() if k in reduced]
+    if not salty:
+        return []
+    notes: list[str] = []
+    keep = []
+    for it in items or []:
+        name = str((it or {}).get("item") or "")
+        head = re.split(r"\(", name, 1)[0]
+        hit = next((label for label, rx in salty if rx.search(head)), None)
+        if hit:
+            notes.append(f"dropped {name!r} (plan cuts {hit})")
+            continue
+        keep.append(it)
+    items[:] = keep
+    return notes
+
+
+def plan_nutrition(plans_root: Path, plan_slug: str) -> dict:
+    """The live plan's nutrition block, or {} (published, newest version)."""
+    files = sorted((Path(plans_root) / "published").glob(f"{plan_slug}-v*.yaml"), reverse=True)
+    if not files:
+        return {}
+    try:
+        return (yaml.safe_load(files[0].read_text()) or {}).get("nutrition") or {}
+    except Exception:
+        return {}
+
+
+def is_fruit_juice(text: str) -> bool:
+    return _fruit_juice_swap(text) is not None

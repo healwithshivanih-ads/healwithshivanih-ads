@@ -28,6 +28,8 @@ from .client_fit import _GATED_STATUSES, check_client_fit
 from .exercise_screen import screen_all as _screen_all
 from .models import Client, Plan, HypothesizedDriver
 from .potassium_guard import check_plan_potassium
+from .exercise_links import check_plan_exercises
+from .menu_vs_plan import check_plan_menu
 from .supplement_clash import active_medications, already_spaced, drug_records, medication_hit
 
 
@@ -1768,6 +1770,8 @@ def check_plan(plan: Plan, client: Client | None, catalogue: Loaded) -> list[Fin
 
     # ---------- Extra potassium for a guarded client (kidneys / ARB / K) ----------
     check_plan_potassium(plan, client, catalogue, findings, Finding)
+    check_plan_menu(plan, findings, Finding)
+    check_plan_exercises(plan, catalogue, findings, Finding)
 
     # ---------- Cycle-phase consistency (fasting + exercise fit) ----------
     _check_cycle_phase(plan, client, catalogue, findings)

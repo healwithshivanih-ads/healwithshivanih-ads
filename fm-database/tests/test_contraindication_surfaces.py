@@ -131,7 +131,9 @@ def test_gate_still_reads_the_older_medications_key(cat):
     who = client().model_dump()
     who["medications"] = ["Acitrom 2 mg"]
     report = validate(
-        {"supplement_suggestions": [{"supplement_slug": "vitaone-d3"}]}, cat=cat, client=who
+        {"supplement_suggestions": [{"supplement_slug": "vitaone-d3"}],
+         "synthesis_notes": "No movement session: supplement-only test payload."},
+        cat=cat, client=who,
     )
     assert [f.code for f in report.hard_failures] == ["contraindicated_medication"]
 

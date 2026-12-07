@@ -142,6 +142,14 @@ def relevant_meal_foods(
 
     doshas = _doshas_from_plan(plan)
     excludes = _diet_excludes(client)
+    try:
+        from fmdb.plan.menu_vs_plan import is_fruit_juice, reduced_items
+        _juice_cut = "fruit_juice" in reduced_items(plan.get("nutrition") or {})
+    except Exception:  # stripped checkout — behave as before
+        _juice_cut = False
+
+        def is_fruit_juice(_t: str) -> bool:  # noqa: E306
+            return False
 
     out: list[dict] = []
     for f in sorted(d.glob("*.yaml")):
@@ -164,6 +172,11 @@ def relevant_meal_foods(
         summ = str(r.get("summary") or "").lower()
         blob = name.lower() + " | " + summ
         if excludes and any(x in blob for x in excludes):
+            continue
+        # The plan says whole fruit, not juice (cl-911: Pomegranate Juice was
+        # woven in four times against his own plan line). Vegetable and herb
+        # juices are the coach's remedies and stay.
+        if _juice_cut and is_fruit_juice(name):
             continue
         matched = [n[0] for n in needs if any(k in ind_text or k in summ for k in n[2])]
         if not matched:

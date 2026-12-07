@@ -37,6 +37,7 @@ from atomic_write import write_text_atomic  # noqa: E402
 from catalogue_dishes import catalogue_dish_names, priority_dish_names  # noqa: E402
 from meal_foods import relevant_meal_foods  # noqa: E402
 from menu_hygiene import scrub_menu_days, snap_menu_days  # noqa: E402
+from fmdb.plan.menu_vs_plan import clashing_recipe_titles, fix_menu_days, prompt_block as plan_cut_block, reduced_items  # noqa: E402
 
 try:
     from lab_nutrient_priorities import lab_nutrient_priorities  # noqa: E402
@@ -701,7 +702,11 @@ def main() -> None:
         _caution_lines = prompt_block(live_cautions(client, plan))
     except Exception:
         _caution_lines = ""
-    cat_names = catalogue_dish_names(client.get("dietary_preference") or "")
+    # The plan's own "eat less" list: never offer a catalogue dish cooked with
+    # a seasoning it cuts (cl-911: Masala Roasted Chana on a low-salt plan).
+    _cut = reduced_items(nutrition)
+    _cut_titles = {t.lower() for t in clashing_recipe_titles(_cut)}
+    cat_names = [n for n in catalogue_dish_names(client.get("dietary_preference") or "") if n.lower() not in _cut_titles]
     # New-app clients: the confirmed day target the menu is built to.
     dt_target = None
     if client.get("app_shell") == "v2":
@@ -715,7 +720,7 @@ def main() -> None:
     # Rule 18. Vegetarian-leaning clients get the higher target: for them these
     # dishes carry protein, iron and folate the rest of the menu is short on.
     _dp = (client.get("dietary_preference") or "").lower()
-    prio_names = priority_dish_names(_dp)
+    prio_names = [n for n in priority_dish_names(_dp) if n.lower() not in _cut_titles]
     _veg_leaning = "non" not in _dp and any(w in _dp for w in ("vegan", "veg", "egg"))  # as recipe_select.veg_leaning
     prio_target = 4 if _veg_leaning else 2
 
@@ -737,6 +742,7 @@ def main() -> None:
             f"PLAN FRAMEWORK — pattern: {nutrition.get('pattern') or ''}",
             f"EAT FREELY: {', '.join(nutrition.get('add') or [])}",
             f"LEAVE OUT: {', '.join(nutrition.get('reduce') or [])}",
+            *([plan_cut_block(_cut)] if _cut else []),
             f"Meal timing: {nutrition.get('meal_timing') or ''}",
             "",
             "CONDITION-APPROPRIATE THERAPEUTIC FOODS (weave these in as real dishes — rule 9):",
@@ -833,6 +839,10 @@ def main() -> None:
     snapped = snap_menu_days(tool_input["days"])
     if snapped:
         print(f"[week-menu] dish names snapped to catalogue titles: {snapped}", file=sys.stderr)
+    # The menu follows the plan's own eat-less list whatever the model wrote.
+    _followed = fix_menu_days(tool_input["days"], _cut)
+    if _followed:
+        print(f"[week-menu] changed to follow the plan: {_followed}", file=sys.stderr)
     if not any(isinstance(d, dict) and (d.get("slots") or []) for d in tool_input["days"]):
         print(json.dumps({"ok": False, "error": "menu had no food left after hygiene pass"}))
         return
@@ -867,6 +877,7 @@ def main() -> None:
                 if fix_resp.stop_reason != "max_tokens" and fixed and fixed.get("days"):
                     scrub_menu_days(fixed["days"])
                     snap_menu_days(fixed["days"])
+                    fix_menu_days(fixed["days"], _cut)
                     if any(isinstance(d, dict) and (d.get("slots") or []) for d in fixed["days"]):
                         new_totals, new_misses = _check_days(fixed["days"], dt_target)
                         if len(new_misses) <= len(misses):
