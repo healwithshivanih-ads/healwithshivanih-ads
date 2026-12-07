@@ -68,3 +68,39 @@ export function SqStartSheet() {
     </>
   );
 }
+
+/**
+ * Before the start date, Today does not run a day: there is nothing to tick
+ * yet, and the menu stays on Day 1 until the plan begins. What it offers is
+ * getting ready: the days ahead (with their recipes and swaps), the shopping
+ * list and the printed pack (coach, 7 Dec 2026).
+ */
+export function SqReadyCard({
+  startLabel,
+  inDays,
+  onShop,
+  onPrint,
+  onHow,
+}: {
+  startLabel: string;
+  inDays: number;
+  onShop?: () => void;
+  onPrint: () => void;
+  onHow: () => void;
+}) {
+  const when = inDays === 1 ? "tomorrow" : inDays > 1 ? `in ${inDays} days` : "";
+  return (
+    <section className="sq-card sq-welcome">
+      <h3>Your plan starts {startLabel ? startLabel.replace(/\s\d{4}$/, "") : "soon"}</h3>
+      <p>
+        {when ? `That is ${when}. ` : ""}Until then, get ready: look through your first days, swap any meal for
+        another on your plan, and shop for what you need.
+      </p>
+      <div className="sq-list">
+        {onShop && <SqNavRow title="Shopping list" note="What to buy for your first week" onOpen={onShop} />}
+        <SqNavRow title="Print your menu" note="Menu, recipes and shopping list" onOpen={onPrint} />
+        <SqNavRow title="See how the app works" note="One minute" onOpen={onHow} />
+      </div>
+    </section>
+  );
+}

@@ -20,6 +20,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppGrocery, AppWeekMenu, GroceryItem } from "@/lib/fmdb/client-app";
 import { findSwapMember, type AppSwapGroup } from "@/lib/fmdb/swaps";
+import { swappedMeals } from "@/lib/fmdb/print-pack";
 import { Icon, useOchre } from "./ochre-context";
 import { TravelCard, TravelFlagButton } from "./ochre-travel";
 
@@ -303,6 +304,7 @@ export function GroceryOverlay({ onClose }: { onClose: () => void }) {
   }, [week]);
 
   if (!grocery || !week) return null;
+  const swapped = swappedMeals(menus, [week.week]);
 
   const keyOf = (cat: string, item: string) => `${week.week}|${cat}|${item}`;
   const fresh = CATEGORY_ORDER.filter((c) => (grouped[c] ?? []).some((i) => !i.staple));
@@ -415,6 +417,62 @@ export function GroceryOverlay({ onClose }: { onClose: () => void }) {
                 Week {w.week}
               </button>
             ))}
+          </div>
+        )}
+
+        {swapped.length > 0 && (
+          <div style={{ marginTop: 18 }}>
+            <div className="gro-cat">For the meals you swapped</div>
+            <div className="muted" style={{ fontSize: 12.5, margin: "4px 0 8px", lineHeight: 1.45 }}>
+              This list was made for your plan&apos;s meals. Add these for your swaps, and check before buying
+              anything only the meals you swapped away needed.
+            </div>
+            <div className="card" style={{ overflow: "hidden" }}>
+              {swapped.map((m) => (
+                <div key={`${m.dow}|${m.slot}`}>
+                  <div className="gro-row" style={{ cursor: "default" }}>
+                    <span className="gro-body">
+                      <span className="gro-item">
+                        {m.dow} {m.slot.toLowerCase()}: {m.dish}
+                      </span>
+                      <span className="gro-for">instead of {m.planDish}</span>
+                    </span>
+                  </div>
+                  {m.items.length === 0 && (
+                    <div className="gro-row" style={{ cursor: "default" }}>
+                      <span className="gro-body">
+                        <span className="gro-for">No written recipe: see the meal for what goes in it.</span>
+                      </span>
+                    </div>
+                  )}
+                  {m.items.map((x) => {
+                    const k = `${week.week}|swap|${m.dow}|${m.slot}|${x}`;
+                    const on = !!ticked[k];
+                    return (
+                      <div
+                        key={k}
+                        className="gro-row"
+                        role="checkbox"
+                        aria-checked={on}
+                        aria-label={x}
+                        tabIndex={0}
+                        onClick={() => save({ ...ticked, [k]: !on })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") save({ ...ticked, [k]: !on });
+                        }}
+                      >
+                        <span className={"check-sq2" + (on ? " on" : "")} style={on ? { background: "var(--forest)", borderColor: "var(--forest)" } : undefined}>
+                          {on && <Icon name="checkBold" size={13} style={{ color: "#fff" }} />}
+                        </span>
+                        <span className="gro-body">
+                          <span className={"gro-item" + (on ? " done" : "")}>{x}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

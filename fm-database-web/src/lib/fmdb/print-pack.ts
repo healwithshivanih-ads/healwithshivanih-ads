@@ -44,6 +44,45 @@ export interface PrintPack {
   /** pantry staples the household probably has: listed apart, to check */
   staples: { item: string; qty?: string }[];
   weeks: number[];
+  /** meals the client swapped on the printed days, with what each needs */
+  swaps: SwappedMeal[];
+}
+
+/** A meal the client swapped (menu-swaps.ts) and what it needs. The stored
+ *  shopping list was built from the plan's own meals, so a swapped-in meal's
+ *  ingredients are listed with it: read from its recipe (and the recipes of
+ *  its other dishes), one person's amounts. */
+export interface SwappedMeal {
+  week: number;
+  dow: string;
+  slot: string;
+  /** the meal swapped in */
+  dish: string;
+  /** the plan's own meal it replaced */
+  planDish: string;
+  items: string[];
+}
+
+/** Every swapped meal in the given weeks, in menu order. */
+export function swappedMeals(weekMenus: AppWeekMenu[], weeks: readonly number[]): SwappedMeal[] {
+  const out: SwappedMeal[] = [];
+  for (const w of weekMenus) {
+    if (!weeks.includes(w.week)) continue;
+    for (const d of w.days)
+      for (const s of d.slots) {
+        if (!s.planDish) continue;
+        // The same line from two of the meal's dishes ("1 tsp ginger" for the
+        // dal and the upma) is one line, marked ×2: the amount doubles.
+        const counts = new Map<string, number>();
+        for (const x of [...(s.recipe?.ingredients ?? []), ...(s.recipe?.more ?? []).flatMap((m) => m.ingredients)]) {
+          const t = x.trim();
+          if (t) counts.set(t, (counts.get(t) ?? 0) + 1);
+        }
+        const items = [...counts].map(([x, n]) => (n > 1 ? `${x} (×${n})` : x));
+        out.push({ week: w.week, dow: d.dow, slot: s.slot, dish: s.dish, planDish: s.planDish, items });
+      }
+  }
+  return out;
 }
 
 /** The days to print. With a menu week asked for (`?week=2`), every day of
@@ -129,6 +168,7 @@ export function buildPrintPack(
     grocery: [...groups.entries()].map(([category, items]) => ({ category, items })),
     staples,
     weeks,
+    swaps: swappedMeals(weekMenus, weeks).filter((m) => picked.some(({ wi, di }) => weekMenus[wi].week === m.week && weekMenus[wi].days[di].dow === m.dow)),
   };
 }
 

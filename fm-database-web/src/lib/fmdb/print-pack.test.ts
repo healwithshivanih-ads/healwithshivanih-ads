@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppGrocery, AppWeekMenu } from "./client-app";
-import { buildPrintPack, parseSections, parseWeek, printDays } from "./print-pack";
+import { buildPrintPack, parseSections, parseWeek, printDays, swappedMeals } from "./print-pack";
 
 const DOWS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -87,6 +87,22 @@ describe("print pack", () => {
     expect(pack.days.map((d) => d.dow)).toEqual(DOWS);
     expect(pack.weeks).toEqual([1]);
     expect(pack.grocery).toEqual([{ category: "Dals & legumes", items: [{ item: "Moong dal" }] }]);
+  });
+
+  it("lists what each swapped meal needs, for the weeks being shopped for", () => {
+    const menus = [week(1, { current: true, today: 0 }), week(2)];
+    const s = menus[1].days[2].slots[0];
+    Object.assign(s, {
+      planDish: s.dish,
+      dish: "Rajma chawal",
+      recipe: { title: "Rajma", ingredients: ["1 cup rajma", "salt"], method: ["Soak, cook."], more: [{ title: "Rice", ingredients: ["1 cup rice", "salt"], method: ["Boil."] }] },
+    });
+    expect(swappedMeals(menus, [1])).toEqual([]);
+    expect(swappedMeals(menus, [2])).toEqual([
+      { week: 2, dow: "Wed", slot: "Lunch", dish: "Rajma chawal", planDish: "Dal fry (1 bowl) + roti, w2 Wed", items: ["1 cup rajma", "salt (×2)", "1 cup rice"] },
+    ]);
+    expect(buildPrintPack(menus, null, 2).swaps).toHaveLength(1);
+    expect(buildPrintPack(menus, null, 1).swaps).toHaveLength(0);
   });
 
   it("reads which week to print: only one the client has", () => {

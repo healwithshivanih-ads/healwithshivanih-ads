@@ -6,8 +6,9 @@
  * opens its recipe, nothing is ticked, and the day's groceries open on tap.
  */
 
-import type { ClientAppData, WeekMenuSlot } from "@/lib/fmdb/client-app";
-import { SqMealSwaps } from "./sq-sheets";
+import { useState } from "react";
+import type { AppSwap, ClientAppData, WeekMenuSlot } from "@/lib/fmdb/client-app";
+import { SqMealSwaps, SqRecipeView } from "./sq-sheets";
 import { dayGroceries, prepFor, type SqDay } from "./sq-days";
 import { SqCard, SqNavRow, type SqSheet } from "./sq-ui";
 
@@ -69,7 +70,8 @@ export function SqDayGroceries({ day }: { day: SqDay }) {
   );
 }
 
-const mealNote = (s: WeekMenuSlot) => (s.recipe ? s.dish : `${s.dish} · no written recipe`);
+const mealNote = (s: WeekMenuSlot) =>
+  [s.dish, s.planDish ? "your swap" : "", s.recipe ? "" : "no written recipe"].filter(Boolean).join(" · ");
 
 /** What starts every day, before the menu: the on-waking drinks and anything
  *  else the plan puts first thing. The week's days used to show meals only, so
@@ -148,69 +150,30 @@ export function SqDayView({
 }
 
 /** One meal's recipe from the day row. */
-export function SqDayRecipeSheet({ slot, data }: { slot: WeekMenuSlot | undefined; data: ClientAppData }) {
-  const r = slot?.recipe;
+export function SqDayRecipeSheet({
+  slot,
+  day,
+  data,
+}: {
+  slot: WeekMenuSlot | undefined;
+  day?: { week: number; dow: string };
+  data: ClientAppData;
+}) {
+  const [swapped, setSwapped] = useState<AppSwap | null>(null);
   if (!slot) return null;
-  const swap = <SqMealSwaps data={data} slot={slot.slot} fromDish={slot.dish} />;
-  if (!r)
-    return (
-      <>
-        {swap}
-        <section className="sq-soft">There is no written recipe for {slot.dish} yet.</section>
-      </>
-    );
-  const meta = [r.mins, r.serves ? `serves ${r.serves}` : ""].filter(Boolean).join(" · ");
-  return (
-    <>
-      {r.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- recipe photos are remote catalogue URLs, not local assets
-        <img className="sq-rphoto" src={r.imageUrl} alt="" />
-      )}
-      <p className="sq-sub">{slot.dish}</p>
-      {meta && <p className="sq-sub">{meta}</p>}
-      {swap}
-      {r.omits && r.omits.length > 0 && (
-        <section className="sq-soft">
-          Made without <strong>{r.omits.join(", ")}</strong> for you
-          {r.omitsInSteps ? ". Leave it out wherever the steps below mention it." : "."}
-        </section>
-      )}
-      {r.ingredients.length > 0 && (
-        <SqCard title="You need">
-          <ul className="sq-ing">
-            {r.ingredients.map((x, i) => (
-              <li key={i}>{x}</li>
-            ))}
-          </ul>
-        </SqCard>
-      )}
-      {r.method.length > 0 && (
-        <SqCard title="Method">
-          <ol className="sq-steps">
-            {r.method.map((x, i) => (
-              <li key={i}>{x}</li>
-            ))}
-          </ol>
-        </SqCard>
-      )}
-      {(r.more ?? []).map((c) => (
-        <SqCard key={c.title} title={c.title}>
-          {c.ingredients.length > 0 && (
-            <ul className="sq-ing">
-              {c.ingredients.map((x, i) => (
-                <li key={i}>{x}</li>
-              ))}
-            </ul>
-          )}
-          {c.method.length > 0 && (
-            <ol className="sq-steps">
-              {c.method.map((x, i) => (
-                <li key={i}>{x}</li>
-              ))}
-            </ol>
-          )}
-        </SqCard>
-      ))}
-    </>
+  const swap = (
+    <SqMealSwaps
+      data={data}
+      slot={slot.slot}
+      fromDish={slot.dish}
+      day={day ? { ...day, planDish: slot.planDish ?? slot.dish } : undefined}
+      onPick={setSwapped}
+    />
+  );
+  return swapped ? (
+    <SqRecipeView r={swapped.recipe} dish={swapped.name} swap={swap} />
+  ) : (
+    <SqRecipeView r={slot.recipe} dish={slot.dish} swap={swap} />
   );
 }
+

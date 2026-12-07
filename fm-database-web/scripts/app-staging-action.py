@@ -833,6 +833,25 @@ def _mirror_supply(sdir: Path, auth_person: Path) -> "tuple[int, list[str]]":
     return copied, errors
 
 
+def _mirror_menu_swaps(sdir: Path, auth_person: Path) -> "tuple[int, list[str]]":
+    """Fly → Mac only: _menu_swaps.<host>.jsonl, the client's own meal swaps
+    (src/lib/fmdb/menu-swaps.ts). Append-only per host, so a bigger copy is
+    newer. The Mac never writes one, so nothing goes the other way."""
+    copied = 0
+    errors: list = []
+    for jf in sorted(sdir.glob("_menu_swaps.*.jsonl")):
+        if jf.name == "_menu_swaps.mac.jsonl":
+            continue
+        dest = auth_person / jf.name
+        try:
+            if (not dest.exists()) or jf.stat().st_size > dest.stat().st_size:
+                shutil.copy2(jf, dest)
+                copied += 1
+        except Exception as e:
+            errors.append(f"menu-swaps-mirror: {e}")
+    return copied, errors
+
+
 def _merge_jsonl(src: Path, dest: Path, key: "str | None") -> int:
     """Fold a JSONL log written on Fly into the authoritative copy on the Mac.
 
@@ -1147,6 +1166,9 @@ def _refresh(yaml, auth: Path, stag: Path) -> dict:
             out["checkins_mirrored"] += n
             out["errors"].extend(f"{client_id} {e}" for e in errs)
             n, errs = _mirror_supply(sdir, auth_person)
+            out["checkins_mirrored"] += n
+            out["errors"].extend(f"{client_id} {e}" for e in errs)
+            n, errs = _mirror_menu_swaps(sdir, auth_person)
             out["checkins_mirrored"] += n
             out["errors"].extend(f"{client_id} {e}" for e in errs)
 
