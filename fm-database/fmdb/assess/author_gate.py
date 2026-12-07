@@ -250,6 +250,7 @@ def validate(
     _check_labs(rep, payload, client)
     _check_protein(rep, payload, client)
     _check_bp_screen(rep, payload, client)
+    _check_potassium(rep, payload, cat, client)
     _check_prose(rep, payload)
     _check_numbers(rep, payload)
     return rep
@@ -746,6 +747,10 @@ def _check_bp_screen(rep: GateReport, payload: dict, client: Optional[dict]) -> 
     for lab in payload.get("lab_followups") or []:
         if _ALDO.search(str((lab or {}).get("test") or "")):
             return
+    # The client's doctor is doing it: a referral that names it counts.
+    for ref in payload.get("referral_triggers") or []:
+        if _ALDO.search(str((ref or {}).get("reason") or "")):
+            return
     for m in (client or {}).get("lab_markers") or []:
         if isinstance(m, dict) and _ALDO.search(str(m.get("marker_name") or "")):
             return
@@ -763,6 +768,88 @@ def _check_bp_screen(rep: GateReport, payload: dict, client: Optional[dict]) -> 
         "name it in the GP referral if their doctor is doing it.",
         target="Aldosterone + Renin",
     ))
+
+
+# ── 4c. High blood pressure → salt + potassium foods, with the guard ──────
+
+
+_SALT = re.compile(r"\bsalt\b|sodium|namak", re.I)
+
+
+def _nutrition_text(payload: dict) -> str:
+    n = payload.get("nutrition_suggestions") or {}
+    if not isinstance(n, dict):
+        return ""
+    return "\n".join([str(n.get("pattern") or ""), *map(str, n.get("add") or []),
+                      *map(str, n.get("reduce") or []), str(n.get("rationale") or "")])
+
+
+def _check_potassium(rep: GateReport, payload: dict, cat: Any, client: Optional[dict]) -> None:
+    """High-BP clients get salt guidance and potassium foods; a GUARDED client
+    (kidneys, high potassium, a potassium-raising medicine: plan/potassium_guard.py)
+    is never given daily coconut water, low-sodium salt or a potassium supplement.
+
+    HARD only where the payload clearly ADDS the item (a nutrition `add` line, a
+    remedy built on coconut water, a potassium supplement). Prose elsewhere can be
+    a "don't" the matcher misreads, so it is a WARN."""
+    from fmdb.plan.potassium_guard import (
+        COCONUT_WATER, POTASSIUM_SUPPLEMENT_SLUGS, SALT_SUBSTITUTE, potassium_guard, recommends,
+    )
+
+    guard = potassium_guard(client, drug_records(cat) if cat is not None else []) if client else []
+    nutrition = payload.get("nutrition_suggestions") or {}
+    adds = list(nutrition.get("add") or []) if isinstance(nutrition, dict) else []
+
+    if _has_high_bp(payload, client) and not _SALT.search(_nutrition_text(payload)):
+        food = ("ordinary potassium foods only (this client is potassium-guarded)"
+                if guard else "potassium foods every day and one glass of fresh coconut water")
+        rep.warnings.append(GateFinding(
+            "WARN", "nutrition_suggestions", "bp_salt_potassium_missing",
+            "This client has high blood pressure and the nutrition advice says nothing "
+            "about salt. Add salt under 5 g a day counting hidden salt (pickles, papad, "
+            f"namkeen, kala namak) and {food}.",
+        ))
+
+    if not guard:
+        return
+    why = "; ".join(guard)
+
+    def hard(section: str, what: str, target: str) -> None:
+        rep.hard_failures.append(GateFinding(
+            "HARD", section, "potassium_guarded",
+            f"{what} for a client who must not be given extra potassium ({why}). "
+            "Keep ordinary potassium foods; drop the daily coconut water, low-sodium "
+            "salt and potassium supplements, or say the doctor has cleared it.",
+            target=target,
+        ))
+
+    for line in adds:
+        if recommends(str(line), COCONUT_WATER):
+            hard("nutrition_suggestions", f"Coconut water added ({str(line)[:70]!r})", "coconut water")
+        if recommends(str(line), SALT_SUBSTITUTE):
+            hard("nutrition_suggestions", f"Low-sodium salt added ({str(line)[:70]!r})", "low-sodium salt")
+
+    remedies = {r.slug: r for r in getattr(cat, "home_remedies", []) or []} if cat is not None else {}
+    for slug in (nutrition.get("home_remedy_slugs") or []) if isinstance(nutrition, dict) else []:
+        r = remedies.get(slug)
+        text = " ".join(str(getattr(r, f, "") or "") for f in ("display_name", "preparation")) if r else str(slug)
+        if COCONUT_WATER.search(text) or COCONUT_WATER.search(str(slug).replace("-", " ")):
+            hard("nutrition_suggestions", f"Home remedy {slug!r} is built on coconut water", str(slug))
+
+    for s in payload.get("supplement_suggestions") or []:
+        slug = _norm(s.get("supplement_slug"))
+        if slug in POTASSIUM_SUPPLEMENT_SLUGS and _norm(s.get("continue_or_change")) != "stop":
+            hard("supplement_suggestions", f"Potassium supplement {slug!r}", slug)
+
+    for ls in payload.get("lifestyle_suggestions") or []:
+        text = f"{ls.get('name') or ''}. {ls.get('details') or ''}"
+        if recommends(text, COCONUT_WATER) or recommends(text, SALT_SUBSTITUTE):
+            rep.warnings.append(GateFinding(
+                "WARN", "lifestyle_suggestions", "potassium_guarded_prose",
+                f"{ls.get('name')!r} seems to recommend coconut water or low-sodium salt, "
+                f"and this client must not be given extra potassium ({why}).",
+                target=str(ls.get("name") or ""),
+            ))
 
 
 # ── 5. Protein rule ──────────────────────────────────────────────────────────

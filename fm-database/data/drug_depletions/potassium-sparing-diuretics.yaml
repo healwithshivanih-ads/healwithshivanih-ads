@@ -1,0 +1,91 @@
+slug: potassium-sparing-diuretics
+drug_name: Potassium-sparing diuretics / aldosterone blockers
+drug_aliases:
+- potassium-sparing diuretic
+- potassium sparing diuretic
+- spironolactone
+- aldactone
+- spiromide
+- lasilactone
+- eplerenone
+- eptus
+- finerenone
+- kerendia
+- amiloride
+- biduret
+- amifru
+- triamterene
+drug_class: potassium_sparing_diuretic
+summary: >-
+  Block aldosterone (spironolactone, eplerenone, finerenone) or the kidney's
+  sodium channel (amiloride, triamterene), so the body holds on to potassium.
+  Used for resistant high blood pressure, primary aldosteronism, heart failure
+  and fluid in the abdomen, and (spironolactone) for PCOS, acne and facial hair
+  in women. The coaching concern is potassium: extra potassium from coconut
+  water, low-sodium salt or a supplement can push blood potassium too high.
+depletes: []
+condition_implications:
+- label: Hypertension (resistant) or primary aldosteronism
+  confidence: moderate
+  rationale: >-
+    Spironolactone or eplerenone is the usual add-on when blood pressure stays
+    high on three medicines, and the treatment for aldosterone excess.
+  topic_slug: hypertension
+- label: Heart failure
+  confidence: low
+  rationale: Standard in heart failure with reduced pumping; ask before assuming.
+  topic_slug: congestive-heart-failure
+- label: PCOS, acne or excess facial hair (women)
+  confidence: moderate
+  rationale: >-
+    Spironolactone is widely prescribed in India for these as an
+    anti-androgen. In a young woman with no BP history, this is the likelier
+    reason.
+  topic_slug: pcos
+protocol_cautions:
+- kind: avoid_supplement
+  item: Potassium supplements, potassium-containing electrolyte blends and low-sodium
+    (potassium chloride) salt substitutes
+  severity: critical
+  reason: >-
+    These medicines stop the kidney losing potassium. Added potassium on top
+    risks a dangerously high blood potassium, which can upset the heart rhythm.
+- kind: avoid_food
+  item: Coconut water as a daily habit, and potassium-loading juices or drinks
+  severity: warning
+  reason: >-
+    Ordinary potassium foods (dal, greens, vegetables, fruit) are fine in
+    normal amounts. A daily glass of coconut water or a BP drink built on it
+    adds concentrated potassium; leave it to the prescriber.
+- kind: monitor
+  item: Blood potassium and kidney function
+  severity: warning
+  reason: >-
+    Prescribers check potassium and creatinine regularly on these medicines. If
+    the latest potassium is above 5.0, every potassium-raising food change
+    waits for the doctor.
+timing_separations: []
+contraindicated_supplements:
+- potassium
+monitoring_labs:
+- Serum potassium (every 3-6 months, sooner after a dose change)
+- Creatinine + eGFR
+coach_notes: >-
+  Confirm WHY the client takes it before reading anything into it: a woman in
+  her twenties on spironolactone is almost always on it for PCOS or acne, not
+  blood pressure. Either way the potassium rule is the same. Never suggest
+  stopping it; any change belongs to the prescriber.
+linked_to_topics:
+- hypertension
+- pcos
+linked_to_mechanisms: []
+sources:
+- id: kdigo-2024-ckd-guideline
+  location: Potassium management and RAAS / mineralocorticoid-receptor blockade
+- id: vitaone-skill-practice-guide
+  location: Cardiovascular drug interactions — diuretics
+evidence_tier: confirm_with_clinician
+version: 1
+status: active
+updated_at: 2026-12-07
+updated_by: Shivani

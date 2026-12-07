@@ -1172,6 +1172,19 @@ def main() -> int:
             client.lab_markers_date if hasattr(client, "lab_markers_date") else None
         )
 
+    # Potassium guard (fmdb/plan/potassium_guard.py): kidneys, high potassium
+    # or a potassium-raising medicine. The SYSTEM prompt's high-BP food rule
+    # reads this; the author gate and plan-check enforce it.
+    try:
+        from fmdb.plan.potassium_guard import potassium_guard
+        from fmdb.plan.supplement_clash import drug_records
+
+        _kg = potassium_guard(client, drug_records(cat))
+        if _kg:
+            client_ctx["potassium_guard"] = _kg
+    except Exception as _e:  # noqa: BLE001 — a briefing extra, never fatal
+        print(f"potassium_guard skipped: {_e}", file=sys.stderr)
+
     # Recent raw snapshots — for cross-report comparison (e.g. ferritin
     # trend over 3 reports). Last 90 days only to keep prompt size in check.
     cutoff = (today - __import__("datetime").timedelta(days=90)).isoformat()
