@@ -137,3 +137,16 @@ export async function loadDailyTicks(clientId: string, days = 14): Promise<Daily
     lastLoggedOn: rows.length ? rows[rows.length - 1].date : null,
   };
 }
+
+/** The last day each supplement was ticked, keyed by the app's item id
+ *  (`s-<slug>`), over two months — long enough for a monthly dose. Feeds the
+ *  rhythm of the non-daily supplement reminders (reminders-derive.ts). */
+export async function lastTakenBySupplement(clientId: string, days = 62): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const row of await loadTickRows(clientId, days)) {
+    for (const it of row.items) {
+      if (it.kind === "supplement" && it.done && (!out[it.id] || out[it.id] < row.date)) out[it.id] = row.date;
+    }
+  }
+  return out;
+}

@@ -9,7 +9,7 @@
  * (reminder bucket vs the slot the app renders) is the point of this file.
  */
 import { describe, it, expect } from "vitest";
-import { deriveReminders, effectiveReminders, EARLIEST_TIME, REMEDY_REMINDER_MAX } from "./reminders-derive";
+import { deriveReminders, effectiveReminders, reminderDueOn, EARLIEST_TIME, REMEDY_REMINDER_MAX } from "./reminders-derive";
 import { timingSlot } from "./client-app-format";
 
 const plan = (...timings: string[]) => ({
@@ -51,9 +51,9 @@ describe("deriveReminders — supplement buckets", () => {
     const ids = deriveReminders(p, CLIENT).map((r) => r.id);
     expect(ids).not.toContain("supp-am");
     expect(ids).toContain("supp-pm");
-    // every other day still gets one: most days have something to take
+    // every other day rides its own dose-day reminder, not the daily one
     const alt = { supplement_slug: "zinc", dose: "1 capsule every other day", timing: "With breakfast" };
-    expect(deriveReminders({ supplement_protocol: [alt] }, CLIENT).map((r) => r.id)).toContain("supp-am");
+    expect(deriveReminders({ supplement_protocol: [alt] }, CLIENT).map((r) => r.id)).not.toContain("supp-am");
   });
 
   it("omits a bucket the plan does not use", () => {
@@ -219,3 +219,84 @@ describe("deriveReminders — remedies", () => {
   });
 });
 
+
+describe("deriveReminders — supplements taken on non-consecutive days", () => {
+  // Coach, 8 Dec 2026: "build for all clients … when clients have to take a
+  // supplement on non consecutive days this should work". cl-911: D3 once a
+  // fortnight, zinc every other day; the plan starts Monday 14 Dec 2026.
+  const PLAN = {
+    supplements_started_on: "2026-12-14",
+    supplement_protocol: [
+      { supplement_slug: "vitamin-d3", display_name: "D-Rise 60K", dose: "1 capsule (60,000 IU)", timing: "Once a fortnight, with breakfast" },
+      { supplement_slug: "zinc", display_name: "FM Nutrition Opti-Zinc (zinc picolinate)", dose: "1 capsule (50 mg zinc) every other day", timing: "With dinner" },
+      { supplement_slug: "magnesium", dose: "2 tsp", timing: "At bedtime" },
+      { supplement_slug: "b12", dose: "1 tablet", timing: "Three times a week, Mon/Wed/Fri with breakfast" },
+    ],
+  };
+  const byId = (lastTaken?: Record<string, string>) =>
+    Object.fromEntries(deriveReminders(PLAN, CLIENT, { lastTaken }).map((r) => [r.id, r]));
+  const dueDays = (id: string, lastTaken?: Record<string, string>, from = "2026-12-12", n = 32) => {
+    const r = byId(lastTaken)[id];
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const d = new Date(`${from}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + i);
+      const ymd = d.toISOString().slice(0, 10);
+      if (reminderDueOn(r, ymd)) out.push(ymd);
+    }
+    return out;
+  };
+
+  it("gives each one its own reminder at its own time, named for the product", () => {
+    const r = byId();
+    expect(r["supp-day-vitamin-d3"]).toMatchObject({ label: "D-Rise 60K is due today", time: "08:00", cadence: "every", everyDays: 14 });
+    expect(r["supp-day-zinc"]).toMatchObject({ label: "FM Nutrition Opti-Zinc is due today", time: "19:00", everyDays: 2 });
+    expect(r["supp-day-b12"]).toMatchObject({ cadence: "weekly", weekdays: [1, 3, 5] });
+    // the daily ones still get the daily bucket
+    expect(r["supp-pm"]).toBeDefined();
+  });
+
+  it("fortnightly: the start day, then every 14 days, never before the plan starts", () => {
+    expect(dueDays("supp-day-vitamin-d3")).toEqual(["2026-12-14", "2026-12-28", "2027-01-11"]);
+  });
+
+  it("every other day: from the start day", () => {
+    expect(dueDays("supp-day-zinc", undefined, "2026-12-14", 7)).toEqual(["2026-12-14", "2026-12-16", "2026-12-18", "2026-12-20"]);
+  });
+
+  it("counts from the last day she ticked it, so a late dose moves the next one", () => {
+    // took the D3 a day late, on the 15th → next on the 29th
+    expect(dueDays("supp-day-vitamin-d3", { "s-vitamin-d3": "2026-12-15" })).toEqual(["2026-12-29", "2027-01-12"]);
+    // a missed day is not chased: the rhythm carries on from the last tick
+    expect(dueDays("supp-day-zinc", { "s-zinc": "2026-12-16" }, "2026-12-16", 6)).toEqual(["2026-12-18", "2026-12-20"]);
+  });
+
+  it("named days fire on those weekdays only", () => {
+    expect(dueDays("supp-day-b12", undefined, "2026-12-14", 7)).toEqual(["2026-12-14", "2026-12-16", "2026-12-18"]);
+  });
+
+  it("respects a later start week and a course length", () => {
+    const p = {
+      supplements_started_on: "2026-12-14",
+      supplement_protocol: [{ supplement_slug: "d3", dose: "60,000 IU once a week", timing: "With lunch", start_week: 3, duration_weeks: 2 }],
+    };
+    const r = deriveReminders(p, CLIENT).find((x) => x.id === "supp-day-d3")!;
+    const days = ["2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18"].filter((d) => reminderDueOn(r, d));
+    expect(days).toEqual(["2026-12-28", "2027-01-04"]);
+  });
+
+  it("no start date on the plan: no dose-day push rather than a wrong one", () => {
+    const p = { supplement_protocol: [{ supplement_slug: "d3", dose: "1 capsule", timing: "Once a fortnight" }] };
+    expect(deriveReminders(p, CLIENT).some((r) => r.id.startsWith("supp-day-"))).toBe(false);
+  });
+
+  it("the same set whether or not the tick history is passed (app vs cron)", () => {
+    expect(Object.keys(byId()).sort()).toEqual(Object.keys(byId({ "s-zinc": "2026-12-20" })).sort());
+  });
+
+  it("daily and weekly reminders behave as before", () => {
+    expect(reminderDueOn({ cadence: "daily" }, "2026-12-15")).toBe(true);
+    expect(reminderDueOn({ cadence: "weekly", weekday: 0 }, "2026-12-20")).toBe(true);
+    expect(reminderDueOn({ cadence: "weekly", weekday: 0 }, "2026-12-21")).toBe(false);
+  });
+});

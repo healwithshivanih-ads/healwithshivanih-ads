@@ -905,6 +905,14 @@ function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
 }
 
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** "Every 2 days", "Every 2 weeks"… for a supplement taken on non-consecutive days. */
+function everyWords(n: number): string {
+  if (n === 2) return "Every 2 days";
+  if (n === 7) return "Weekly";
+  if (n === 14) return "Every 2 weeks";
+  if (n === 30) return "Monthly";
+  return n ? `Every ${n} days` : "";
+}
 
 
 function inputValToDisplay(val: string): string {
@@ -1166,9 +1174,14 @@ export function AccountOverlay({
     persistReminders(rem, nextTimes, nextCustom);
   }
 
-  function reminderDisplayTime(r: { id: string; time: string; cadence: "daily" | "weekly"; weekday?: number }): string {
+  function reminderDisplayTime(r: { id: string; time: string; cadence: "daily" | "weekly" | "every"; weekday?: number; weekdays?: number[]; everyDays?: number }): string {
     const t = remTimes[r.id] ?? r.time;
-    const prefix = r.cadence === "weekly" ? `${WEEKDAY_NAMES[r.weekday ?? 0]} ` : "";
+    const prefix =
+      r.cadence === "weekly"
+        ? `${(r.weekdays?.length ? r.weekdays : [r.weekday ?? 0]).map((d) => WEEKDAY_NAMES[d]).join(", ")} `
+        : r.cadence === "every"
+          ? `${everyWords(r.everyDays ?? 0)} `
+          : "";
     return prefix + inputValToDisplay(t);
   }
 

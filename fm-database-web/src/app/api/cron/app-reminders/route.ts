@@ -28,7 +28,8 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { getPlansRoot } from "@/lib/fmdb/paths";
 import { gateForClient } from "@/lib/fmdb/contact-gate-server";
-import { deriveReminders, effectiveReminders } from "@/lib/fmdb/reminders-derive";
+import { deriveReminders, effectiveReminders, reminderDueOn } from "@/lib/fmdb/reminders-derive";
+import { lastTakenBySupplement } from "@/lib/fmdb/daily-ticks";
 import { remediesForReminders } from "@/lib/fmdb/remedy-reminder-source";
 import { readOverrides, readFired, writeFired } from "@/lib/fmdb/reminders-server";
 import { sendPushToClient, pushStatus } from "@/lib/fmdb/push-server";
@@ -198,7 +199,7 @@ export async function POST(req: NextRequest) {
     // IST default) — and the idempotence day-stamp uses her day, not IST's.
     const tz = clientTz(client);
     const clientToday = todayInTz(tz);
-    const { minutes: nowMin, weekday: nowWeekday } = nowInTz(tz);
+    const { minutes: nowMin } = nowInTz(tz);
 
     const { token, overrides } = await readOverrides(clientId);
     const reminders = effectiveReminders(
@@ -207,6 +208,8 @@ export async function POST(req: NextRequest) {
         todayIso: clientToday,
         // Same source the app uses — see remedy-reminder-source.ts.
         remedies: await remediesForReminders(plan),
+        // A non-daily supplement's rhythm counts from the last day she ticked it.
+        lastTaken: await lastTakenBySupplement(clientId),
       }),
       overrides,
     );
@@ -216,7 +219,7 @@ export async function POST(req: NextRequest) {
 
     for (const r of reminders) {
       if (!r.on) continue;
-      if (r.cadence === "weekly" && r.weekday !== nowWeekday) continue;
+      if (!reminderDueOn(r, clientToday)) continue;
 
       const remMin = parseHHMM(r.time);
       if (remMin === null) continue;
