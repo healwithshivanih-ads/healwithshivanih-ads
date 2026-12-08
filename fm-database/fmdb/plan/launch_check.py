@@ -1294,12 +1294,28 @@ def check_exercise(ctx: Ctx) -> list[Result]:
     # the app: a player per linked practice, and the movement practice on the Practices tab
     if ctx.app is not None and linked:
         sessions = ctx.app.get("exerciseSessions") or []
-        if len(sessions) < len({id(pr) for pr, _ in linked}):
-            r.append(fail("exercise.app", f"{len(sessions)} exercise sessions in the app for "
-                          f"{len({id(pr) for pr, _ in linked})} linked practices"))
         names = {str(x.get("name")) for x in (ctx.app.get("practices") or [])}
+
+        def on_tab(pr: dict) -> bool:
+            return str(pr.get("name")) in names or any(str(pr.get("name"))[:20] in n for n in names)
+
+        def later(pr: dict) -> int:
+            # a practice in a later phase is held back on purpose (practice-phasing.ts)
+            try:
+                return int(pr.get("phase") or 1)
+            except (TypeError, ValueError):
+                return 1
+
+        due = {id(pr) for pr, _ in linked if later(pr) <= 1 or on_tab(pr)}
+        if len(sessions) < len(due):
+            r.append(fail("exercise.app", f"{len(sessions)} exercise sessions in the app for {len(due)} linked practices"))
         for pr, _ in linked:
-            if str(pr.get("name")) not in names and not any(str(pr.get("name"))[:20] in n for n in names):
+            if on_tab(pr):
+                continue
+            if later(pr) > 1:
+                r.append(look("exercise.app", f"{pr.get('name')!r} is phase {later(pr)}: not on the Practices tab until "
+                              "its phase opens (12-week plan: phase 2 = week 4)"))
+            else:
                 r.append(fail("exercise.app", f"movement practice {pr.get('name')!r} is not on the Practices tab"))
         if not any(x.status == FAIL for x in r if x.id == "exercise.app"):
             r.append(ok("exercise.app", f"{len(sessions)} exercise player(s) in the app, on the Practices tab"))
