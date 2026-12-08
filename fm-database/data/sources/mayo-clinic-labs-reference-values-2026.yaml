@@ -1,0 +1,19 @@
+id: mayo-clinic-labs-reference-values-2026
+title: Mayo Clinic Laboratories test catalog — reference values (CRTS1 creatinine with eGFR; FERR1 ferritin)
+source_type: website
+quality: high
+authors:
+- Mayo Clinic Laboratories
+publisher: Mayo Clinic Laboratories, Rochester MN
+year: 2026
+url: https://www.testcatalog.org/show/CRTS1
+notes: 'Adult reference values as printed in the Mayo Clinic Laboratories catalog (read via the
+  testcatalog.org copy, 8 Dec 2026; mayocliniclabs.com refuses automated reads). Creatinine, serum
+  (CRTS1): males >=15 y 0.74-1.35 mg/dL, females >=16 y 0.59-1.04 mg/dL; eGFR >=60 mL/min/BSA
+  (2021 CKD-EPI). Ferritin, serum (FERR1, https://www.testcatalog.org/show/FERR1): males >=18 y
+  31-409 mcg/L; females 18-50 y 6-175 mcg/L, >=51 y 11-328 mcg/L. Ranges are assay-specific: the
+  client''s own lab report range wins.'
+version: 1
+status: active
+updated_at: '2026-12-08'
+updated_by: shivani

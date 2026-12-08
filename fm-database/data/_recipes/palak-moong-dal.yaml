@@ -18,7 +18,8 @@ rasa:
 - sweet
 - pungent
 main_ingredients:
-- palak moong
+- moong dal (split yellow)
+- palak
 - turmeric
 - ghee
 - cumin seeds
@@ -30,8 +31,11 @@ main_ingredients:
 - fresh coriander
 contains_allergens: []
 ingredients:
-- item: palak moong
+- item: moong dal (split yellow)
   qty: '0.75'
+  unit: cup
+- item: palak, washed and chopped
+  qty: '2'
   unit: cup
 - item: turmeric
   qty: '0.5'
@@ -61,8 +65,10 @@ ingredients:
   qty: '2'
   unit: tbsp
 steps:
-- Rinse the palak moong well. Pressure-cook with turmeric and 2.5 cups water until
+- Rinse the moong dal 2-3 times. Pressure-cook with turmeric and 2.5 cups water until
   soft (3-4 whistles), or simmer covered 25-30 minutes. Whisk smooth.
+- Add the chopped palak to the cooked dal and simmer 3-4 minutes, until the leaves
+  wilt.
 - Heat ghee in a small pan. Add cumin seeds, let them splutter, then add ginger, curry
   leaves, and a pinch of hing; sauté 20 seconds.
 - Pour the tempering into the cooked dal. Add salt and a little hot water for a pourable
@@ -71,15 +77,15 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 111
+approx_kcal_per_serving: 318
 kcal_is_estimate: true
-protein_g: 3.1
+protein_g: 19.3
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
-one_line: A comforting, well-tempered palak moong simmered soft and finished with
-  a ghee-cumin tadka.
-headnote: A simple palak moong is one of the most digestible protein sources — cooked
+one_line: Moong dal simmered soft with chopped palak and finished with a ghee-cumin
+  tadka.
+headnote: Moong dal with palak is one of the most digestible protein sources — cooked
   soft, spiced gently with cumin and ginger, and kept free of heavy onion-tomato gravy.
 attribution:
   author: Shivani Hari
@@ -96,61 +102,71 @@ sources:
   location: Palak moong dal
 version: 1
 status: active
-updated_at: '2026-06-12'
+updated_at: '2026-12-08'
 updated_by: Shivani
-kcal_per_serving: 111
-kcal_total: 360
+kcal_per_serving: 318
+kcal_total: 636
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 90.3
-  protein_g: 3.1
-  carbs_g: 8.5
-  fat_g: 5.1
-  fibre_g: 1.5
-  iron_mg: 1.5
-  calcium_mg: 32.6
-  magnesium_mg: 21.6
-  zinc_mg: 0.4
-  potassium_mg: 196
-  folate_ug: 65.7
+  kcal: 318
+  protein_g: 19.3
+  carbs_g: 47.5
+  fat_g: 5.8
+  fibre_g: 7.3
+  iron_mg: 4.8
+  calcium_mg: 103
+  magnesium_mg: 123
+  zinc_mg: 2.2
+  potassium_mg: 1053
+  folate_ug: 456
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 1.9
-  omega3_mg: 46.6
+  vit_c_mg: 11.9
+  omega3_mg: 105
 nutrient_coverage_pct: 100.0
-rich_in: []
+rich_in:
+- protein
+- fibre
+- iron
+- magnesium
+- zinc
+- potassium
+- folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: moong-dal-thin
-  g: 180.0
+  key: moong-dal
+  g: 150.0
 - i: 1
+  key: spinach
+  g: 60.0
+- i: 2
   key: turmeric
   g: 1.5625
-- i: 2
+- i: 3
   key: ghee
   g: 9.083333333333334
-- i: 3
+- i: 4
   key: cumin-seeds
   g: 1.0416666666666667
-- i: 4
+- i: 5
   key: ginger-fresh
   g: 2.0
-- i: 5
+- i: 6
   key: curry-leaves
   g: 2.6999999999999997
-- i: 6
+- i: 7
   key: asafoetida
   g: 1.0
-- i: 7
+- i: 8
   key: salt
   g: 0.0
-- i: 8
+- i: 9
   key: lemon-juice
   g: 5.083333333333333
-- i: 9
+- i: 10
   key: coriander-fresh
   g: 2.0
 nutrient_servings: 2.0

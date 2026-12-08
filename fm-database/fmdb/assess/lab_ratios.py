@@ -1099,6 +1099,22 @@ def _add_phenoage(add: Any, ctx: dict[str, Any], **inp: Any) -> None:
         PANEL_BIOAGE, computed=True)
 
 
+def _sex_band(slug: str, sex: str | None) -> dict | None:
+    """The catalogue's own band for this client's sex (`ranges_by_sex`), or None
+    when the sex is unknown or the entry has no split. The client app has read
+    these since 8 Dec 2026 (lab-vault.ts catalogueBands); the coach side read
+    the flat (women's) numbers, so a man's creatinine 1.29 read "elevated"
+    against 0.6-1.1 when his usual range is 0.74-1.35 (cl-911)."""
+    if sex not in ("F", "M"):
+        return None
+    idx = _lab_test_index()
+    # By slug first: a name can belong to another entry ("ferritin" is an alias
+    # of ferritin-iron-studies, which has no sex split).
+    lt = next((v for v in idx.values() if v.get("slug") == slug), None) or idx.get(_norm_marker(slug)) or {}
+    band = (lt.get("ranges_by_sex") or {}).get("male" if sex == "M" else "female")
+    return band if isinstance(band, dict) and band else None
+
+
 def compute_ratios(
     extracted_labs: list[dict[str, Any]],
     client_context: dict[str, Any] | None = None,
@@ -1136,6 +1152,8 @@ def compute_ratios(
     PANEL_CARDIO = "Cardiovascular & Lipids"
     PANEL_IRON = "Iron & Blood"
     PANEL_NUTRIENTS = "Key Nutrients"
+    client_sex = (client_context or {}).get("sex")
+    client_sex = client_sex if client_sex in ("F", "M") else None
 
     # ══════════════════════════════════════════════════════════════════════════
     # 1. METABOLIC & INSULIN
@@ -1529,12 +1547,20 @@ def compute_ratios(
             PANEL_KIDNEY)
 
     if creatinine is not None:
-        # Use women's range as default (more conservative); could add sex-aware logic later
-        flag = "high" if creatinine > 1.1 else ("low" if creatinine < 0.6 else "optimal")
+        # The client's own usual range when the catalogue splits it by sex;
+        # sex unknown keeps the narrower women's range (more conservative).
+        band = _sex_band("creatinine", client_sex)
+        if band and band.get("conventional_low") is not None and band.get("conventional_high") is not None:
+            c_lo, c_hi = float(band["conventional_low"]), float(band["conventional_high"])
+            c_rng = f"{c_lo:g}–{c_hi:g} {'men' if client_sex == 'M' else 'women'} (usual range; varies by muscle mass)"
+        else:
+            c_lo, c_hi = 0.6, 1.1
+            c_rng = "0.6–1.1 FM optimal (varies by muscle mass)"
+        flag = "high" if creatinine > c_hi else ("low" if creatinine < c_lo else "optimal")
         add("Creatinine", creatinine, "mg/dL",
-            "0.6–1.1 FM optimal (varies by muscle mass)",
+            c_rng,
             flag,
-            f"Creatinine {creatinine}: {'Elevated — kidney filtration stress; assess eGFR trend' if creatinine>1.1 else 'Very low — low muscle mass; assess protein intake and muscle health' if creatinine<0.6 else 'Normal range'}",
+            f"Creatinine {creatinine}: {'Elevated — kidney filtration stress; assess eGFR trend' if creatinine>c_hi else 'Very low — low muscle mass; assess protein intake and muscle health' if creatinine<c_lo else 'Normal range'}",
             PANEL_KIDNEY)
 
     if bun and creatinine and creatinine > 0:
@@ -1789,8 +1815,31 @@ def compute_ratios(
     platelets = _find(extracted_labs,
         r"\bplatelet|\bplt\b|platelet count")
 
-    if hemoglobin is not None:
-        # Use women's optimal range (most common FM patient base); could be sex-aware
+    hgb_band = _sex_band("hemoglobin", client_sex) if client_sex == "M" else None
+    if hemoglobin is not None and hgb_band and None not in (
+            hgb_band.get("conventional_low"), hgb_band.get("conventional_high"),
+            hgb_band.get("fm_optimal_low"), hgb_band.get("fm_optimal_high")):
+        # A man: his own band from the catalogue (13.0-17.0, FM 14.0-15.0), not
+        # the women's thresholds below.
+        lo, hi = float(hgb_band["conventional_low"]), float(hgb_band["conventional_high"])
+        olo, ohi = float(hgb_band["fm_optimal_low"]), float(hgb_band["fm_optimal_high"])
+        if hemoglobin < lo:
+            flag, hgb_interp = "low", "Low — anaemia; assess iron, B12, folate; fatigue, brain fog, poor oxygenation"
+        elif hemoglobin > hi:
+            flag, hgb_interp = "high", f"High ({hemoglobin}) — polycythemia screen: hydration status, smoking, sleep apnoea, EPO, JAK2; recheck CBC + ferritin + EPO"
+        elif olo <= hemoglobin <= ohi:
+            flag, hgb_interp = "optimal", "FM optimal range"
+        elif hemoglobin < olo:
+            flag, hgb_interp = "suboptimal", f"Low-normal for a man ({hemoglobin}) — assess iron, B12, folate"
+        else:
+            flag, hgb_interp = "suboptimal", f"Upper-normal for a man ({hemoglobin}) — assess hydration"
+        add("Hemoglobin", hemoglobin, "g/dL",
+            f"{lo:g}–{hi:g} men; FM optimal {olo:g}–{ohi:g}",
+            flag,
+            f"Hgb {hemoglobin}: {hgb_interp}",
+            PANEL_IRON)
+    elif hemoglobin is not None:
+        # Women's thresholds: a woman, or sex unknown (most common FM patient base)
         if hemoglobin < 12.0:
             flag = "low"
             hgb_interp = "Low — anaemia; assess iron, B12, folate; fatigue, brain fog, poor oxygenation"
@@ -1810,11 +1859,15 @@ def compute_ratios(
             PANEL_IRON)
 
     if ferritin is not None:
-        flag = "low" if ferritin < 30 else ("high" if ferritin > 200 else ("optimal" if ferritin >= 50 else "suboptimal"))
+        # A man's ferritin runs higher: his "high" is the top of his own usual
+        # range (catalogue ranges_by_sex), not the 200 used for women.
+        fer_band = _sex_band("ferritin", client_sex) if client_sex == "M" else None
+        f_hi = float(fer_band["conventional_high"]) if fer_band and fer_band.get("conventional_high") is not None else 200.0
+        flag = "low" if ferritin < 30 else ("high" if ferritin > f_hi else ("optimal" if ferritin >= 50 else "suboptimal"))
         add("Ferritin (iron stores)", ferritin, "ng/mL",
-            "50–150 FM optimal; <30 = iron deficiency even if Hgb normal; >200 = inflammation/overload",
+            f"50–150 FM optimal; <30 = iron deficiency even if Hgb normal; >{f_hi:g} = inflammation/overload",
             flag,
-            f"Ferritin {ferritin}: {'Iron deficiency — supplement; will cause fatigue, hair loss, brain fog before anaemia develops' if ferritin<30 else 'High — inflammatory marker or iron overload; assess hsCRP, haemochromatosis' if ferritin>200 else 'FM optimal' if ferritin>=50 else 'Low-normal — consider supplementation if symptomatic'}",
+            f"Ferritin {ferritin}: {'Iron deficiency — supplement; will cause fatigue, hair loss, brain fog before anaemia develops' if ferritin<30 else 'High — inflammatory marker or iron overload; assess hsCRP, haemochromatosis' if ferritin>f_hi else 'FM optimal' if ferritin>=50 else 'Low-normal — consider supplementation if symptomatic'}",
             PANEL_IRON)
 
     if iron is not None:
@@ -2564,6 +2617,12 @@ def compute_ratios(
             continue
         fl, fh = lt.get("fm_optimal_low"), lt.get("fm_optimal_high")
         cl, ch = lt.get("conventional_low"), lt.get("conventional_high")
+        # The client's own band when the catalogue splits by sex (haematocrit,
+        # RBC, uric acid, testosterone…); sex unknown keeps the flat numbers.
+        sb = _sex_band(str(lt.get("slug") or ""), client_sex)
+        if sb:
+            fl, fh = sb.get("fm_optimal_low"), sb.get("fm_optimal_high")
+            cl, ch = sb.get("conventional_low"), sb.get("conventional_high")
         flag = "normal"
         range_src = ""
         if fl is not None or fh is not None:
