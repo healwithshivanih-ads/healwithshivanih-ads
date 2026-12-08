@@ -18,6 +18,7 @@ rasa:
 - sweet
 - pungent
 main_ingredients:
+- moong dal (split yellow)
 - palak
 - turmeric
 - ghee
@@ -30,8 +31,11 @@ main_ingredients:
 - fresh coriander
 contains_allergens: []
 ingredients:
-- item: palak
-  qty: '0.75'
+- item: moong dal (split yellow)
+  qty: '0.5'
+  unit: cup
+- item: palak, washed and chopped
+  qty: '2'
   unit: cup
 - item: turmeric
   qty: '0.5'
@@ -61,26 +65,27 @@ ingredients:
   qty: '2'
   unit: tbsp
 steps:
-- Rinse the palak well. Pressure-cook with turmeric and 2.5 cups water until soft
-  (3-4 whistles), or simmer covered 25-30 minutes. Whisk smooth.
+- Rinse the moong dal 2-3 times. Pressure-cook with turmeric and 2 cups water until
+  soft (3 whistles), or simmer covered 25-30 minutes. Whisk smooth.
+- Add the chopped palak to the cooked dal and simmer 3-4 minutes, until the leaves
+  wilt.
 - Heat ghee in a small pan. Add cumin seeds, let them splutter, then add ginger, curry
   leaves, and a pinch of hing; sauté 20 seconds.
-- Pour the tempering into the cooked dal. Add salt and a little hot water for a pourable
-  consistency. Simmer 3-4 minutes.
+- Pour the tempering into the dal. Add salt and a little hot water for a pourable
+  consistency. Simmer 2 minutes.
 - Finish with lemon juice and coriander. Serve warm with rice or roti.
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 73
+approx_kcal_per_serving: 231
 kcal_is_estimate: true
-protein_g: 0.6
+protein_g: 13.2
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
-one_line: A comforting, well-tempered palak simmered soft and finished with a ghee-cumin
-  tadka.
-headnote: A simple palak is one of the most digestible protein sources — cooked soft,
-  spiced gently with cumin and ginger, and kept free of heavy onion-tomato gravy.
+one_line: Soft-cooked moong dal with chopped palak, finished with a ghee-cumin tadka.
+headnote: Moong dal is one of the most digestible protein sources; palak stirred in
+  at the end adds greens without a heavy onion-tomato gravy.
 attribution:
   author: Shivani Hari
   source_id: shivani-hari-original
@@ -96,61 +101,70 @@ sources:
   location: Palak dal
 version: 1
 status: active
-updated_at: '2026-06-12'
+updated_at: '2026-12-08'
 updated_by: Shivani
-kcal_per_serving: 73
-kcal_total: 280
+kcal_per_serving: 231
+kcal_total: 462
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 52.5
-  protein_g: 0.6
-  carbs_g: 2.1
-  fat_g: 4.8
-  fibre_g: 0.7
-  iron_mg: 1.3
-  calcium_mg: 31.0
-  magnesium_mg: 13.7
-  zinc_mg: 0.1
-  potassium_mg: 104
-  folate_ug: 18.5
+  kcal: 231
+  protein_g: 13.2
+  carbs_g: 32.6
+  fat_g: 5.5
+  fibre_g: 5.2
+  iron_mg: 3.8
+  calcium_mg: 83.9
+  magnesium_mg: 91.1
+  zinc_mg: 1.6
+  potassium_mg: 765
+  folate_ug: 319
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 4.8
-  omega3_mg: 58.8
+  vit_c_mg: 11.4
+  omega3_mg: 98.0
 nutrient_coverage_pct: 100.0
-rich_in: []
+rich_in:
+- protein
+- fibre
+- iron
+- magnesium
+- potassium
+- folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: spinach
-  g: 22.5
+  key: moong-dal
+  g: 100.0
 - i: 1
+  key: spinach
+  g: 60.0
+- i: 2
   key: turmeric
   g: 1.5625
-- i: 2
+- i: 3
   key: ghee
   g: 9.083333333333334
-- i: 3
+- i: 4
   key: cumin-seeds
   g: 1.0416666666666667
-- i: 4
+- i: 5
   key: ginger-fresh
   g: 2.0
-- i: 5
+- i: 6
   key: curry-leaves
   g: 2.6999999999999997
-- i: 6
+- i: 7
   key: asafoetida
   g: 1.0
-- i: 7
+- i: 8
   key: salt
   g: 0.0
-- i: 8
+- i: 9
   key: lemon-juice
   g: 5.083333333333333
-- i: 9
+- i: 10
   key: coriander-fresh
   g: 2.0
 nutrient_servings: 2.0
@@ -160,10 +174,11 @@ translations:
   hi:
     name: पालक दाल
     steps:
-    - पालक अच्छी तरह धोएँ। हल्दी और 2.5 कप पानी के साथ नरम होने तक प्रेशर कुक करें
-      (3-4 सीटी), या ढककर 25-30 मिनट पकाएँ। चिकना फेंट लें।
+    - मूंग दाल को 2-3 बार धोएँ। हल्दी और 2 कप पानी के साथ नरम होने तक प्रेशर कुक करें
+      (3 सीटी), या ढककर 25-30 मिनट पकाएँ। चिकना फेंट लें।
+    - कटा हुआ पालक पकी दाल में डालें और 3-4 मिनट पकाएँ, जब तक पत्ते नरम न हो जाएँ।
     - एक छोटे पैन में घी गरम करें। जीरा डालकर तड़कने दें, फिर अदरक, करी पत्ता और चुटकी
       भर हींग डालें; 20 सेकंड भूनें।
-    - तड़का पकी दाल में डालें। नमक और बहने लायक गाढ़ाई के लिए थोड़ा गरम पानी डालें।
-      3-4 मिनट पकाएँ।
+    - तड़का दाल में डालें। नमक और बहने लायक गाढ़ाई के लिए थोड़ा गरम पानी डालें। 2
+      मिनट पकाएँ।
     - नींबू का रस और धनिया डालें। चावल या रोटी के साथ गरमागरम परोसें।

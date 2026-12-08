@@ -65,7 +65,7 @@ import {
   excludeExerciseLinked,
   type AppExerciseSession,
 } from "@/lib/fmdb/exercise-session";
-import { buildLabVault, type LabVault, type LabSnapshot } from "@/lib/fmdb/lab-vault";
+import { buildLabVault, parseRangesBySex, type LabVault, type LabSnapshot } from "@/lib/fmdb/lab-vault";
 import { orderPretest } from "@/lib/fmdb/lab-pretest";
 import { DORMANT_DAYS, readAppOpens } from "@/lib/fmdb/app-engagement";
 import { BREATH_RE, EFT_RE, SLEEP_RE } from "@/lib/fmdb/app-guided";
@@ -102,7 +102,7 @@ import {
 import { buildTenure, type TenurePlanLike } from "@/lib/fmdb/programme-tenure";
 import { phaseArcs, programmeLabel } from "@/lib/fmdb/phase-arcs";
 import { formatLongDate } from "@/lib/fmdb/format-date";
-import { loadClientOrders, type LabOrder } from "@/lib/fmdb/lab-orders";
+import { clientLabOrderView, loadClientOrders, type ClientLabOrder, type LabOrder } from "@/lib/fmdb/lab-orders";
 import { loadLabProvider, orderProviderSlug } from "@/lib/fmdb/lab-providers";
 import type { CatalogueLabRange, LabReferenceRanges } from "@/lib/server-actions/clients";
 
@@ -111,7 +111,11 @@ import type { CatalogueLabRange, LabReferenceRanges } from "@/lib/server-actions
  *  `list_inr` — the à-la-carte catalogue total — so the app can show the deal
  *  (strike-through "regular price" + savings). `list_inr` is display-only and
  *  never written to disk. One provider load per call; fails soft to no-deal. */
-async function projectClientLabOrders(clientId: string, labMarkersDate?: unknown): Promise<LabOrder[]> {
+async function projectClientLabOrders(clientId: string, labMarkersDate?: unknown): Promise<ClientLabOrder[]> {
+  return (await projectLabOrdersFull(clientId, labMarkersDate)).map(clientLabOrderView);
+}
+
+async function projectLabOrdersFull(clientId: string, labMarkersDate?: unknown): Promise<LabOrder[]> {
   const orders = (await loadClientOrders(clientId)).map((o) => withArrivedResults({ ...o, our_cost_inr: 0 }, labMarkersDate));
   if (orders.length === 0) return orders;
   // Each order is priced by the lab it was recommended from (Thyrocare or
@@ -212,6 +216,8 @@ export interface SlotRecipe {
   imageUrl?: string;
   mins?: string;
   serves?: string;
+  /** "Your portion: …" — the menu's amount of this dish (recipe-portion.ts) */
+  yourPortion?: string;
   ingredients: string[];
   method: string[];
   omits?: string[];
@@ -321,7 +327,8 @@ import { loadDiary } from "./food-diary-store";
 import { loadSupply } from "./supply-store";
 import { loadMenuSwaps } from "./menu-swaps-store";
 import { DOWS, swapKey } from "./menu-swaps";
-import { recipePortion } from "./recipe-portion";
+import { recipePortion, yourPortionLine } from "./recipe-portion";
+import { planMealTime } from "./meal-time-hint";
 import { buildPlainFoodLookup } from "./plain-foods";
 import { targetsForWeek, type DayTargets } from "./day-targets";
 import { currentHost } from "./client-thread";
@@ -392,6 +399,8 @@ export interface AppMealExtra {
   imageUrl?: string;
   mins?: string;
   serves?: string;
+  /** "Your portion: …" — the menu's amount of this dish (recipe-portion.ts) */
+  yourPortion?: string;
   ingredients: string[];
   recipe: string[];
   /** coach-approved alternatives for this slot, ordered like-for-like first
@@ -1403,7 +1412,7 @@ export interface ClientAppData {
   sq?: AppSqData | null;
   /** Coach-recommended lab orders (Thyrocare primary, Acumen backup). `recommended` ones are payable in
    *  app; others show status. Universal across tiers (booking works in any mode). */
-  labOrders: LabOrder[];
+  labOrders: ClientLabOrder[];
   client: {
     firstName: string;
     program: string;
@@ -3817,6 +3826,7 @@ async function loadLabCatalogue(): Promise<CatalogueLabRange[]> {
         interpretation_low: asStr(t.interpretation_low) || undefined,
         interpretation_high: asStr(t.interpretation_high) || undefined,
         client_visible: t.client_visible !== false,
+        ranges_by_sex: parseRangesBySex(t.ranges_by_sex),
         match_keys: Array.from(keys).filter(Boolean),
       });
     } catch {
@@ -3998,7 +4008,7 @@ async function buildDiscoveryAppData(
     snaps,
     labCatalogue,
     (client.lab_reference_ranges as LabReferenceRanges | undefined) ?? {},
-    { mode: "discovery", targetedMarkers: [], concernTerms },
+    { mode: "discovery", targetedMarkers: [], concernTerms, sex: asStr(client.sex) },
   );
   // Redact our_cost_inr — never expose the coach's wholesale cost to the client.
   const discoveryLabOrders = await projectClientLabOrders(clientId);
@@ -4495,6 +4505,9 @@ export async function loadClientAppData(
   const mealTiming = asStr((plan.nutrition as Dict | undefined)?.meal_timing);
   const slotTime = (slot: string): string => {
     const s = slot.toLowerCase();
+    // The plan's own clock time wins (meal-time-hint.ts, cl-911 8 Dec 2026).
+    const own = planMealTime(mealTiming, s.includes("breakfast") ? "breakfast" : s.includes("lunch") ? "lunch" : "dinner");
+    if (own && (s.includes("breakfast") || s.includes("lunch") || s.includes("dinner"))) return own;
     if (s.includes("breakfast")) return "Within an hour of waking";
     if (s.includes("mid")) return "After breakfast — never on an empty stomach";
     if (s.includes("lunch")) return "Midday — protein + fibre on the plate";
@@ -4536,6 +4549,7 @@ export async function loadClientAppData(
       imageUrl: rec.imageUrl ?? libraryRecipeFor(dish)?.imageUrl,
       mins: rec.time,
       serves: rec.serves,
+      yourPortion: yourPortionLine(dish, rec.title || dish),
       ingredients: rec.ingredients ?? [],
       method: rec.method ?? [],
       omits: rec.omits,
@@ -4610,6 +4624,7 @@ export async function loadClientAppData(
         imageUrl: rec?.imageUrl ?? libraryRecipeFor(cell)?.imageUrl ?? snackCategoryImage(cell),
         mins: rec?.time,
         serves: rec?.serves,
+        yourPortion: rec ? yourPortionLine(cell, rec.title || cell) : undefined,
         ingredients: rec?.ingredients ?? [],
         recipe: rec?.method ?? [],
         omits: rec?.omits,
@@ -6681,7 +6696,7 @@ export async function loadClientAppData(
     asArr(client.health_snapshots) as unknown as LabSnapshot[],
     labCatalogue,
     (client.lab_reference_ranges as LabReferenceRanges | undefined) ?? {},
-    { mode: "plan", targetedMarkers, concernTerms },
+    { mode: "plan", targetedMarkers, concernTerms, sex: asStr(client.sex) },
   );
 
   // Coach-recommended lab orders (Thyrocare / Acumen) — payable in app. Redacts our_cost_inr

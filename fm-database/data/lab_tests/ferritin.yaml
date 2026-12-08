@@ -3,6 +3,7 @@ display_name: Ferritin
 full_name: Serum Ferritin
 aliases:
 - serum ferritin
+- cbc-ferritin
 units: ng/mL
 sample_type: blood
 conventional_low: 30

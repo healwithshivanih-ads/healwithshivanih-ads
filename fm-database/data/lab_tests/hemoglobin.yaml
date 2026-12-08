@@ -11,6 +11,17 @@ conventional_low: 11.5
 conventional_high: 16.5
 fm_optimal_low: 13.5
 fm_optimal_high: 14.5
+ranges_by_sex:
+  female:
+    conventional_low: 12.0
+    conventional_high: 15.0
+    fm_optimal_low: 13.5
+    fm_optimal_high: 14.5
+  male:
+    conventional_low: 13.0
+    conventional_high: 17.0
+    fm_optimal_low: 14.0
+    fm_optimal_high: 15.0
 interpretation_low: Anemia — investigate iron / B12 / folate / chronic disease
 interpretation_high: Polycythemia / dehydration
 when_to_order: Every intake; annually
@@ -26,5 +37,5 @@ notes_for_coach: Reference ranges differ by sex. FM optimal women 13.5-14.5, men
   Below 12 (women) or 13 (men) = investigate.
 version: 1
 status: active
-updated_at: '2026-05-10'
+updated_at: '2026-12-08'
 updated_by: shivani

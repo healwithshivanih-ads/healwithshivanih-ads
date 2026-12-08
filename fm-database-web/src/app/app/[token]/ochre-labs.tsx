@@ -354,7 +354,7 @@ export function LabsOverlay({
             <LabOrdersCard />
             <div className="card" style={{ padding: 20, marginTop: 14 }}>
               <p style={{ fontSize: 15, color: INK, lineHeight: 1.6, margin: "0 0 12px" }}>
-                Your numbers are under Your results, each marked within, above or below the lab&rsquo;s usual range.
+                Your numbers are under Your results, each marked within, above or below the usual range.
               </p>
               <button type="button" className="submit-btn" onClick={onResults}>
                 See your results

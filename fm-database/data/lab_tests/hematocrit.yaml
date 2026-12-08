@@ -13,6 +13,15 @@ conventional_low: 36
 conventional_high: 46
 fm_optimal_low: 37
 fm_optimal_high: 44
+ranges_by_sex:
+  female:
+    conventional_low: 36
+    conventional_high: 46
+    fm_optimal_low: 37
+    fm_optimal_high: 44
+  male:
+    conventional_low: 40
+    conventional_high: 50
 interpretation_low: Low haematocrit — anaemia (iron, B12/folate, chronic disease, blood loss).
 interpretation_high: High haematocrit — dehydration, smoking, polycythaemia.
 when_to_order: Part of the CBC; anaemia and hydration assessment.
@@ -24,9 +33,9 @@ sources:
 - id: vitaone-skill-practice-guide
   location: Lab interpretation - Hematocrit
 evidence_tier: strong
-notes_for_coach: Female reference ~36-46%. Read with haemoglobin, MCV and RDW for the anaemia
+notes_for_coach: Usual range differs by sex (see ranges_by_sex) - women ~36-46%, men ~40-50%. The flat band is the female one. Read with haemoglobin, MCV and RDW for the anaemia
   pattern.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-08'
 updated_by: shivani

@@ -4,6 +4,13 @@ full_name: Uric Acid
 aliases: []
 units: mg/dL
 sample_type: blood
+ranges_by_sex:
+  female:
+    conventional_low: 2.6
+    conventional_high: 6.0
+  male:
+    conventional_low: 3.5
+    conventional_high: 7.2
 linked_to_topics: []
 linked_to_mechanisms: []
 sources:
@@ -11,10 +18,10 @@ sources:
   location: mindmap-mining 2026-05-13 (haiku classify)
   quote: ''
 evidence_tier: fm_specific_thin
-notes_for_coach: Stub created 2026-05-13 from backlog via Haiku classifier. Flesh
-  out conventional + FM-optimal ranges, interpretation, when_to_order before clinical
-  use.
+notes_for_coach: Usual adult range differs by sex (ranges_by_sex) - men ~3.5-7.2, women ~2.6-6.0
+  mg/dL, the common printed adult reference; the lab's own printed range wins. Interpretation
+  and FM-optimal still to be authored.
 version: 1
 status: active
-updated_at: '2026-05-14'
+updated_at: '2026-12-08'
 updated_by: shivani

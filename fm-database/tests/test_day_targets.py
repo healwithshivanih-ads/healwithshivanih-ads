@@ -137,3 +137,18 @@ def test_no_kidney_test():
     assert any("order a kidney test" in n for n in t["notes"])
     # a high-protein plan with no kidney test stays at the usual band
     assert day_targets(base(lab_markers=[]), pattern="High-protein")["protein"] == {"low": 84, "high": 105}
+
+
+def test_high_flagged_creatinine_or_uric_acid_holds_protein_moderate():
+    # cl-911, 8 Dec 2026: creatinine 1.29 and uric acid flagged high, eGFR 65,
+    # no diagnosis — he got the full 1.2-1.5 g/kg.
+    for marker in ({"marker_name": "Creatinine", "value": 1.29, "flag": "high"},
+                   {"marker_name": "Uric Acid", "value": 7.6, "flag": "high"}):
+        t = day_targets(base(lab_markers=[{"marker_name": "eGFR", "value": 65}, marker]))
+        assert t["protein"] == {"low": 70, "high": 84}, marker   # 1.0-1.2 g/kg of 70 kg
+    # not flagged high → the usual band
+    t = day_targets(base(lab_markers=[{"marker_name": "eGFR", "value": 95}, {"marker_name": "Uric Acid", "value": 5, "flag": "normal"}]))
+    assert t["protein"] == {"low": 84, "high": 105}
+    # a urine creatinine is not the blood marker
+    t = day_targets(base(lab_markers=[{"marker_name": "eGFR", "value": 95}, {"marker_name": "Urine creatinine", "value": 200, "flag": "high"}]))
+    assert t["protein"] == {"low": 84, "high": 105}

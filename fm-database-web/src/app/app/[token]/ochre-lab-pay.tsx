@@ -29,8 +29,9 @@
 
 import { useState } from "react";
 import { useOchre, Icon } from "./ochre-context";
-import type { LabOrder, LabOrderStatus, LogisticsSlot } from "@/lib/fmdb/lab-orders";
+import type { ClientLabOrder as LabOrder, LabOrderStatus, LogisticsSlot } from "@/lib/fmdb/lab-orders";
 import type { Invoice } from "@/lib/fmdb/invoices";
+import type { ClientAppData } from "@/lib/fmdb/client-app";
 import { InvoiceReceipt } from "@/components/invoice-receipt";
 import { labErrorWords } from "@/lib/fmdb/lab-error-words";
 import { pretestLines } from "@/lib/fmdb/lab-pretest";
@@ -136,6 +137,13 @@ const STATUS_LABEL: Record<LabOrderStatus, string> = {
   results_in: "Results are in your vault below",
   cancelled: "Cancelled",
 };
+
+/** v2 has no vault below the orders: its results live under "Your results"
+ *  (cl-911, 8 Dec 2026). */
+export function statusLabel(s: LabOrderStatus, shell: ClientAppData["appShell"]): string {
+  if (s === "results_in" && shell === "v2") return "Results are in. See Your results.";
+  return STATUS_LABEL[s];
+}
 
 /** Price + deal. When the à-la-carte catalogue total (`listInr`) is higher than
  *  what we charge, show it struck through with a "Save ₹X · N% off" badge so the
@@ -490,7 +498,7 @@ export function LabOrdersCard({ showReorderCta = true }: { showReorderCta?: bool
             <strong>{inr(o.amount_inr)}{isPostpaid(o) ? ` · pay ${labName(o)} at collection` : ""}</strong>
           </div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 3 }}>
-            <div style={{ fontSize: 11.5, color: "var(--forest, #2d5a3d)" }}>{STATUS_LABEL[o.status]}</div>
+            <div style={{ fontSize: 11.5, color: "var(--forest, #2d5a3d)" }}>{statusLabel(o.status, data.appShell)}</div>
             {!isPostpaid(o) && (
             <button
               onClick={() => viewInvoice(o)}
