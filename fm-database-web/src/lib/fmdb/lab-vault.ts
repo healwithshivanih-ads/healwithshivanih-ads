@@ -18,10 +18,26 @@
  */
 
 import type { Client } from "@/lib/fmdb/types";
-import type { CatalogueLabRange, LabReferenceRanges } from "@/lib/server-actions/clients";
+import type { CatalogueLabRange, LabReferenceRanges, LabSexBand } from "@/lib/server-actions/clients";
 import { LAB_PANELS } from "@/lib/fmdb/lab-panels";
 
 export type LabSnapshot = NonNullable<Client["health_snapshots"]>[number];
+
+/** Read a lab_test's `ranges_by_sex` block; undefined when it has none. */
+export function parseRangesBySex(v: unknown): CatalogueLabRange["ranges_by_sex"] {
+  if (!v || typeof v !== "object") return undefined;
+  const n = (x: unknown): number | null =>
+    typeof x === "number" && Number.isFinite(x) ? x : typeof x === "string" && x.trim() !== "" && Number.isFinite(Number(x)) ? Number(x) : null;
+  const out: Partial<Record<"male" | "female", LabSexBand>> = {};
+  for (const sex of ["male", "female"] as const) {
+    const b = (v as Record<string, unknown>)[sex];
+    if (!b || typeof b !== "object") continue;
+    const r = b as Record<string, unknown>;
+    out[sex] = { conventional_low: n(r.conventional_low), conventional_high: n(r.conventional_high), fm_optimal_low: n(r.fm_optimal_low), fm_optimal_high: n(r.fm_optimal_high) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 
 // ── Range primitives (ported verbatim from health-trends.tsx) ─────────────────
 
@@ -112,13 +128,17 @@ const isRatioName = (s: string) => /\bratio\b|-to-/i.test(s);
 export function findCatalogueLabTest(
   testName: string,
   catalogue: CatalogueLabRange[],
-  opts?: { value?: number },
+  opts?: { value?: number; unit?: string },
 ): CatalogueLabRange | null {
-  const needle = testName.trim().toLowerCase();
-  if (!needle) return null;
+  const raw = testName.trim().toLowerCase();
+  if (!raw) return null;
+  // Report spellings put dashes and colons between words ("Eosinophils -
+  // Absolute Count"); fold them to spaces so the catalogue's own spelling can
+  // match exactly instead of falling to a shorter fuzzy key (cl-911).
+  const needle = raw.replace(/\s*[-–—:,]\s*/g, " ").replace(/\s+/g, " ").trim();
   // 1. Exact match-key — trustworthy, always wins.
   for (const t of catalogue) {
-    if (t.match_keys.includes(needle)) return t;
+    if (t.match_keys.includes(raw) || t.match_keys.includes(needle)) return t;
   }
   // 2. Whole-token fuzzy match with the guards above. Pick the MOST-SPECIFIC
   //    candidate (longest matched key) so "Non-HDL Cholesterol (Calculated)"
@@ -134,11 +154,14 @@ export function findCatalogueLabTest(
         tokenIncludes(needle, key) ||
         (!needleCompound && !isCompoundName(key) && tokenIncludes(key, needle));
       if (!hit) continue;
+      // Compare in the catalogue's unit: 1 ×10³/µL is 1000 cells/µL, not 1.
+      const f = opts?.unit && t.units ? unitScale(opts.unit, t.units) : 1;
+      const v = val != null && f ? val / f : val;
       if (
-        val != null &&
+        v != null &&
         t.conventional_high != null &&
         t.conventional_low != null &&
-        (val > t.conventional_high * 5 || (t.conventional_low > 0 && val < t.conventional_low / 5))
+        (v > t.conventional_high * 5 || (t.conventional_low > 0 && v < t.conventional_low / 5))
       ) {
         continue; // value grossly outside this test's range → wrong match
       }
@@ -171,6 +194,13 @@ const PANEL_INDEX = LAB_PANELS.flatMap((p) =>
       ],
 );
 
+/** Urine and stool panels list blood-sounding words too ("Bilirubin", "WBC",
+ *  "Glucose"): a marker files there only when its own name says urine/stool. */
+const isUrineName = (c: string) => /urine|urinary|\bacr\b|microalb|\buacr\b/.test(c);
+const isStoolName = (c: string) => /stool|f(a)?ecal|occult/.test(c);
+const panelAllowed = (system: string, c: string) =>
+  !(/urine/i.test(system) && !isUrineName(c)) && !(/stool/i.test(system) && !isStoolName(c));
+
 /** Map a marker name → its FM lab-panel system (Thyroid / Iron / …) or "Other". */
 export function markerSystem(
   testName: string,
@@ -179,28 +209,38 @@ export function markerSystem(
   const cands = [testName, catalogueDisplay]
     .filter((s): s is string => !!s)
     .map((s) => s.trim().toLowerCase());
+  // Exact key — with the same urine/stool guard as the fuzzy pass (cl-911:
+  // a blood "Bilirubin" filed under Urine through the exact loop).
   for (const c of cands) {
     for (const p of PANEL_INDEX) {
-      if (p.keys.includes(c)) return { system: p.system, icon: p.icon };
+      if (p.keys.includes(c) && panelAllowed(p.system, c)) return { system: p.system, icon: p.icon };
     }
   }
-  // Fuzzy: the LONGEST overlapping key wins ("thyroglobulin" beats the liver
-  // panel's "globulin"), and a blood marker never lands under Urine because
-  // the urine panel also lists "glucose" (round 7, 21 Nov 2026).
+  // Fuzzy, two tiers:
+  //  A. a panel key INSIDE the name — the LONGEST key wins ("thyroglobulin"
+  //     beats the liver panel's "globulin"; round 7, 21 Nov 2026);
+  //  B. only when A finds nothing: the name inside a key, as WHOLE words — the
+  //     SHORTEST such key wins, so "Urea" lands on "Blood Urea" (Kidney), not
+  //     "H. pylori Urea Breath Test" (Gut), and "AST" on "SGOT (AST)" (Liver),
+  //     never inside "fasting" (Adrenal) (cl-911, 8 Dec 2026).
   const sing = (x: string) => x.replace(/ies\b/g, "y").replace(/(\w{3})s\b/g, "$1");
-  let best: { system: string; icon: string; len: number } | null = null;
+  let bestA: { system: string; icon: string; len: number } | null = null;
+  let bestB: { system: string; icon: string; len: number } | null = null;
   for (const c of cands) {
-    const urineName = /urine|urinary|\bacr\b|microalb/.test(c);
+    const cs = sing(c);
     for (const p of PANEL_INDEX) {
-      if (/urine/i.test(p.system) && !urineName) continue;
+      if (!panelAllowed(p.system, c)) continue;
       for (const k of p.keys) {
-        const ks = sing(k), cs = sing(c);
-        if (k.length >= 4 && (cs.includes(ks) || ks.includes(cs)) && (!best || k.length > best.len)) {
-          best = { system: p.system, icon: p.icon, len: k.length };
+        const ks = sing(k);
+        if (k.length >= 4 && cs.includes(ks)) {
+          if (!bestA || k.length > bestA.len) bestA = { system: p.system, icon: p.icon, len: k.length };
+        } else if (cs.length >= 3 && tokenIncludes(ks, cs)) {
+          if (!bestB || k.length < bestB.len) bestB = { system: p.system, icon: p.icon, len: k.length };
         }
       }
     }
   }
+  const best = bestA ?? bestB;
   return best ? { system: best.system, icon: best.icon } : { system: "Other", icon: "🧪" };
 }
 
@@ -271,6 +311,46 @@ export interface LabVaultOptions {
   /** the client's concern areas (conditions + goals) — used to order the system
    *  groups so the most relevant panels surface first (after the pinned set). */
   concernTerms?: string[];
+  /** client.sex as written ("M", "Male", "female", …). Picks the band of a
+   *  catalogue entry whose usual range differs by sex. */
+  sex?: string;
+}
+
+/** "male" | "female" | null from a client.sex value. */
+export function sexKey(sex?: string): "male" | "female" | null {
+  const s = (sex ?? "").trim().toLowerCase();
+  if (/^(m|male|man)$/.test(s)) return "male";
+  if (/^(f|female|woman)$/.test(s)) return "female";
+  return null;
+}
+
+/** The catalogue bands that apply to THIS client. An entry with sex-specific
+ *  bands gives the client's own band; when the client's sex is unknown or the
+ *  entry has no band for it, there is NO band — never the other sex's (cl-911,
+ *  8 Dec 2026: a man's haematocrit 47.3% read "above 36-46", the female band). */
+export function catalogueBands(
+  t: Pick<CatalogueLabRange, "conventional_low" | "conventional_high" | "fm_optimal_low" | "fm_optimal_high" | "ranges_by_sex">,
+  sex?: string,
+): { conventional_low: number | null; conventional_high: number | null; fm_optimal_low: number | null; fm_optimal_high: number | null; bySex: boolean } {
+  const by = t.ranges_by_sex;
+  if (by && Object.keys(by).length) {
+    const k = sexKey(sex);
+    const b = k ? by[k] : undefined;
+    return {
+      conventional_low: b?.conventional_low ?? null,
+      conventional_high: b?.conventional_high ?? null,
+      fm_optimal_low: b?.fm_optimal_low ?? null,
+      fm_optimal_high: b?.fm_optimal_high ?? null,
+      bySex: true,
+    };
+  }
+  return {
+    conventional_low: t.conventional_low ?? null,
+    conventional_high: t.conventional_high ?? null,
+    fm_optimal_low: t.fm_optimal_low ?? null,
+    fm_optimal_high: t.fm_optimal_high ?? null,
+    bySex: false,
+  };
 }
 
 const STATUS_ORDER: Record<LabClientStatus, number> = {
@@ -285,7 +365,23 @@ function normUnit(u?: string): string {
   // a textual difference would wrongly suppress a valid range comparison.
   if (s === "uiu/ml") s = "miu/l"; // 1 µIU/mL ≡ 1 mIU/L (thyroid, insulin)
   if (s === "meq/l") s = "mmol/l"; // monovalent ions Na/K/Cl: 1 mEq/L ≡ 1 mmol/L
+  if (s === "ug/mg" || s === "mg/gcreatinine" || s === "mg/gcr") s = "mg/g"; // UACR: 1 µg/mg ≡ 1 mg/g (cl-911)
+  // Cell counts: "X 10³/µL", "10^3/uL", "thou/uL", "k/uL" are one unit;
+  // "cells/µL", "/cumm", "cells/cu.mm" another (1000× smaller).
+  if (/^(x)?10(\^|\*)?(3|³)\/(ul|cumm|cu\.mm|mm3)$|^(thou|k)\/ul$/.test(s)) s = "10^3/ul";
+  if (/^(cells)?\/(ul|cumm|cu\.mm|mm3)$/.test(s)) s = "/ul";
   return s;
+}
+
+/** Factor that turns a band in `refUnit` into `valueUnit` (1 = same unit),
+ *  or null when the two cannot be compared. Only cell counts convert:
+ *  a band of 30–350 cells/µL is 0.03–0.35 ×10³/µL. */
+export function unitScale(valueUnit?: string, refUnit?: string): number | null {
+  const a = normUnit(valueUnit), b = normUnit(refUnit);
+  if (!a || !b || a === b) return 1;
+  if (a === "10^3/ul" && b === "/ul") return 1 / 1000;
+  if (a === "/ul" && b === "10^3/ul") return 1000;
+  return null;
 }
 
 // Concern keywords (matched against the client's conditions + goals) that make a
@@ -353,7 +449,7 @@ export function buildLabVault(
     const latest = points[points.length - 1];
     const prev = points.length > 1 ? points[points.length - 2] : null;
 
-    const match = findCatalogueLabTest(testName, catalogue, { value: latest.value });
+    const match = findCatalogueLabTest(testName, catalogue, { value: latest.value, unit });
 
     // Client-app sensitivity gate: drop markers the catalogue flags coach-only
     // (client_visible === false), or that match the sensitive-name safety net
@@ -365,23 +461,35 @@ export function buildLabVault(
     }
 
     const override = refRanges[testName];
+    const cat = match ? catalogueBands(match, options.sex) : null;
 
-    const fmOptimal =
+    let fmOptimal: (LabRangeBand & { source: "client" | "catalogue" }) | null =
       override && (override.optimal_low != null || override.optimal_high != null)
         ? { low: override.optimal_low, high: override.optimal_high, unit: override.unit, source: "client" as const }
-        : match && (match.fm_optimal_low != null || match.fm_optimal_high != null)
-        ? { low: match.fm_optimal_low ?? undefined, high: match.fm_optimal_high ?? undefined, unit: match.units, source: "catalogue" as const }
+        : match && cat && (cat.fm_optimal_low != null || cat.fm_optimal_high != null)
+        ? { low: cat.fm_optimal_low ?? undefined, high: cat.fm_optimal_high ?? undefined, unit: match.units, source: "catalogue" as const }
         : null;
 
-    const conventional =
-      match && (match.conventional_low != null || match.conventional_high != null)
-        ? { low: match.conventional_low ?? undefined, high: match.conventional_high ?? undefined, unit: match.units }
+    let conventional: LabRangeBand | null =
+      match && cat && (cat.conventional_low != null || cat.conventional_high != null)
+        ? { low: cat.conventional_low ?? undefined, high: cat.conventional_high ?? undefined, unit: match.units }
         : null;
 
     // If the value's unit and the reference band's unit disagree, the numeric
-    // comparison is invalid — don't assert optimal/explore.
+    // comparison is invalid — don't assert optimal/explore. A cell count in
+    // ×10³/µL against a cells/µL band is the same measure: rescale the band.
     const refUnit = fmOptimal?.unit ?? conventional?.unit;
-    const unitMismatch = !!(normUnit(unit) && normUnit(refUnit) && normUnit(unit) !== normUnit(refUnit));
+    const scale = unitScale(unit, refUnit);
+    const unitMismatch = scale === null;
+    const rescale = <B extends LabRangeBand>(b: B | null): B | null => {
+      if (!b || scale === null || scale === 1) return b;
+      const r = (x?: number) => (x === undefined ? undefined : Math.round(x * scale * 1000) / 1000);
+      return { ...b, low: r(b.low), high: r(b.high), unit };
+    };
+    if (scale !== null && scale !== 1) {
+      fmOptimal = rescale(fmOptimal);
+      conventional = rescale(conventional);
+    }
 
     const rs = rangeStatus(
       latest.value,

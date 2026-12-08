@@ -498,7 +498,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
       sheetBody = <SqRenewSheet data={data} onCoach={() => toCoach("I would like to talk about a new programme.")} />;
     } else if (sheet.k === "start") {
       sheetTitle = "How this app works";
-      sheetBody = <SqStartSheet />;
+      sheetBody = <SqStartSheet data={data} />;
     } else {
       sheetTitle = sheet.k === "soon" ? sheet.title : "Eating out";
       sheetBody = (

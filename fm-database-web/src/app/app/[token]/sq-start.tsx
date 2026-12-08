@@ -11,6 +11,8 @@
  * tab and Everything. A screen that is added later gets its line here then.
  */
 
+import type { ClientAppData } from "@/lib/fmdb/client-app";
+import { practiceList } from "./sq-practice-data";
 import { SqCard, SqNavRow } from "./sq-ui";
 
 export function SqStartCard({ onOpen }: { onOpen: () => void }) {
@@ -25,18 +27,44 @@ export function SqStartCard({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-const POINTS: [string, string][] = [
-  ["Today shows one thing: what is next", "Tap Done when you have had it. The next thing takes its place."],
-  ["Supplements have their own tap", "When one goes with a meal, it sits on that meal's card. Tap it when you have taken it."],
-  ["Your whole day is one tap away", "Every meal and supplement with its own tick. Tap a tick again to clear it."],
-  ["Ask about your plan", "Type a question in the box on Today. It answers from your own plan. Anything it can't answer goes to your coach."],
-  ["Practices", "Tapping, breathing and the sleep wind-down, in your coach's voice. Pause any time; it keeps your place."],
-  ["Coach", "Message your coach. Your coach reads every message and replies within 24 hours."],
-  ["Everything", "Your menu, shopping list, supplements, weekly check-in, tests, your record and trips, all in one place."],
-  ["The ring at the top", "It grows as the weeks of your programme pass."],
-];
+const PRACTICE_WORDS: Record<string, string> = {
+  tap: "tapping",
+  breath: "breathing",
+  sleep: "the sleep wind-down",
+  reset: "a short reset for tension",
+};
 
-export function SqStartSheet() {
+/** The Practices line, built from what THIS client has (cl-911, 8 Dec 2026:
+ *  it promised tapping and a sleep wind-down to a client with neither).
+ *  null when the client has no practice at all. */
+export function practicesLine(data: Pick<ClientAppData, "eft" | "sleep" | "breathwork" | "somatic">): string | null {
+  const list = practiceList(data);
+  const words: string[] = [];
+  for (const k of ["tap", "breath", "sleep", "reset"]) {
+    if (list.some((p) => p.kind === k)) words.push(PRACTICE_WORDS[k]);
+  }
+  if (!words.length) return null;
+  const named = words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+  const voiced = list.some((p) => p.voiced) ? ", in your coach's voice" : "";
+  return `${named[0].toUpperCase()}${named.slice(1)}${voiced}. Pause any time; it keeps your place.`;
+}
+
+function points(data: Pick<ClientAppData, "eft" | "sleep" | "breathwork" | "somatic">): [string, string][] {
+  const practices = practicesLine(data);
+  return [
+    ["Today shows one thing: what is next", "Tap Done when you have had it. The next thing takes its place."],
+    ["Supplements have their own tap", "When one goes with a meal, it sits on that meal's card. Tap it when you have taken it."],
+    ["Your whole day is one tap away", "Every meal and supplement with its own tick. Tap a tick again to clear it."],
+    ["Ask about your plan", "Type a question in the box on Today. It answers from your own plan. Anything it can't answer goes to your coach."],
+    ...(practices ? ([["Practices", practices]] as [string, string][]) : []),
+    ["Coach", "Message your coach. Your coach reads every message and replies within 24 hours."],
+    ["Everything", "Your menu, shopping list, supplements, weekly check-in, tests, your record and trips, all in one place."],
+    ["The ring at the top", "It grows as the weeks of your programme pass."],
+  ];
+}
+
+export function SqStartSheet({ data }: { data: Pick<ClientAppData, "eft" | "sleep" | "breathwork" | "somatic"> }) {
+  const POINTS = points(data);
   return (
     <>
       <SqCard>

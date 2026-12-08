@@ -183,6 +183,30 @@ def _ind_match(ind: str, hay_str: str, hay_tokens: set[str]) -> bool:
     return any(t in hay_tokens for t in _tokens(ind))
 
 
+# Topics nearly every client carries. A ritual matched ONLY on these is not
+# chosen for this client; it is chosen for everyone (cl-911, 8 Dec 2026:
+# soaked raisins went onto a plan on "chronic-stress" alone, and its
+# client-facing reason then spoke of regularity, the bladder and iron, none of
+# which he has).
+_GENERIC_INDICATIONS = {
+    "chronic-stress", "stress", "anxiety", "fatigue", "chronic-fatigue", "low-energy",
+    "inflammation", "chronic-inflammation", "general-wellbeing", "wellbeing",
+}
+
+
+def _generic_only(hits: list, ritual: dict) -> bool:
+    """True when every indication the client matched is a generic one AND the
+    ritual's client-facing reason (`summary`) does not speak to it — the reason
+    would then name things the client does not have. A ritual whose reason is
+    about the generic topic itself (a stress tea for stress) still qualifies."""
+    norm = [str(h).lower().strip() for h in hits]
+    if not norm or not all(h in _GENERIC_INDICATIONS for h in norm):
+        return False
+    reason = str(ritual.get("summary") or "").lower()
+    stems = {tok[:5] for h in norm for tok in _tokens(h) if tok not in ("chronic", "general", "levels")}
+    return not any(s in reason for s in stems)
+
+
 def _select_rituals(plan: dict, client: dict, max_n: int = 2) -> list[dict]:
     """Return up to max_n matching catalogue ritual dicts (RAW HomeRemedy dicts,
     incl. slug), best-first. A ritual qualifies with ≥1 indication match AND
@@ -282,6 +306,8 @@ def _select_rituals(plan: dict, client: dict, max_n: int = 2) -> list[dict]:
         inds = _as_list(r.get("indications"))
         hits = [i for i in inds if _ind_match(i, hay, hay_tokens)]
         if not hits:
+            continue
+        if _generic_only(hits, r):
             continue
         prio = int(r.get("ritual_priority") or 100)
         scored.append((len(hits), prio, str(r.get("slug") or ""), r))

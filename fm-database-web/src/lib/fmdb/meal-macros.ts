@@ -58,6 +58,8 @@ export function macrosFromServing(per: Record<string, unknown> | null | undefine
 export interface MacroHit {
   m: Macros;
   portion: Portion | null;
+  /** the recipe the figures are from (for the plain-food guard below) */
+  title?: string;
 }
 export type MacroLookup = (component: string) => MacroHit | null;
 
@@ -82,7 +84,7 @@ export function buildMacroLookup(
     if (r.kcal && r.kcal / (r.portion?.qty ?? 1) > MAX_PORTION_KCAL) continue;
     for (const n of [r.title, ...(r.aliases ?? [])]) {
       const name = norm(n || "");
-      if (name.length >= 5) idx.push({ name, hit: { m: r.macros, portion: r.portion ?? null } });
+      if (name.length >= 5) idx.push({ name, hit: { m: r.macros, portion: r.portion ?? null, title: r.title } });
     }
   }
   idx.sort((a, b) => b.name.length - a.name.length);
@@ -105,6 +107,21 @@ export function isNothing(component: string): boolean {
   return words.length > 0 && words.every((w) => NOTHING_WORD.test(w));
 }
 
+/** The menu asks for the food PLAIN ("plain dry-roasted chana", "unsalted
+ *  peanuts") but the recipe that matched is a seasoned dish (masala-roasted
+ *  chana). cl-911, 8 Dec 2026: "a small handful" of plain chana counted a whole
+ *  serving of the masala recipe — 111 g of carbs on one snack. Such a hit is
+ *  skipped and the plain food's own figures are used (plain-foods.ts). */
+const SAYS_PLAIN = /\b(plain|unsalted|no[- ]salt|salt[- ]free|without salt)\b/i;
+const SEASONED = /\b(masala|spiced|spicy|salted|chaat|tadka|tempered|seasoned|namkeen|fried|tikka|bhel)\b/i;
+export function plainMismatch(component: string, portion: string | undefined, hit: MacroHit | null): boolean {
+  if (!hit?.title) return false;
+  const said = `${component} ${portion ?? ""}`;
+  if (!SAYS_PLAIN.test(said)) return false;
+  const m = hit.title.match(SEASONED);
+  return !!m && !new RegExp(`\\b${m[1]}\\b`, "i").test(said);
+}
+
 /** One meal's components (title + the menu's portion) → its grams, each
  *  recipe scaled from ITS serving to the menu's portion (recipe-portion.ts).
  *  A component whose portion can't be compared keeps one serving and makes
@@ -120,7 +137,8 @@ export function mealMacros(
   for (const comp of components) {
     const c = (comp.title || "").trim();
     if (!c) continue;
-    const hit = lookup(c);
+    const found0 = lookup(c);
+    const hit = plainMismatch(c, comp.portion, found0) ? null : found0;
     if (hit) {
       found += 1;
       const f = portionFactor(hit.portion, menuPortion(comp.portion));

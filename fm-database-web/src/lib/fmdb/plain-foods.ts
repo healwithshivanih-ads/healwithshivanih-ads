@@ -45,6 +45,9 @@ const PIECE_BY_CATEGORY: Record<string, number> = { fruit: 100, nut_seed: 1.5, d
 const BOWL_G: Record<string, number> = { dairy: 150, leafy: 40, vegetable: 100, fruit: 120, nut_seed: 120, grain: 150, dal_legume: 150 };
 const GLASS_G = 200;
 const TBSP_G: Record<string, number> = { nut_seed: 9, dairy: 15, dried_fruit: 10 };
+/** One handful of a dry snack food — roasted chana, nuts, seeds, dried fruit.
+ *  "a small handful" is 0.7 of it. Other foods are not weighed by the hand. */
+const HANDFUL_G: Record<string, number> = { nut_seed: 30, dried_fruit: 30, dal_legume: 30 };
 
 /** Drinks where the named food is only a splash: "tea with milk". */
 const DILUTED = /\b(tea|chai|coffee|kahwa|kadha|water|infusion|decoction)\b/;
@@ -75,9 +78,16 @@ export function buildPlainFoodLookup(entries: Record<string, Entry> | null | und
     if (!t || DILUTED.test(t)) return null;
     const hit = idx.find((x) => ` ${t} `.includes(` ${x.alias} `));
     if (!hit) return null;
+    const cat = hit.e.category ?? "";
+    const hand = (portion ?? "").toLowerCase().match(/\b(?:(\d+(?:\.\d+)?)\s*)?(?:(small|large|big)\s+)?handfuls?\b/);
+    if (hand && HANDFUL_G[cat]) {
+      const g = (hand[1] ? parseFloat(hand[1]) : 1) * (hand[2] === "small" ? 0.7 : hand[2] ? 1.3 : 1) * HANDFUL_G[cat];
+      const per = hit.e.per_100g!;
+      const v = (k: string) => (Number.isFinite(per[k]) ? (per[k] * g) / 100 : 0);
+      return { protein_g: v("protein_g"), carbs_g: v("carbs_g"), fat_g: v("fat_g"), fibre_g: v("fibre_g") };
+    }
     const p = menuPortion(portion);
     if (!p) return null;
-    const cat = hit.e.category ?? "";
     let grams: number | null = null;
     if (p.unit === "piece") grams = p.qty * (PIECE_G[hit.key] ?? PIECE_BY_CATEGORY[cat] ?? NaN);
     else if (p.unit === "bowl") grams = p.qty * (BOWL_G[cat] ?? NaN);

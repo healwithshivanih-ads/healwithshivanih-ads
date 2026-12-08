@@ -83,3 +83,34 @@ def test_plan_check_warns_on_a_live_menu_that_goes_against_the_plan():
     findings: list = []
     check_plan_menu(plan, findings, Finding)
     assert [f.severity for f in findings] == ["WARNING"]  # one per dish, not per slot
+
+
+# ── cl-911, 8 Dec 2026: the reader saw only six salty terms ────────────────
+
+CL911_REDUCE = {"reduce": [
+    "Chocolates and Lindor truffles; sweets and mithai",
+    "Ready masalas and sauces (ketchup, soy sauce)",
+    "White bread, cheese, biryani from outside, and alcohol",
+]}
+
+
+def test_reads_foods_brands_and_drinks_too():
+    cut = reduced_items(CL911_REDUCE)
+    assert {"chocolate", "sweets", "ready_masala", "bread", "cheese", "sauces", "biryani", "alcohol"} <= set(cut)
+    # SANJAY's line names bread and cheese as well
+    assert {"bread", "cheese"} <= set(reduced_items(SANJAY))
+
+
+def test_cut_foods_are_reported_not_rewritten():
+    cut = reduced_items(CL911_REDUCE)
+    days = _days("Veg biryani (1 plate)", "Paneer bhurji (cottage cheese) (1 bowl)", "Sweet potato chaat (1 bowl)")
+    assert fix_menu_days(days, cut) == []              # the fixer never makes "biryani without biryani"
+    from fmdb.plan.menu_vs_plan import menu_clashes
+    found = menu_clashes([{"week": 1, "days": days}], cut)
+    assert [c["component"] for c in found] == ["Veg biryani (1 plate)"]   # cottage cheese and sweet potato are fine
+
+
+def test_grocery_drops_a_brand_the_plan_cuts():
+    items = [{"item": "Lindor truffles"}, {"item": "Brown bread"}, {"item": "Paneer"}, {"item": "Sweet potato"}]
+    scrub_grocery_items(items, reduced_items(CL911_REDUCE))
+    assert [i["item"] for i in items] == ["Paneer", "Sweet potato"]

@@ -45,6 +45,25 @@ SALTY: dict[str, tuple[str, re.Pattern[str]]] = {
     "pickle": ("pickle", re.compile(r"\bpickle|\bachaar\b|\bachar\b|\bachar\s", re.I)),
     "namkeen": ("namkeen", re.compile(r"namkeen|bhujia|\bfarsan", re.I)),
 }
+# Foods (not seasonings) a plan's reduce/avoid line can name. cl-911, 8 Dec
+# 2026: his reduce list named Lindor, sweets, ready masalas, bread, cheese,
+# sauces, biryani and alcohol, and the reader saw none of them — only the six
+# salty seasonings above. These are reported (plan-check, launch check) and
+# scrubbed from the grocery list; the menu fixer does NOT rewrite them ("veg
+# biryani, made without biryani" is no dish) — the coach swaps the dish.
+CUT_FOODS: dict[str, tuple[str, re.Pattern[str]]] = {
+    "chocolate": ("chocolate", re.compile(r"\bchocolates?\b|\blindor\b|dairy\s*milk|\bferrero\b|\bkit\s*kat\b|\btruffles?\b", re.I)),
+    "sweets": ("sweets", re.compile(r"\bsweets\b|\bmithai\b|\bladd?oo?s?\b|\bbarfi\b|\bjalebi\b|gulab\s*jamun|\brasgull?a\b|\brasmalai\b|\bpeda\b", re.I)),
+    "ready_masala": ("ready masalas", re.compile(r"ready[- ]?(?:made\s+)?masalas?|packaged\s+masalas?|masala\s+(?:packets?|mixes)|instant\s+masalas?|\bmdh\b|\beverest\b", re.I)),
+    "bread": ("bread", re.compile(r"\bbreads?\b|\bpav\b", re.I)),
+    "cheese": ("cheese", re.compile(r"(?<!cottage )\bcheese\b", re.I)),
+    "sauces": ("sauces", re.compile(r"\bsauces?\b|\bketchup\b|\bmayonnaise\b|\bmayo\b", re.I)),
+    "biryani": ("biryani", re.compile(r"\bbir(?:i)?yani\b", re.I)),
+    "alcohol": ("alcohol", re.compile(r"\balcohol\b|\bbeer\b|\bwines?\b|\bwhisk(?:e)?y\b|\bvodka\b|\brum\b|\bliquor\b|\bspirits\b|\bcocktails?\b", re.I)),
+}
+# Food words also read through a dish's recipe (a measured ingredient): a
+# sandwich is made with bread. Dish-level foods (biryani, sweets) are not.
+_CUT_IN_RECIPE = {"bread", "cheese", "sauces", "ready_masala", "chocolate"}
 JUICE = re.compile(r"\bjuice\b|\bras\)|\bras\b(?!am)", re.I)
 _JUICE_NEG = re.compile(r"\b(not|rather than|instead of|never|no|avoid|skip|watch|cut|less)\b", re.I)
 
@@ -82,7 +101,7 @@ def reduced_items(nutrition: Any) -> dict[str, str]:
     out: dict[str, str] = {}
     cut = _lines(nutrition, "reduce") + _lines(nutrition, "avoid")
     for line in cut:
-        for key, (label, rx) in SALTY.items():
+        for key, (label, rx) in {**SALTY, **CUT_FOODS}.items():
             if rx.search(line):
                 out[key] = label
         if re.search(r"\bjuice", line, re.I):
@@ -164,7 +183,8 @@ def _fruit_juice_swap(component: str) -> str | None:
     return None
 
 
-def _component_clash(component: str, reduced: dict[str, str], data_dir: Path) -> tuple[str, str] | None:
+def _component_clash(component: str, reduced: dict[str, str], data_dir: Path,
+                     foods: bool = True) -> tuple[str, str] | None:
     """(kind, detail) when this component goes against the plan, else None.
 
     kind: "juice" (fruit juice), "named" (the dish names a cut item),
@@ -184,6 +204,15 @@ def _component_clash(component: str, reduced: dict[str, str], data_dir: Path) ->
         used = [label for _k, (label, rx) in salty.items() if rx.search(hit[1])]
         if used:
             return ("recipe", " and ".join(used))
+    if foods:
+        cut = {k: v for k, v in CUT_FOODS.items() if k in reduced}
+        for _k, (label, rx) in cut.items():
+            if rx.search(name):
+                return ("food", label)
+        if hit:
+            used = [label for k, (label, rx) in cut.items() if k in _CUT_IN_RECIPE and rx.search(hit[1])]
+            if used:
+                return ("food", " and ".join(used))
     return None
 
 
@@ -202,7 +231,7 @@ def fix_menu_days(days: list[dict], reduced: dict[str, str], data_dir: Path = DA
             out: list[str] = []
             changed = False
             for i, p in enumerate(parts):
-                c = _component_clash(p, reduced, data_dir)
+                c = _component_clash(p, reduced, data_dir, foods=False)
                 if not c:
                     out.append(p)
                     continue
@@ -248,6 +277,9 @@ def prompt_block(reduced: dict[str, str], data_dir: Path = DATA) -> str:
     lines = []
     if "fruit_juice" in reduced:
         lines.append("Serve fruit WHOLE (a bowl of pomegranate seeds, an orange, a guava), never as fruit juice.")
+    foods = [v for k, v in reduced.items() if k in CUT_FOODS]
+    if foods:
+        lines.append("The plan cuts these foods — never serve them as a dish or a side: " + ", ".join(foods) + ".")
     salty = [v for k, v in reduced.items() if k in SALTY]
     if salty:
         lines.append("Never use: " + ", ".join(salty) + " — not as a dish, a side, a topping or a seasoning.")
@@ -285,7 +317,7 @@ def scrub_grocery_items(items: list[dict], reduced: dict[str, str]) -> list[str]
     Matched on the item's own name before any bracket, so "Salt (Rock salt /
     Black salt mix)" — ordinary salt — stays.
     """
-    salty = [(label, rx) for k, (label, rx) in SALTY.items() if k in reduced]
+    salty = [(label, rx) for k, (label, rx) in {**SALTY, **CUT_FOODS}.items() if k in reduced]
     if not salty:
         return []
     notes: list[str] = []

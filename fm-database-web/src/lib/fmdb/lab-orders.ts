@@ -176,6 +176,45 @@ export interface LabOrder {
   invoice_generated_at?: string;
 }
 
+/** The fields of an order the CLIENT's phone may receive. Everything else —
+ *  our cost, who recommended it, Razorpay ids, the lab booking stamp, the
+ *  coach's order notes, the client id — stays on the server (cl-911 review,
+ *  8 Dec 2026: the payload carried our_cost_inr, recommended_by, razorpay_*,
+ *  booked_with_acumen_at). A new field reaches the phone only by being added
+ *  here. */
+export const CLIENT_LAB_ORDER_KEYS = [
+  "order_id",
+  "provider",
+  "profile_id",
+  "addon_slugs",
+  "lines",
+  "includes",
+  "amount_inr",
+  "list_inr",
+  "pretest_instructions",
+  "late_draw",
+  "pretest_flags",
+  "status",
+  "coach_note",
+  "created_at",
+  "recommended_at",
+  "paid_at",
+  "payment_mode",
+  "requested_at",
+  "sample_collected_on",
+  "results_snapshot_date",
+  "fasting_required",
+  "invoice_number",
+] as const satisfies readonly (keyof LabOrder)[];
+export type ClientLabOrder = Pick<LabOrder, (typeof CLIENT_LAB_ORDER_KEYS)[number]>;
+
+/** An order cut down to what the client's phone may see. */
+export function clientLabOrderView(o: LabOrder): ClientLabOrder {
+  const out: Record<string, unknown> = {};
+  for (const k of CLIENT_LAB_ORDER_KEYS) if (o[k] !== undefined) out[k] = o[k];
+  return out as ClientLabOrder;
+}
+
 /** Each coach-set add-on line for a recommendation: slug + the client price. */
 export interface RecommendAddon {
   slug: string;

@@ -18,8 +18,7 @@ rasa:
 - sweet
 - pungent
 main_ingredients:
-- coconut
-- grated coconut
+- grated fresh coconut
 - ginger
 - green chilli (optional)
 - lemon juice
@@ -28,11 +27,8 @@ main_ingredients:
 - 'for tempering: coconut oil, mustard seeds, curry leaves'
 contains_allergens: []
 ingredients:
-- item: coconut
-  qty: '0.5'
-  unit: cup
-- item: grated coconut
-  qty: '0.25'
+- item: grated fresh coconut
+  qty: '0.75'
   unit: cup
 - item: ginger
   qty: 1 inch
@@ -53,17 +49,17 @@ ingredients:
   qty: 1 set
   unit: ''
 steps:
-- Blend coconut, coconut, ginger, chilli, lemon juice, and salt with a little water
-  into a smooth chutney.
+- Blend the coconut, ginger, chilli, lemon juice, and salt with a little water into
+  a smooth chutney.
 - Heat a little coconut oil, pop mustard seeds and curry leaves, and pour over the
   chutney.
 - Serve fresh alongside chilla, dosa, idli, or rice.
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 204
+approx_kcal_per_serving: 134
 kcal_is_estimate: true
-protein_g: 1.8
+protein_g: 1.1
 good_for:
 - agni-digestive-fire
 one_line: A fresh, bright coconut chutney to lift any meal — no preservatives, made
@@ -85,12 +81,12 @@ sources:
   location: Coconut chutney
 version: 1
 status: active
-updated_at: '2026-06-12'
+updated_at: '2026-12-08'
 updated_by: Shivani
-kcal_per_serving: 204
-kcal_total: 220
+kcal_per_serving: 134
+kcal_total: 268
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 134
   protein_g: 1.1
@@ -110,30 +106,27 @@ nutrients_per_serving:
 nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: coconut-fresh
-  g: 40.0
+  g: 60.0
 - i: 1
-  key: coconut-fresh
-  g: 20.0
-- i: 2
   key: ginger-fresh
   g: 6.0
-- i: 3
+- i: 2
   key: green-chilli
   g: 5.0
-- i: 4
+- i: 3
   key: lemon-juice
   g: 15.25
-- i: 5
+- i: 4
   key: salt
   g: 0.0
-- i: 6
+- i: 5
   key: water
   g: 0.0
-- i: 7
+- i: 6
   key: coconut-oil
   g: 5.0
 nutrient_servings: 2.0
@@ -141,7 +134,7 @@ translations:
   hi:
     name: नारियल की चटनी
     steps:
-    - नारियल, नारियल, अदरक, मिर्च, नींबू का रस और नमक को थोड़े पानी के साथ पीसकर चिकनी
-      चटनी बना लें।
+    - नारियल, अदरक, मिर्च, नींबू का रस और नमक को थोड़े पानी के साथ पीसकर चिकनी चटनी
+      बना लें।
     - थोड़ा नारियल तेल गरम करें, राई और करी पत्ता चटकाएँ, और चटनी पर डाल दें।
     - चीला, डोसा, इडली या चावल के साथ ताज़ा परोसें।

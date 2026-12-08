@@ -94,7 +94,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `menu.next7` | recipes on the next 7 days; main meals without one are listed | App: `weekMenus[].days[].slots[].recipe` | Auto (+LOOK) |
 | `menu.recipes` | recipe pack non-empty | App: `recipePack` | Auto |
 | `menu.grocery` | a grocery list exists | App: `grocery`, else `clients/<id>/meal-plans/<slug>-grocery.yaml` | Auto |
-| `food.vs_plan` | menu and grocery list follow the plan's own eat-less list (juice → whole fruit; chaat masala, black salt) | `menu_vs_plan.py::menu_clashes`, `scrub_grocery_items` | Auto |
+| `food.vs_plan` | menu and grocery list follow the plan's own eat-less list (juice → whole fruit; chaat masala, black salt; since 8 Dec also chocolate / brands like Lindor, sweets, ready masalas, bread, cheese, sauces, biryani, alcohol — reported, not rewritten) | `menu_vs_plan.py::menu_clashes`, `scrub_grocery_items` | Auto |
 | `food.salt` | high-BP client: no hidden salt (kala namak, chaat masala, pickle, papad, namkeen, baking soda, soy/tamari, masala chana, salted nuts) — a negated mention ("no salt or chaat masala") and "unsalted" pass | dishes, swaps, recipe titles, grocery item names | Auto |
 | `food.herb_in_meal` | no herb or medicinal preparation as a meal (ashwagandha milk, aloe drink, triphala, churna) | same | Auto |
 | `food.condition_name` | no dish named for a condition ("Cooked Apple … for Diarrhea", "diabetic", "detox") | same | Auto |
@@ -109,6 +109,11 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `food.swap` | every meal slot with other dishes offers "Swap this meal" | App: `mealExtra[slot].swaps` | Auto |
 | `food.grocery_treat` | no treat on the shopping list (chocolate, truffles, mithai, biscuits, cake, namkeen): a prescribed list reads as "buy this" (cl-911: Lindor, which the plan says to cut) | grocery items | Auto |
 | `food.recipe_dal` | a dish named "dal" opens a recipe with a lentil in it (the catalogue Palak dal is spinach only) | App: slot `dish` vs `recipe.ingredients` | Auto |
+| `food.recipe_text` | no recipe sheet lists a generic "vegetable" with none named, or repeats a word ("Blend coconut, coconut, …") (cl-911: Mixed vegetable sabzi, Coconut chutney) | App: slot `recipe` + `mealExtra` ingredients and method | Auto |
+| `food.your_portion` | a recipe sheet with a serving count shows the menu's portion as "Your portion: …" ("3 eggs, serves 2" against a menu of 2 eggs) | App: `mealExtra[slot].serves` / `yourPortion` vs `meals[].components[].portion` | LOOK |
+| `food.time_hint` | when the plan's `meal_timing` gives breakfast a clock time, Today shows it (cl-911 starts work at 3am; the app said "within an hour of waking") | `nutrition.meal_timing` vs App: `meals[breakfast].timeHint` (`meal-time-hint.ts`) | Auto |
+| `food.snack_macros` | a snack's grams are not a whole recipe serving counted for "a small handful" (plain chana read as the masala recipe: 111 g carbs) | App: `meals[snack].macros.carbs_g` > 60 | LOOK |
+| `food.protein_target` | a creatinine or uric acid flagged high holds the protein target at the moderate band (1.0–1.2 g/kg) | `client.yaml#lab_markers[].flag` vs App: `dayTargets.protein` | Auto |
 | `food.grocery_for` | after a menu swap the list no longer buys for the dish that left (eggs for "Bhurji", cucumber for "Kachumber") | grocery `for` labels vs `app_menu` slots' `original:` | LOOK |
 | `food.eat_out` | high-BP client: the eating-out guide's picks carry no hidden salt (FAIL; "very little soy sauce" = LOOK) and street food (bhel, chaat) says "no chaat masala" (LOOK) | plan `eating_out[].situations[].choose` | Auto |
 
@@ -136,6 +141,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `practice.breath_length` | the breathing player runs as long as the practice says, within 25% (cl-911: "five minutes … about six breaths a minute" played 6 rounds = 1 minute) | App: `breathwork.rounds × phases` vs "N minutes" in the practice | Auto |
 | `ritual.contra` | no morning ritual contraindicated for this client (warm ghee water: dyslipidemia / fatty liver; soaked raisins: diabetes / metabolic syndrome) — remove it **and** add the slug to `client.yaml#declined_remedies`, or the engine re-adds it | catalogue `contraindications` through `supplement_clash.condition_clashes` + `food_cautions.remedy_contraindication_hits`, record + implied conditions | Auto |
 | `ritual.fit` | each ritual is there for something this client has (`morning_rituals.py` matched cl-911's on stress / acidity, none on BP) | catalogue `indications` vs plan topics | LOOK |
+| `ritual.generic` | a ritual matched only on a generic topic (stress, anxiety, fatigue) whose client-facing reason speaks of other things (cl-911's soaked raisins: regularity, bladder, iron) — the engine no longer adds these | `morning_rituals.py::_generic_only` | LOOK |
 | `ritual.morning_drink` | a morning drink, if the coach expects one | plan remedies with a waking / morning timing | LOOK |
 
 ### 7. Supplements
@@ -165,6 +171,8 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `labs.results_shared` | labs on file → results shared (coach decision: ask her) | `client.yaml#results_shared_on` | Auto (LOOK) |
 | `labs.vault` | lab vault populated | App: `labVault.groups` | Auto |
 | `labs.body_age` | body age shows once results are shared | App: `sq.results.bodyAge` | Auto (LOOK) |
+| `labs.vault_group` | results filed by system: no blood marker under Urine or Stool, no absolute count read as a % (cl-911: urea under Gut, AST under Adrenal, WBC under Stool, bilirubin under Urine) | App: `labVault.groups[].markers` (`lab-vault.ts::markerSystem`, `unitScale`) | Auto |
+| `labs.sex_band` | a result whose usual range differs by sex shows the client's own band (a man's haematocrit 47.3% read "above 36–46", the female band); no sex on record = no range (LOOK) | catalogue `ranges_by_sex` vs App: `labVault…conventional` | Auto |
 | `labs.fasting_meds` | a client on a sugar-lowering medicine with a fasting test is told how to handle the dose that morning | `match_drugs` class vs order `fasting_required` | LOOK |
 | `labs.bp_screen` | high BP → aldosterone + renin ordered, referred or on file | plan `lab_orders`, `referrals`, markers | Auto (LOOK) |
 | `labs.due_week` | a lab order whose reason says to draw it WITH another test has that test's `due_in_weeks` (cl-911's cystatin C fell back to week 11 instead of week 2) | plan `lab_orders[]` | Auto |
@@ -175,6 +183,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 |---|---|---|---|
 | `app.staged` | every `_APP_CLIENT_KEYS` key set on the Mac matches `~/fm-plans-staging` (the Fly app reads only staging) | `app-staging-action.py::_APP_CLIENT_KEYS` | Auto |
 | `app.staged_plan` | the published plan is staged and current | `fm-plans-staging/published/<slug>*.yaml` `updated_at` | Auto |
+| `app.payload_private` | the lab orders sent to the phone carry no internal field (our cost, recommended_by, Razorpay ids, the booking stamp, order notes) | App: `labOrders[]` keys (`lab-orders.ts::clientLabOrderView`) | Auto |
 | `app.loads` | the app renders, in the expected mode (ACTIVE / MAINTENANCE) | local `/app/<token>` | Auto (LOOK on mode) |
 | `app.plan` | the app shows the plan being checked | App: `planSlug` | Auto |
 | `app.fly` | Fly serves this client's data | Fly `/app/<token>/print?show=menu` (logs no open) | Auto |
@@ -253,14 +262,12 @@ The assistant fixes code and checklist errors. Plan and client-data changes go t
 every run until a check covers them:
 - Is a BP medicine on the record for a client with raised BP? An empty list hides the drug
   screens (grapefruit with amlodipine).
-- Is the protein target moderate while a kidney test is open (creatinine or uric acid
-  flagged high, cystatin C pending)? `day_targets.py` cuts only at creatinine > 1.3.
+- Is the protein target moderate while a kidney test is open (cystatin C pending)? A high
+  flag on creatinine or uric acid is automated (`food.protein_target`); a pending test is not.
 - Can the client book the plan's NEXT test? A "Rebook" of the whole baseline panel is not it.
-- Are result ranges for the client's sex? The catalogue's haematocrit, RBC and haemoglobin
-  bands are female.
 - Do the plan's "every day" food adds (curd, flaxseed) appear on the menu and the list?
-- Does each recipe sheet match the menu portion (2 eggs, ~120 g meat), not the recipe's
-  "serves 2"?
+- Does the "Your portion" line on each recipe sheet read right (`food.your_portion` LOOKs
+  only when it is missing)?
 - Does each exercise note agree with its steps and video ("turns and tilts" on a chin-tuck
   video), and carry the matched caution's modification (breathe out, trunk above parallel)?
 - Does every "before your blood test" rule also pause strength work and isometric holds?

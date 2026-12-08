@@ -151,6 +151,11 @@ export function MealOverlay({ slot, onClose }: { slot: string; onClose: () => vo
             )}
           </div>
         )}
+        {ex?.yourPortion && (
+          <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+            <b>Your portion:</b> {ex.yourPortion}
+          </p>
+        )}
 
         {/* Everything on the plate for this SLOT — the pre-meal shot, the
             sides, the roti — not the titled dish's ingredients. Those two

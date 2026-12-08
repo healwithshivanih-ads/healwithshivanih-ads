@@ -15,7 +15,7 @@
  */
 import { NextResponse } from "next/server";
 import { loadLabProvider, orderProviderSlug } from "@/lib/fmdb/lab-providers";
-import { loadClientOrders, createRecommendedOrder, type RecommendAddon } from "@/lib/fmdb/lab-orders";
+import { clientLabOrderView, loadClientOrders, createRecommendedOrder, type RecommendAddon } from "@/lib/fmdb/lab-orders";
 import { verifyAppClient } from "@/lib/fmdb/app-auth";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
 
@@ -74,5 +74,6 @@ export async function POST(req: Request) {
   });
   if (!res.ok) return NextResponse.json({ ok: false, error: res.error }, { status: 409 });
 
-  return NextResponse.json({ ok: true, order: res.order });
+  // the phone gets the client view only — never our cost or Razorpay ids
+  return NextResponse.json({ ok: true, order: clientLabOrderView(res.order) });
 }
