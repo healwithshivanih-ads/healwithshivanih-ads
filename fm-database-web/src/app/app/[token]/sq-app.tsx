@@ -36,6 +36,7 @@ import { askChips, looksLikeDishQuestion, notOnListCard, routeAsk, type AskConte
 import { fetchModelCard, handoffText, SqAskView, type AskTurn } from "./sq-ask-ui";
 import { SqCoach, useCoachThread } from "./sq-coach";
 import { HOSTED_TITLES, hostedAvailable, SqHost } from "./sq-host";
+import { shows } from "@/lib/fmdb/app-surfaces";
 import { SqDayGroceries, SqDayRecipeSheet, SqDayRow, SqDayView, SqPrepLine } from "./sq-dayrow";
 import { upcomingDays } from "./sq-days";
 import { SqResultsSheet } from "./sq-results";
@@ -586,15 +587,19 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             onTouchEnd={(e) => {
               const x0 = swipeX.current;
               swipeX.current = null;
-              if (x0 !== null && x0 - e.changedTouches[0].clientX > 60 && days.length > 1) setDayAt(1);
+              if (shows(data.mode, "dayRow") && x0 !== null && x0 - e.changedTouches[0].clientX > 60 && days.length > 1) setDayAt(1);
             }}
           >
           <SqHome
             dayRow={
-              <>
-                <SqDayRow days={days} at={dayAt} pick={setDayAt} />
-                <SqPrepLine next={days[1]} />
-              </>
+              // The stage decides (app-surfaces.ts): maintenance is "a shorter
+              // day", with no day row and no cook-ahead line.
+              shows(data.mode, "dayRow") || shows(data.mode, "cookAhead") ? (
+                <>
+                  {shows(data.mode, "dayRow") && <SqDayRow days={days} at={dayAt} pick={setDayAt} />}
+                  {shows(data.mode, "cookAhead") && <SqPrepLine next={days[1]} />}
+                </>
+              ) : undefined
             }
             data={data}
             moments={moments}
@@ -710,7 +715,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                           <div className="sq-list">
                             {row("menu", "Every meal, day by day")}
                             {row("grocery", "What to buy, ticked off as you go")}
-                            {have.has("menu") && (
+                            {have.has("menu") && shows(data.mode, "printWeek") && (
                               <SqNavRow
                                 title="Print your week"
                                 note="Menu, recipes and shopping list, on paper or as a PDF"
@@ -764,7 +769,11 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                       note={data.travel ? "Your coach has your dates" : "Tell your coach your dates"}
                       onOpen={() => open({ k: "trip" })}
                     />
-                    <SqNavRow title="Your progress" note="How you feel, your readings and your tests, week by week" onOpen={() => open({ k: "progress" })} />
+                    <SqNavRow
+                      title="Your progress"
+                      note={shows(data.mode, "weekCount") ? "How you feel, your readings and your tests, week by week" : "How you feel, your readings and your tests"}
+                      onOpen={() => open({ k: "progress" })}
+                    />
                     <SqNavRow title="Your record" note="Everything you have ticked, day by day" onOpen={() => open({ k: "record" })} />
                     <SqNavRow title="Reminders" note="Your phone reminds you at each supplement time" onOpen={() => open({ k: "remind" })} />
                     <SqNavRow title="Keep the app on your phone" note="Add it to your Home Screen, and what to do if you lose the link" onOpen={() => open({ k: "start" })} />

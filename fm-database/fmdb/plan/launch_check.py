@@ -2021,6 +2021,10 @@ def check_maintenance_app(ctx: Ctx) -> list[Result]:
     if weeks and not seasonal:
         r.append(fail("maintenance.app", f"the maintenance app still serves a weekly menu ({len(weeks)} week(s))",
                       "maintenance has no weekly menu: clear app_menu / set no_weekly_menu on the maintenance plan"))
+    g = ctx.app.get("grocery") or {}
+    if isinstance(g, dict) and any((w.get("items") or []) for w in g.get("weeks") or [] if isinstance(w, dict)):
+        r.append(fail("maintenance.app", "the maintenance app serves a shopping list: maintenance has none (coach, 8 Dec 2026)",
+                      "app-surfaces.ts decides what each stage shows"))
     mode = str(ctx.app.get("mode") or "")
     if mode and mode.upper() != "MAINTENANCE":
         r.append(fail("maintenance.app", f"app mode is {mode}, not MAINTENANCE", "lifecycle / maintenance_status"))

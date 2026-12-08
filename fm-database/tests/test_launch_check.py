@@ -520,6 +520,14 @@ def test_maintenance_seasonal_menu_is_not_a_weekly_menu(tmp_path):
     assert statuses(lc.check_maintenance_app(ctx), "maintenance.app") == ["PASS"]
 
 
+def test_maintenance_app_serving_a_shopping_list_fails(tmp_path):
+    # 8 Dec 2026, cl-019: maintenance has no shopping list.
+    plan = {"is_maintenance": True, "app_menu": {"synced_from": "seasonal_auto", "weeks": []}}
+    ctx = make_ctx(tmp_path, plan=plan, moment="maintenance",
+                   app=app_with(mode="MAINTENANCE", grocery={"weeks": [{"week": 1, "items": [{"name": "oats"}]}]}))
+    assert FAIL_IN(lc.check_maintenance_app(ctx), "maintenance.app")
+
+
 def test_fasting_test_on_glimepiride_is_a_look(tmp_path):
     plan = {"lab_orders": [{"test": "Fasting glucose", "note": "fast 10-12 hours"}]}
     r = lc.check_fasting_meds(make_ctx(tmp_path, client={"current_medications": ["Glimepiride 2 mg"]}, plan=plan))

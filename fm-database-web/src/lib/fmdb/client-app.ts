@@ -86,6 +86,7 @@ import {
   type DiscoverySummary,
   type DiscoveryStage,
 } from "@/lib/fmdb/discovery-tier";
+import { shows } from "@/lib/fmdb/app-surfaces";
 import { resolveAppMode, resolveFinalStretch, GRACE_DAYS, REVIEW_LEAD_DAYS, SHORT_PLAN_MAX_WEEKS, type AppMode, type AppModePlan } from "@/lib/fmdb/app-mode";
 import { parseAppShell } from "@/lib/fmdb/app-shell";
 import { loadTickRows } from "@/lib/fmdb/daily-ticks";
@@ -4773,6 +4774,8 @@ export async function loadClientAppData(
   });
 
   // Shopping list — written by scripts/generate-grocery-list.py; read-only here.
+  // Whether the client SEES it is the stage's call (app-surfaces.ts), applied
+  // where the data is handed to the app.
   let grocery: AppGrocery | null = null;
   const groceryRaw = await readIfExists(path.join(mealPlansDir, `${planSlug}-grocery.yaml`));
   if (groceryRaw) {
@@ -6809,15 +6812,15 @@ export async function loadClientAppData(
   // when the plan behind it carries a future meal start. Without this the app
   // showed the programme's "Your plan starts Monday 14 December" getting-ready
   // view and the first-day start card to a maintenance client (cl-t06, 7 Dec 2026).
-  const inMaintenance = appMode === "MAINTENANCE" || appMode === "GRACE";
-  const shownNotStarted = notStarted && !inMaintenance;
-  const shownStartsInDays = inMaintenance ? 0 : startsInDays;
+  // What the stage shows is ONE table (app-surfaces.ts), not a check per screen.
+  const shownNotStarted = notStarted && shows(appMode, "startCard");
+  const shownStartsInDays = shows(appMode, "startCard") ? startsInDays : 0;
 
   // Maintenance is a deliberately lighter tier — the movement/exercise module is
   // retired (coach decision 2026-09-07: maintenance must not feel like the full
   // plan at a lower price). Zero the sessions so the Practices tab drops its
   // movement lead + list entirely in MAINTENANCE.
-  const exerciseSessionsVisible = appMode === "MAINTENANCE" ? [] : exerciseSessions;
+  const exerciseSessionsVisible = shows(appMode, "movement") ? exerciseSessions : [];
 
   // Programme feedback — ask once at each stage (midpoint / end / 3-month).
   const feedback: AppFeedback = {
@@ -6894,7 +6897,8 @@ export async function loadClientAppData(
     weekMenus,
     menuIsSample,
     recipePack,
-    grocery,
+    // Maintenance has no shopping list (coach, 8 Dec 2026): stage table.
+    grocery: shows(appMode, "shoppingList") ? grocery : null,
     swapGroups,
     msqEntries,
     feedback,
