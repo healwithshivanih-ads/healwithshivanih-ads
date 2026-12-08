@@ -12,6 +12,7 @@ import { cookies } from "next/headers";
 import { loadKitchenSheet } from "@/lib/fmdb/kitchen-sheet";
 import { KitchenSheetPrintButton } from "./kitchen-sheet-controls";
 import type { Bilingual, TranslatedComponent } from "@/lib/fmdb/menu-translate";
+import { PrintFrameRelease } from "../print-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +104,7 @@ export default async function KitchenSheetPage({
         lineHeight: 1.55,
       }}
     >
+      <PrintFrameRelease />
       <style>{`
         @page { margin: 14mm; }
         @media print {

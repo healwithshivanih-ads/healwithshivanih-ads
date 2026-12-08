@@ -11,6 +11,7 @@ import { cookies } from "next/headers";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
 import { madeWithoutForYou } from "@/lib/fmdb/recipe-adapt";
 import { KeepsakePrintButton } from "./keepsake-print-button";
+import { PrintFrameRelease } from "../print-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,7 @@ export default async function KeepsakePage({ params }: { params: Promise<{ token
         lineHeight: 1.6,
       }}
     >
+      <PrintFrameRelease />
       <style>{`
         @page { margin: 16mm; }
         @media print {

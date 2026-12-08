@@ -12,6 +12,7 @@ import { cookies } from "next/headers";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
 import { buildPrintPack, parseSections, parseWeek, type PrintSection } from "@/lib/fmdb/print-pack";
 import { KitchenSheetPrintButton } from "../kitchen-sheet/kitchen-sheet-controls";
+import { PrintFrameRelease } from "../print-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,7 @@ export default async function PrintPage({
         lineHeight: 1.5,
       }}
     >
+      <PrintFrameRelease />
       <style>{`
         @page { margin: 14mm; }
         @media print {
