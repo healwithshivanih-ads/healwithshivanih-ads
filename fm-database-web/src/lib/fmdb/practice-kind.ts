@@ -179,6 +179,29 @@ export function partOfDay(name: string, cadence: string): DayPart {
   return "anytime";
 }
 
+// ── phased cadence ──────────────────────────────────────────────────────────
+
+const PHASE_NUM: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, ten: 10, twelve: 12, fourteen: 14, "twenty-one": 21,
+};
+const PHASED_RE =
+  /^(.*?)\s*\bfor\s+(?:the\s+first\s+)?(\d{1,3}|one|two|three|four|five|six|seven|eight|ten|twelve|fourteen|twenty-one)\s+(days?|weeks?)\b[\s,;:—–-]*(?:and\s+)?then\b[\s,]*(.+)$/i;
+
+/** A cadence written in two phases — "Twice a day for 21 days, then twice a
+ *  week" — is the FIRST phase until that many days of the plan have passed,
+ *  then the second. Read whole, the "a week" won and a three-week twice-daily
+ *  BP log showed as twice a week (cl-911, 7 Dec 2026). `dayOfPlan` is 1 on the
+ *  start day; 0 or less (not started) reads as the first phase. A cadence
+ *  without two phases comes back unchanged. */
+export function currentPhaseCadence(cadence: string, dayOfPlan: number): string {
+  const m = (cadence || "").match(PHASED_RE);
+  if (!m) return cadence;
+  const n = PHASE_NUM[m[2].toLowerCase()] ?? parseInt(m[2], 10);
+  const days = /^week/i.test(m[3]) ? n * 7 : n;
+  if (!m[1].trim() || !m[4].trim() || !days) return cadence;
+  return dayOfPlan <= days ? m[1].trim() : m[4].trim();
+}
+
 /**
  * Classify one practice.
  *
@@ -197,10 +220,10 @@ export function partOfDay(name: string, cadence: string): DayPart {
 export function classifyPracticeKind(
   name: string,
   cadence = "",
-  opts: { override?: unknown; guided?: boolean } = {},
+  opts: { override?: unknown; guided?: boolean; dayOfPlan?: number } = {},
 ): PracticeKindResult {
   const n = name || "";
-  const c = cadence || "";
+  const c = opts.dayOfPlan === undefined ? cadence || "" : currentPhaseCadence(cadence || "", opts.dayOfPlan);
   const text = `${n} ${c}`;
   const part = partOfDay(n, c);
 
