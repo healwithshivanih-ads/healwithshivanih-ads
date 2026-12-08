@@ -641,3 +641,14 @@ def test_wall_sit_before_any_bp_reading_fails(tmp_path):
     plan["lifestyle_practices"][0]["phase"] = None
     app = app_with(body={"latest": {"bpSystolic": 138}})
     assert statuses(lc.check_bp_gate(make_ctx(tmp_path, plan=plan, app=app)), "exercise.bp_gate") == ["PASS"]
+
+
+def test_phase_two_movement_practice_is_not_missing_from_the_app(tmp_path):
+    # cl-911: the wall sit moved to phase 2 (week 4); the app holds it back on purpose
+    pr = {"name": "Wall sit for your blood pressure", "phase": 2, "details": "Hold 2 minutes.",
+          "exercises": [{"exercise": "wall-squat-hold", "level": "BP", "note": "Two-minute holds."}]}
+    r = lc.check_exercise(make_ctx(tmp_path, plan={"lifestyle_practices": [pr]}, app=app_with()))
+    assert "FAIL" not in statuses(r, "exercise.app") and "LOOK" in statuses(r, "exercise.app")
+    pr["phase"] = None
+    r = lc.check_exercise(make_ctx(tmp_path, plan={"lifestyle_practices": [pr]}, app=app_with()))
+    assert "FAIL" in statuses(r, "exercise.app")
