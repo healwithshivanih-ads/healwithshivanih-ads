@@ -2006,18 +2006,25 @@ def check_plan_coverage(ctx: Ctx) -> list[Result]:
 
 
 def check_maintenance_app(ctx: Ctx) -> list[Result]:
-    """Maintenance: the maintenance front, and no weekly menu (the coach's rule)."""
+    """Maintenance: the maintenance front, and no weekly menu (the coach's rule).
+
+    The SEASONAL menu is not a weekly menu: maintenance promises "your menus"
+    (sq-maint.tsx) and the maintenance-menu-seasonal job writes one into
+    app_menu (`synced_from: seasonal_auto`). Only a leftover programme menu
+    fails (8 Dec 2026, cl-019 read as a false FAIL)."""
     if ctx.app is None:
         return [look("maintenance.app", "app not loaded: check it shows the maintenance front, with no weekly menu")]
     r: list[Result] = []
+    menu = (ctx.plan or {}).get("app_menu") or {}
+    seasonal = isinstance(menu, dict) and (menu.get("synced_from") == "seasonal_auto" or bool(menu.get("season")))
     weeks = [w for w in ctx.app.get("weekMenus") or [] if any((d.get("slots") or []) for d in w.get("days") or [])]
-    if weeks:
+    if weeks and not seasonal:
         r.append(fail("maintenance.app", f"the maintenance app still serves a weekly menu ({len(weeks)} week(s))",
                       "maintenance has no weekly menu: clear app_menu / set no_weekly_menu on the maintenance plan"))
     mode = str(ctx.app.get("mode") or "")
     if mode and mode.upper() != "MAINTENANCE":
         r.append(fail("maintenance.app", f"app mode is {mode}, not MAINTENANCE", "lifecycle / maintenance_status"))
-    return r or [ok("maintenance.app", "maintenance front, no weekly menu")]
+    return r or [ok("maintenance.app", "maintenance front, seasonal menu" if weeks else "maintenance front, no weekly menu")]
 
 
 _HYPO_MED = re.compile(r"glimepiride|gliclazide|glipizide|glibenclamide|glyburide|insulin|sulfonylurea|repaglinide", re.I)
