@@ -29,6 +29,7 @@ function payload(week: number, totalWeeks: number): ClientAppData {
   return {
     clientId: "cl-test",
     token: "tok-test-0000000000",
+    mode: "ACTIVE",
     client: { firstName: "Asha", week, totalWeeks, notStarted: false },
     coach: { name: "Zzyzx Qwerty" },
     today: { dow: "Wednesday", dateLabel: "18 November", idx: 2 },

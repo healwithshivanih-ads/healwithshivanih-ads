@@ -36,7 +36,7 @@ import { askChips, looksLikeDishQuestion, notOnListCard, routeAsk, type AskConte
 import { fetchModelCard, handoffText, SqAskView, type AskTurn } from "./sq-ask-ui";
 import { SqCoach, useCoachThread } from "./sq-coach";
 import { HOSTED_TITLES, hostedAvailable, SqHost } from "./sq-host";
-import { shows } from "@/lib/fmdb/app-surfaces";
+import { shows, type Surface } from "@/lib/fmdb/app-surfaces";
 import { SqDayGroceries, SqDayRecipeSheet, SqDayRow, SqDayView, SqPrepLine } from "./sq-dayrow";
 import { upcomingDays } from "./sq-days";
 import { SqResultsSheet } from "./sq-results";
@@ -67,7 +67,7 @@ import { SqCard, SqIcon, SqNavRow, SqSwitchRow, type SqIconName, type SqSheet, t
 import { sessionWhen } from "./ochre-exercise";
 import "./sq.css";
 import { SqOfflineNote } from "./sq-offline";
-import { isMaint, maintLine, monthName, SqMaintRows, SqMaintTop, SqMonthlyCheckinSheet, SqMonthSheet, SqRenewSheet, SqResetSheet, useMonthlySent } from "./sq-maint";
+import { maintLine, monthName, SqMaintRows, SqMaintTop, SqMonthlyCheckinSheet, SqMonthSheet, SqRenewSheet, SqResetSheet, useMonthlySent } from "./sq-maint";
 
 export type { SqShellState } from "./sq-ui";
 
@@ -288,7 +288,10 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
   const { week, totalWeeks } = data.client;
 
   // ── maintenance (sq-maint.tsx) ─────────────────────────────────────────
-  const maint = isMaint(data);
+  // What this stage shows: ONE table (app-surfaces.ts). `maint` = the
+  // maintenance pieces (top cards, monthly check-in) are on for this stage.
+  const on = (x: Surface) => shows(data.mode, x);
+  const maint = on("monthlyCheckin");
   const monthYm = todayYmd.slice(0, 7);
   const [monthSent, markMonthSent] = useMonthlySent();
   const checkinDue = maint && !!monthYm && monthSent !== monthYm;
@@ -522,10 +525,10 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
         <button
           type="button"
           className="sq-ringbtn"
-          aria-label={maint ? `Your progress, ${maintLine(data).toLowerCase()}` : `Your progress, week ${week} of ${totalWeeks}`}
+          aria-label={on("weekCount") ? `Your progress, week ${week} of ${totalWeeks}` : `Your progress, ${maintLine(data).toLowerCase()}`}
           onClick={() => open({ k: "progress" })}
         >
-          <span>{maint ? "Maintenance" : `Week ${week}`}</span>
+          <span>{on("weekCount") ? `Week ${week}` : "Maintenance"}</span>
           <WeekRings week={week} total={totalWeeks} />
         </button>
       </header>
@@ -587,17 +590,17 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             onTouchEnd={(e) => {
               const x0 = swipeX.current;
               swipeX.current = null;
-              if (shows(data.mode, "dayRow") && x0 !== null && x0 - e.changedTouches[0].clientX > 60 && days.length > 1) setDayAt(1);
+              if (on("dayRow") && x0 !== null && x0 - e.changedTouches[0].clientX > 60 && days.length > 1) setDayAt(1);
             }}
           >
           <SqHome
             dayRow={
               // The stage decides (app-surfaces.ts): maintenance is "a shorter
               // day", with no day row and no cook-ahead line.
-              shows(data.mode, "dayRow") || shows(data.mode, "cookAhead") ? (
+              on("dayRow") || on("cookAhead") ? (
                 <>
-                  {shows(data.mode, "dayRow") && <SqDayRow days={days} at={dayAt} pick={setDayAt} />}
-                  {shows(data.mode, "cookAhead") && <SqPrepLine next={days[1]} />}
+                  {on("dayRow") && <SqDayRow days={days} at={dayAt} pick={setDayAt} />}
+                  {on("cookAhead") && <SqPrepLine next={days[1]} />}
                 </>
               ) : undefined
             }
@@ -642,7 +645,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             onBegin={beginPractice}
             open={open}
             movement={
-              data.exerciseSessions.length > 0 ? (
+              on("movement") && data.exerciseSessions.length > 0 ? (
                 <SqCard title="Movement">
                   <div className="sq-list">
                     <SqNavRow
@@ -680,25 +683,32 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             </div>
             {tab === "all" ? (
               <>
-                <SqCard title="Start here">
-                  <div className="sq-list">
-                    <SqNavRow title="How this app works" note="One minute, whenever you need it" onOpen={() => open({ k: "start" })} />
-                    <SqSwitchRow
-                      title="Larger text"
-                      on={state.textLarge}
-                      onNote="On · tap to go back to normal"
-                      offNote="Off · tap to make everything bigger"
-                      onChange={state.setTextLarge}
-                    />
-                  </div>
-                </SqCard>
-                {(data.planRef?.eatingOut || hasPlanRules(data)) && (
+                {/* Every row: the STAGE decides whether it exists (on(),
+                    app-surfaces.ts); the client's DATA decides whether it has
+                    anything to show. Never a check on the mode here. */}
+                {(on("howItWorks") || on("largerText")) && (
+                  <SqCard title="Start here">
+                    <div className="sq-list">
+                      {on("howItWorks") && <SqNavRow title="How this app works" note="One minute, whenever you need it" onOpen={() => open({ k: "start" })} />}
+                      {on("largerText") && (
+                        <SqSwitchRow
+                          title="Larger text"
+                          on={state.textLarge}
+                          onNote="On · tap to go back to normal"
+                          offNote="Off · tap to make everything bigger"
+                          onChange={state.setTextLarge}
+                        />
+                      )}
+                    </div>
+                  </SqCard>
+                )}
+                {((on("planRules") && hasPlanRules(data)) || (on("eatingOut") && data.planRef?.eatingOut)) && (
                   <SqCard title="Your plan">
                     <div className="sq-list">
-                      {hasPlanRules(data) && (
+                      {on("planRules") && hasPlanRules(data) && (
                         <SqNavRow title="Your plan's rules" note="What to have more of, less of, and what to avoid" onOpen={() => open({ k: "rules" })} />
                       )}
-                      {data.planRef?.eatingOut && (
+                      {on("eatingOut") && data.planRef?.eatingOut && (
                         <SqNavRow title="Eating out" note="What to choose and what to skip, away from home" onOpen={() => open({ k: "eatout" })} />
                       )}
                     </div>
@@ -708,82 +718,97 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                   const have = hostedAvailable(data);
                   const row = (id: "menu" | "grocery" | "checkin" | "labs" | "move", note: string) =>
                     have.has(id) ? <SqNavRow key={id} title={HOSTED_TITLES[id]} note={note} onOpen={() => open({ k: "hosted", id })} /> : null;
+                  const menuRow = on("menu") ? row("menu", "Every meal, day by day") : null;
+                  const listRow = on("shoppingList") ? row("grocery", "What to buy, ticked off as you go") : null;
+                  const printRow = on("printWeek") && have.has("menu") ? (
+                    <SqNavRow
+                      title="Print your week"
+                      note="Menu, recipes and shopping list, on paper or as a PDF"
+                      onOpen={() => window.location.assign(`/app/${data.token}/print`)}
+                    />
+                  ) : null;
                   return (
                     <>
-                      {(have.has("menu") || have.has("grocery")) && (
+                      {(menuRow || listRow || printRow) && (
                         <SqCard title="Food">
                           <div className="sq-list">
-                            {row("menu", "Every meal, day by day")}
-                            {row("grocery", "What to buy, ticked off as you go")}
-                            {have.has("menu") && shows(data.mode, "printWeek") && (
-                              <SqNavRow
-                                title="Print your week"
-                                note="Menu, recipes and shopping list, on paper or as a PDF"
-                                onOpen={() => window.location.assign(`/app/${data.token}/print`)}
-                              />
-                            )}
+                            {menuRow}
+                            {listRow}
+                            {printRow}
                           </div>
                         </SqCard>
                       )}
-                      <SqCard title={maint ? "Each month" : "Each week"}>
+                      <SqCard title={on("monthlyCheckin") ? "Each month" : "Each week"}>
                         <div className="sq-list">
-                          {maint ? (
+                          {on("monthlyCheckin") && (
                             <SqNavRow
                               title="Monthly check-in"
                               note={checkinDue ? "Five questions, once a month, for your coach" : `${monthName(monthYm)} sent`}
                               onOpen={() => open({ k: "mcheckin" })}
                             />
-                          ) : (
-                            row("checkin", state.checkinSentWeek >= data.client.week ? `Week ${data.client.week} sent` : "A minute, once a week, for your coach")
                           )}
-                          {maint && data.endgame?.monthlyCard && (
+                          {on("weeklyCheckin") &&
+                            row("checkin", state.checkinSentWeek >= data.client.week ? `Week ${data.client.week} sent` : "A minute, once a week, for your coach")}
+                          {on("monthCard") && data.endgame?.monthlyCard && (
                             <SqNavRow title={`${monthName(data.endgame.monthlyCard.month)}'s card`} note="What to lean into, and ease off" onOpen={() => open({ k: "month" })} />
                           )}
-                          {maint && data.endgame?.backOnTrack && <SqNavRow title="Back on track plan" note="For a flare or a wobble" onOpen={() => open({ k: "reset" })} />}
-                          {maint && <SqNavRow title="Renew" note={maintLine(data)} onOpen={() => open({ k: "renew" })} />}
-                          <SqNavRow
-                            title="Your results"
-                            note={data.sq?.results ? "Body age and your numbers, shared by your coach" : "Your coach shares these with you first"}
-                            onOpen={() => open({ k: "results" })}
-                          />
-                          {row("labs", "Book a test, and the reports you have")}
-                          {row("move", "Your strength session")}
+                          {on("backOnTrack") && data.endgame?.backOnTrack && <SqNavRow title="Back on track plan" note="For a flare or a wobble" onOpen={() => open({ k: "reset" })} />}
+                          {on("renew") && <SqNavRow title="Renew" note={maintLine(data)} onOpen={() => open({ k: "renew" })} />}
+                          {on("results") && (
+                            <SqNavRow
+                              title="Your results"
+                              note={data.sq?.results ? "Body age and your numbers, shared by your coach" : "Your coach shares these with you first"}
+                              onOpen={() => open({ k: "results" })}
+                            />
+                          )}
+                          {on("labs") && row("labs", "Book a test, and the reports you have")}
+                          {on("movement") && row("move", "Your strength session")}
                         </div>
                       </SqCard>
                     </>
                   );
                 })()}
-                {(data.supplements.length > 0 || (data.upcomingSupplements ?? []).length > 0) && (
+                {(on("supplements") || on("orderSupplements")) && (data.supplements.length > 0 || (data.upcomingSupplements ?? []).length > 0) && (
                   <SqCard title="Supplements">
                     <div className="sq-list">
-                      <SqNavRow title="Your supplements" note="What each one is for and when" onOpen={() => open({ k: "supps" })} />
-                      <SqNavRow title="Order supplements" note={`${orderRows(data).length} to order, each with its own shop page`} onOpen={() => open({ k: "order" })} />
+                      {on("supplements") && <SqNavRow title="Your supplements" note="What each one is for and when" onOpen={() => open({ k: "supps" })} />}
+                      {on("orderSupplements") && (
+                        <SqNavRow title="Order supplements" note={`${orderRows(data).length} to order, each with its own shop page`} onOpen={() => open({ k: "order" })} />
+                      )}
                     </div>
                   </SqCard>
                 )}
                 <SqCard title="You">
                   <div className="sq-list">
-                    <SqNavRow title="Log weight or blood pressure" note="Takes ten seconds" onOpen={() => open({ k: "vitals" })} />
-                    <SqNavRow
-                      title={data.travel ? "Your trip" : "Going away?"}
-                      note={data.travel ? "Your coach has your dates" : "Tell your coach your dates"}
-                      onOpen={() => open({ k: "trip" })}
-                    />
-                    <SqNavRow
-                      title="Your progress"
-                      note={shows(data.mode, "weekCount") ? "How you feel, your readings and your tests, week by week" : "How you feel, your readings and your tests"}
-                      onOpen={() => open({ k: "progress" })}
-                    />
-                    <SqNavRow title="Your record" note="Everything you have ticked, day by day" onOpen={() => open({ k: "record" })} />
-                    <SqNavRow title="Reminders" note="Your phone reminds you at each supplement time" onOpen={() => open({ k: "remind" })} />
-                    <SqNavRow title="Keep the app on your phone" note="Add it to your Home Screen, and what to do if you lose the link" onOpen={() => open({ k: "start" })} />
-                    <SqSwitchRow
-                      title="Track every item on Home"
-                      on={track}
-                      onNote="On · ticks and your daily count show on Home"
-                      offNote="Off · Home stays simple"
-                      onChange={setTrack}
-                    />
+                    {on("vitals") && <SqNavRow title="Log weight or blood pressure" note="Takes ten seconds" onOpen={() => open({ k: "vitals" })} />}
+                    {on("travel") && (
+                      <SqNavRow
+                        title={data.travel ? "Your trip" : "Going away?"}
+                        note={data.travel ? "Your coach has your dates" : "Tell your coach your dates"}
+                        onOpen={() => open({ k: "trip" })}
+                      />
+                    )}
+                    {on("progress") && (
+                      <SqNavRow
+                        title="Your progress"
+                        note={on("weekCount") ? "How you feel, your readings and your tests, week by week" : "How you feel, your readings and your tests"}
+                        onOpen={() => open({ k: "progress" })}
+                      />
+                    )}
+                    {on("record") && <SqNavRow title="Your record" note="Everything you have ticked, day by day" onOpen={() => open({ k: "record" })} />}
+                    {on("reminders") && <SqNavRow title="Reminders" note="Your phone reminds you at each supplement time" onOpen={() => open({ k: "remind" })} />}
+                    {on("homeScreen") && (
+                      <SqNavRow title="Keep the app on your phone" note="Add it to your Home Screen, and what to do if you lose the link" onOpen={() => open({ k: "start" })} />
+                    )}
+                    {on("trackToggle") && (
+                      <SqSwitchRow
+                        title="Track every item on Home"
+                        on={track}
+                        onNote="On · ticks and your daily count show on Home"
+                        offNote="Off · Home stays simple"
+                        onChange={setTrack}
+                      />
+                    )}
                   </div>
                 </SqCard>
               </>

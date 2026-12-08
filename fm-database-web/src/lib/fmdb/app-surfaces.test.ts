@@ -27,6 +27,20 @@ describe("what each stage shows", () => {
     }
   });
 
+  it("maintenance keeps the menu (recipes and swaps), results, tests and supplements", () => {
+    for (const s of ["menu", "results", "labs", "supplements", "orderSupplements", "planRules", "vitals", "progress"] as const) {
+      expect(shows("MAINTENANCE", s)).toBe(true);
+    }
+  });
+
+  it("after it runs out, nothing keeps running (6 Dec canvas: recipes, supplement links, tests)", () => {
+    for (const s of ["menu", "shoppingList", "movement", "weeklyCheckin", "monthlyCheckin", "renew", "dayRow"] as const) {
+      expect(shows("LIBRARY", s)).toBe(false);
+    }
+    expect(shows("LIBRARY", "orderSupplements")).toBe(true);
+    expect(shows("LIBRARY", "labs")).toBe(true);
+  });
+
   it("covers every mode, and an unknown mode shows nothing extra", () => {
     expect(Object.keys(STAGE_SURFACES).sort()).toEqual(["ACTIVE", "GRACE", "LIBRARY", "MAINTENANCE", "REVIEW"]);
     expect(shows("SOMETHING_NEW", "shoppingList")).toBe(false);
