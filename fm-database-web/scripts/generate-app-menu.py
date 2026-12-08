@@ -285,7 +285,7 @@ def main() -> int:
 
     # The plan's own "eat less" list (cl-911: juice and masala chana served
     # against it). Told up front here; enforced after the model below.
-    _cut = reduced_items(plan.get("nutrition") or {})
+    _cut = reduced_items(plan.get("nutrition") or {}, plan.get("lifestyle_practices"))
     _cut_block = plan_cut_block(_cut)
     if _cut_block:
         prompt += "\n\n" + _cut_block

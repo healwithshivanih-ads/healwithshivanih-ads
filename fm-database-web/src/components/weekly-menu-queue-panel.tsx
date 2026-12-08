@@ -230,7 +230,7 @@ export function WeeklyMenuQueuePanel({ names }: { names: Record<string, string> 
                   )}
                   {r.gramsIssues ? (
                     <span style={{ display: "block", color: "#b3402a", fontSize: 11.5, marginTop: 2 }}>
-                      ⚠ {r.gramsIssues} meal{r.gramsIssues === 1 ? "" : "s"} with grams that don&apos;t add up — open the client to check before approving
+                      ⚠ {r.gramsIssues} meal{r.gramsIssues === 1 ? "" : "s"} to check (grams that don&apos;t add up, or a food the plan cuts) — open the client before approving
                     </span>
                   ) : null}
                 </span>

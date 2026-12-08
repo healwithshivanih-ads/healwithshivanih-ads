@@ -531,7 +531,7 @@ export function AppPreviewPanel({
                 )}
                 {gramsToReview(weekly.pending).length > 0 && (
                   <div style={{ fontSize: 12, margin: "8px 0", color: "#b3402a" }}>
-                    <strong>Grams that don&apos;t add up</strong> — fix the line or the recipe before approving:
+                    <strong>Check before approving</strong> — grams that don&apos;t add up, or a food the plan cuts:
                     <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
                       {gramsToReview(weekly.pending).slice(0, 8).map((f, i) => (
                         <li key={i}>
