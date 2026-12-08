@@ -102,6 +102,20 @@ export default async function PrintPage({
           .no-print { display: none !important; }
           .pr-day, .pr-recipe, .pr-group { break-inside: avoid; }
           .pr-break { break-before: page; }
+          /* Paper is wider than a phone: two columns and tighter type halve
+             the recipes (21 pages for a week, Dec 2026) and the list. */
+          .pr-cols { column-count: 2; column-gap: 8mm; }
+          .pr-recipes { font-size: 12px; line-height: 1.38; }
+          .pr-recipes article { padding: 6px 0 !important; }
+          .pr-recipes h3 { font-size: 14px !important; }
+          .pr-recipes ul, .pr-recipes ol { font-size: 12px !important; margin-bottom: 4px !important; }
+          .pr-recipes li { margin-bottom: 1px !important; }
+          /* Columns drop outside list markers: keep the bullets and step numbers. */
+          .pr-recipes ul, .pr-recipes ol { list-style-position: inside; padding-left: 0 !important; }
+          .pr-recipes ul { list-style-type: disc; }
+          .pr-recipes ol { list-style-type: decimal; margin-top: 3px !important; }
+          .pr-cols .pr-group div { font-size: 12.5px !important; padding: 1px 0 !important; }
+          .pr-shop-head { break-after: avoid; }
           body { background: #fff !important; }
         }
         .pr-check { display: inline-block; width: 12px; height: 12px; border: 1.5px solid ${MUTED}; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
@@ -177,6 +191,7 @@ export default async function PrintPage({
       {sections.includes("recipes") && (
         <section className={sections[0] !== "recipes" ? "pr-break" : undefined} style={{ marginTop: 28 }}>
           {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Recipes</h2>}
+          <div className="pr-cols pr-recipes">
           {pack.recipes.length === 0 && (
             <p style={{ color: MUTED }}>No recipes are needed for these days: every meal is simple to put together.</p>
           )}
@@ -209,6 +224,7 @@ export default async function PrintPage({
               )}
             </article>
           ))}
+          </div>
         </section>
       )}
 
@@ -216,7 +232,7 @@ export default async function PrintPage({
         <section className={sections[0] !== "grocery" ? "pr-break" : undefined} style={{ marginTop: 28 }}>
           {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Shopping list</h2>}
           <p style={{ color: MUTED, fontSize: 13, margin: "0 0 12px" }}>Quantities are for one person: multiply for the family pot.</p>
-          {pack.grocery.length === 0 && pack.staples.length === 0 && (
+          {pack.shops.length === 0 && (
             <p style={{ color: MUTED }}>Your shopping list for these days is not ready yet.</p>
           )}
           {pack.swaps.length > 0 && (
@@ -245,30 +261,46 @@ export default async function PrintPage({
               ))}
             </div>
           )}
-          {pack.grocery.map((g) => (
-            <div key={g.category} className="pr-group" style={{ marginBottom: 14 }}>
-              <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>{g.category}</h3>
-              {g.items.map((it) => (
-                <div key={it.item} style={{ fontSize: 14, padding: "2px 0" }}>
-                  <span className="pr-check" />
-                  {it.item}
-                  {it.qty ? <span style={{ color: MUTED }}> · {it.qty}</span> : null}
-                </div>
-              ))}
+          {pack.shops.map((shop, si) => (
+            <div key={shop.week} className={si > 0 ? "pr-break" : undefined} style={si > 0 ? { marginTop: 28 } : undefined}>
+              {pack.shops.length > 1 && (
+                <h3 className="pr-shop-head" style={{ margin: "0 0 2px", fontSize: 17, color: INK }}>
+                  Week {shop.week} shop{shop.span ? ` · ${shop.span}` : ""}
+                </h3>
+              )}
+              {pack.shops.length > 1 && (
+                <p style={{ color: MUTED, fontSize: 13, margin: "0 0 12px" }}>
+                  {si === 0 ? "A whole week's food. Your days run on into the next menu week, which has its own list below." : "The next menu week's food, for when that week starts."}
+                </p>
+              )}
+              <div className="pr-cols">
+                {shop.grocery.map((g) => (
+                  <div key={g.category} className="pr-group" style={{ marginBottom: 14 }}>
+                    <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>{g.category}</h3>
+                    {g.items.map((it) => (
+                      <div key={it.item} style={{ fontSize: 14, padding: "2px 0" }}>
+                        <span className="pr-check" />
+                        {it.item}
+                        {it.qty ? <span style={{ color: MUTED }}> · {it.qty}</span> : null}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+                {shop.staples.length > 0 && (
+                  <div className="pr-group" style={{ marginBottom: 14 }}>
+                    <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>Check you have</h3>
+                    {shop.staples.map((it) => (
+                      <div key={it.item} style={{ fontSize: 14, padding: "2px 0" }}>
+                        <span className="pr-check" />
+                        {it.item}
+                        {it.qty ? <span style={{ color: MUTED }}> · {it.qty}</span> : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           ))}
-          {pack.staples.length > 0 && (
-            <div className="pr-group" style={{ marginTop: 18 }}>
-              <h3 style={{ margin: "0 0 6px", fontSize: 15, color: FOREST }}>Check you have</h3>
-              {pack.staples.map((it) => (
-                <div key={it.item} style={{ fontSize: 14, padding: "2px 0" }}>
-                  <span className="pr-check" />
-                  {it.item}
-                  {it.qty ? <span style={{ color: MUTED }}> · {it.qty}</span> : null}
-                </div>
-              ))}
-            </div>
-          )}
         </section>
       )}
     </main>

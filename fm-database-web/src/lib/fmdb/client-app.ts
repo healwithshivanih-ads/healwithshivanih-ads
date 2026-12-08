@@ -364,6 +364,7 @@ import { clientifyWhy, clientifyPracticeDetail, clientFacingWhy } from "./client
 import { scrubAuthors } from "./client-app-authors";
 import { formatIngredientChip } from "./ingredient-chip";
 import { remedySlots, REMEDY_SLOT_LABEL } from "./remedy-slots";
+import { mergeGroceryLines } from "./grocery-merge";
 import { remediesForReminders } from "./remedy-reminder-source";
 import {
   FEEDBACK_STAGES,
@@ -4778,7 +4779,11 @@ export async function loadClientAppData(
   if (groceryRaw) {
     try {
       const g = yaml.load(groceryRaw) as AppGrocery;
-      if (g && Array.isArray(g.weeks) && g.weeks.length) grocery = g;
+      if (g && Array.isArray(g.weeks) && g.weeks.length) {
+        // One line per food: the generator sometimes lists a food twice in a
+        // week ("Dahi" as a staple and again for recipes). grocery-merge.ts.
+        grocery = { ...g, weeks: g.weeks.map((w) => ({ ...w, items: mergeGroceryLines(w.items ?? []) })) };
+      }
     } catch {
       /* malformed file — app simply shows no list */
     }

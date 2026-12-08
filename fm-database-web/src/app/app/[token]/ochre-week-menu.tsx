@@ -404,7 +404,7 @@ export function GroceryOverlay({ onClose }: { onClose: () => void }) {
           item you can&apos;t find for a plan-approved swap.
         </div>
         <a
-          href={`/app/${data.token}/print?show=grocery`}
+          href={`/app/${data.token}/print?show=grocery${week ? `&week=${week.week}` : ""}`}
           style={{ display: "inline-block", marginTop: 10, fontSize: 13.5, fontWeight: 600, color: "var(--forest)" }}
         >
           🖨️ Print this list

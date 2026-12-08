@@ -51,7 +51,7 @@ describe("print pack", () => {
     expect(pack.days[0].slots[1].dish).toBe("Pomegranate seeds (small bowl)");
   });
 
-  it("lists the shopping for the weeks being printed, staples apart and no repeats", () => {
+  it("gives each menu week the printed days touch its own shop, staples apart", () => {
     const grocery: AppGrocery = {
       weeks: [
         { week: 1, items: [
@@ -67,11 +67,16 @@ describe("print pack", () => {
     };
     const pack = buildPrintPack([week(1, { current: true, today: 3 }), week(2), week(3)], grocery);
     expect(pack.weeks).toEqual([1, 2]);
-    expect(pack.grocery).toEqual([
+    // Never blended: week 2 keeps its own moong dal, and week 3 is not printed.
+    expect(pack.shops.map((s) => s.week)).toEqual([1, 2]);
+    expect(pack.shops[0].grocery).toEqual([{ category: "Dals & legumes", items: [{ item: "Moong dal", qty: "500 g" }] }]);
+    expect(pack.shops[0].staples).toEqual([{ item: "Jeera" }]);
+    expect(pack.shops[1].grocery).toEqual([
       { category: "Dals & legumes", items: [{ item: "Moong dal", qty: "500 g" }] },
       { category: "Vegetables & fresh", items: [{ item: "Guava", qty: "4" }] },
     ]);
-    expect(pack.staples).toEqual([{ item: "Jeera" }]);
+    expect(pack.shops[1].staples).toEqual([]);
+    expect(pack.shops[0].span).toMatch(/^Mon.* to Sun/);
   });
 
   it("prints a whole menu week when one is asked for, with that week's shopping", () => {
@@ -86,7 +91,8 @@ describe("print pack", () => {
     const pack = buildPrintPack(menus, grocery, 1);
     expect(pack.days.map((d) => d.dow)).toEqual(DOWS);
     expect(pack.weeks).toEqual([1]);
-    expect(pack.grocery).toEqual([{ category: "Dals & legumes", items: [{ item: "Moong dal" }] }]);
+    expect(pack.shops).toHaveLength(1);
+    expect(pack.shops[0].grocery).toEqual([{ category: "Dals & legumes", items: [{ item: "Moong dal" }] }]);
   });
 
   it("lists what each swapped meal needs, for the weeks being shopped for", () => {
