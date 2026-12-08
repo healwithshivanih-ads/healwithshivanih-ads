@@ -23,9 +23,13 @@ Written-back keys on a recipe (see compute_recipe_nutrients):
   nutrient_basis:         "ingredient_table_v1"
   nutrients_computed_at:  ISO date
 
-kcal_per_serving (basis ai_haiku) is intentionally NOT touched — the app's
-weight-loss tracking reads it; nutrients_per_serving.kcal is the
-table-derived figure and the two are reported side by side in backfill.
+kcal_per_serving is what the client app multiplies by the menu portion for a
+meal's calories (meal-macros.ts mealKcal), so it must be THIS figure:
+apply_to_recipe keeps kcal_per_serving / approx_kcal_per_serving / kcal_total
+/ protein_g in step with nutrients_per_serving wherever a recipe carries them
+(8 Dec 2026 — 119 recipes still showed a stale June ai_haiku figure, e.g.
+vegetable paniyaram at 61 kcal a serving against 303 from its own
+ingredients). fm-database/tests/test_recipe_kcal_consistency.py pins it.
 """
 from __future__ import annotations
 
@@ -167,15 +171,21 @@ class NutrientTable:
         # longest-first so "coconut sugar" wins over "coconut"
         self.sorted_aliases = sorted(self.alias_index, key=len, reverse=True)
         self._scanner_cache: "re.Pattern[str] | None" = None
+        self._match_res: "list[tuple[str, re.Pattern[str]]] | None" = None
 
     def match(self, norm: str) -> str | None:
         if norm in self.alias_index:
             return self.alias_index[norm]
-        for a in self.sorted_aliases:
-            if len(a) < 4:
-                continue
-            # word-boundary substring, tolerant of a trailing plural s/es
-            if re.search(rf"(?<![a-z]){re.escape(a)}(?:e?s)?(?![a-z])", norm):
+        # word-boundary substring, tolerant of a trailing plural s/es. The
+        # patterns are compiled once: rebuilding ~2,000 of them per call
+        # overflowed re's own cache and made a full-library recompute ~20 s.
+        if self._match_res is None:
+            self._match_res = [
+                (a, re.compile(rf"(?<![a-z]){re.escape(a)}(?:e?s)?(?![a-z])"))
+                for a in self.sorted_aliases if len(a) >= 4
+            ]
+        for a, rx in self._match_res:
+            if rx.search(norm):
                 return self.alias_index[a]
         return None
 
@@ -269,6 +279,9 @@ def parse_qty(qty: Any) -> float | None:
         return 3.0
     for ch, val in _FRACTIONS.items():
         s = s.replace(ch, f" {val} ")
+    # "1½" became "1 0.5" above — a whole number plus a vulgar fraction is a
+    # sum. Without this "1½ cups besan" read as 1 cup.
+    s = re.sub(r"(?<![\d.])(\d+)\s+(0\.\d+)", lambda m: str(int(m.group(1)) + float(m.group(2))), s)
     s = s.replace("–", "-").replace("—", "-")
     s = re.sub(r"\s*-\s*", "-", s).strip()
     m = re.match(r"^(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)$", s)
@@ -289,7 +302,7 @@ def parse_qty(qty: Any) -> float | None:
 
 
 _EMBEDDED_QTY = re.compile(
-    r"^\s*([\d/.\s\-–¼½¾⅓⅔]*\d[\d/.\s\-–¼½¾⅓⅔]*)\s*"
+    r"^\s*([\d/.\s\-–¼½¾⅓⅔]*[\d¼½¾⅓⅔][\d/.\s\-–¼½¾⅓⅔]*)\s*"
     r"(tsp|tbsp|cups?|g|kg|ml|oz|lb|pinch(?:es)?|inch(?:es)?|cloves?|leaves)?\s+(.+)$"
 )
 
@@ -299,9 +312,21 @@ def extract_embedded_qty(raw_item: str) -> tuple[str, str] | None:
     fields — e.g. {'item': '3 eggs'} or {'item': '1 tsp coconut oil'}.
     Returns (qty, unit) when the leading amount parses, else None."""
     m = _EMBEDDED_QTY.match(str(raw_item or ""))
-    if not m:
-        return None
-    return m.group(1).strip(), (m.group(2) or "").strip()
+    if m:
+        return m.group(1).strip(), (m.group(2) or "").strip()
+    # The amount can also come AFTER the food — "Kodo millet, 100 g",
+    # "Moong dal, whole — 1/2 cup", "apple, medium 1 (150 g)". Only a number
+    # WITH a unit counts here, so "juice of 1 lime" is left alone.
+    t = _TRAILING_QTY.search(str(raw_item or ""))
+    if t:
+        return t.group(1).strip(), t.group(2).strip()
+    return None
+
+
+_TRAILING_QTY = re.compile(
+    r"(?<![\w/.])(\d+(?:\.\d+)?(?:\s+\d+/\d+|/\d+)?|[¼½¾⅓⅔])\s*"
+    r"(tsp|tbsp|cups?|g|kg|ml|oz|lb)(?![a-z])"
+)
 
 
 _SIZE_FACTORS = {"small": 0.7, "medium": 1.0, "large": 1.4}
@@ -322,14 +347,28 @@ _FUZZY_UNIT_GRAMS = {
 }
 
 
-def _cup_grams(entry: dict) -> float:
+def _cup_grams(entry: dict, norm_item: str = "") -> float:
     d = (entry.get("density") or {})
+    # Same idea as piece_g_by_alias: peanut butter is filed under `peanuts`
+    # (so a peanut screen still sees it) but a cup of it weighs 258 g, not 146.
+    by_alias = d.get("cup_g_by_alias") or {}
+    for alias in sorted(by_alias, key=len, reverse=True):
+        if re.search(rf"(?<![a-z]){re.escape(alias)}(?:e?s)?(?![a-z])", norm_item):
+            return float(by_alias[alias])
     g = d.get("g_per_cup")
     return float(g) if g else 120.0
 
 
-def _piece_grams(entry: dict, category: str) -> float:
+def _piece_grams(entry: dict, category: str, norm_item: str = "") -> float:
     d = (entry.get("density") or {})
+    # One entry can hold foods of very different piece sizes: `onion` carries
+    # spring onion and shallot as aliases (they must stay onion for the
+    # allium / raw-onion screens), but a spring onion is ~15 g, not a 110 g
+    # onion — "3 spring onions" was read as a third of a kilo of onion.
+    by_alias = d.get("piece_g_by_alias") or {}
+    for alias in sorted(by_alias, key=len, reverse=True):
+        if re.search(rf"(?<![a-z]){re.escape(alias)}(?:e?s)?(?![a-z])", norm_item):
+            return float(by_alias[alias])
     g = d.get("g_per_piece")
     if g:
         return float(g)
@@ -350,8 +389,15 @@ def ingredient_grams(qty: Any, unit: Any, entry: dict, norm_item: str) -> float 
     # noun echoes with an alternative baked in — keep the first alternative
     unit_s = re.sub(r"\([^)]*\)", "", unit_s)
     unit_s = re.split(r"\s+or\s+", unit_s)[0].strip()
+    # spelled-out units: "2 tablespoon" fell through to the noun-echo branch
+    # and was read as 2 PIECES (60 g of wine in a soup, 8 x 30 g of soba)
+    unit_s = re.sub(r"^heaping\s+", "", unit_s)
+    unit_s = re.sub(r"^tablespoons?\b", "tbsp", unit_s)
+    unit_s = re.sub(r"^teaspoons?\b", "tsp", unit_s)
+    unit_s = re.sub(r"^ounces?\b", "oz", unit_s)
+    unit_s = re.sub(r"^quarts\b", "quart", unit_s)
     category = entry.get("category", "other")
-    cup = _cup_grams(entry)
+    cup = _cup_grams(entry, norm_item)
 
     # unit strings that carry their own quantity semantics
     if unit_s in ("to taste",):
@@ -374,8 +420,8 @@ def ingredient_grams(qty: Any, unit: Any, entry: dict, norm_item: str) -> float 
             # No amount anywhere ("salt", "ghee to cook", garnish rows):
             # one piece when countable, else a modest category default.
             d = entry.get("density") or {}
-            if d.get("g_per_piece"):
-                return float(d["g_per_piece"])
+            if d.get("g_per_piece") or d.get("piece_g_by_alias"):
+                return _piece_grams(entry, category, norm_item)
             return {
                 "spice": 2.0, "herb": 3.0, "oil_fat": 5.0, "condiment": 5.0,
                 "sweetener": 5.0, "liquid": 0.0, "leafy": 10.0,
@@ -417,14 +463,14 @@ def ingredient_grams(qty: Any, unit: Any, entry: dict, norm_item: str) -> float 
     if unit_s in ("part", "parts"):
         return q * cup / 48  # spice-mix proportions: read one part as one tsp
     if unit_s in _SIZE_FACTORS:
-        return q * _piece_grams(entry, category) * _SIZE_FACTORS[unit_s]
+        return q * _piece_grams(entry, category, norm_item) * _SIZE_FACTORS[unit_s]
     if unit_s in ("piece", "pieces", "whole", "") or unit_s.startswith("whole "):
-        return q * _piece_grams(entry, category)
+        return q * _piece_grams(entry, category, norm_item)
     # unit is itself a noun echo ("lemon", "lime", "almonds", "eggs...") —
     # treat as pieces of the matched entry
     if re.fullmatch(r"[a-z' \-]+", unit_s):
         size = next((f for w, f in _SIZE_FACTORS.items() if w in unit_s), 1.0)
-        return q * _piece_grams(entry, category) * size
+        return q * _piece_grams(entry, category, norm_item) * size
     return None
 
 
@@ -568,3 +614,26 @@ def apply_to_recipe(recipe: dict, result: dict) -> None:
     # The per-line breakdown the per-client adaptation subtracts from.
     recipe["nutrient_lines"] = result["lines"]
     recipe["nutrient_servings"] = result["servings"]
+    sync_kcal_fields(recipe)
+
+
+def sync_kcal_fields(recipe: dict) -> None:
+    """Make the recipe's other calorie / protein fields agree with
+    nutrients_per_serving. Only fields the recipe already carries are touched
+    (an approx-only recipe does not gain a kcal_per_serving the app would
+    start reading). kcal_total = per serving x servings."""
+    ps = recipe.get("nutrients_per_serving") or {}
+    if "kcal" not in ps:
+        return
+    k = int(round(float(ps["kcal"])))
+    if "kcal_per_serving" in recipe and recipe["kcal_per_serving"] != k:
+        recipe["kcal_per_serving"] = k
+        recipe["kcal_computed_at"] = date.today().isoformat()
+    if "kcal_per_serving" in recipe:
+        recipe["kcal_basis"] = "ingredient_table_v1"
+    if "approx_kcal_per_serving" in recipe:
+        recipe["approx_kcal_per_serving"] = k
+    if "kcal_total" in recipe:
+        recipe["kcal_total"] = int(round(k * parse_servings(recipe.get("servings"))))
+    if "protein_g" in recipe and "protein_g" in ps:
+        recipe["protein_g"] = ps["protein_g"]

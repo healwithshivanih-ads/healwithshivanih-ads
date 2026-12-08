@@ -70,7 +70,7 @@ prep_time_min: 12
 cook_time_min: 25
 approx_kcal_per_serving: 413
 kcal_is_estimate: true
-protein_g: 12.0
+protein_g: 13.7
 good_for:
 - agni-digestive-fire
 - gut-microbiome
@@ -97,7 +97,7 @@ status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
 kcal_per_serving: 413
-kcal_total: 520
+kcal_total: 826
 kcal_basis: ingredient_table_v1
 kcal_computed_at: '2026-06-13'
 nutrients_per_serving:

@@ -73,7 +73,7 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 30
-approx_kcal_per_serving: 446
+approx_kcal_per_serving: 337
 kcal_is_estimate: true
 good_for:
 - agni-digestive-fire
@@ -104,32 +104,29 @@ updated_at: '2026-07-13'
 updated_by: Shivani
 provenance: ingested_my_weekend_kitchen_ebook
 nutrients_per_serving:
-  kcal: 446
-  protein_g: 9.8
-  carbs_g: 46.7
-  fat_g: 26.9
-  fibre_g: 12.9
-  iron_mg: 3.6
-  calcium_mg: 138
-  magnesium_mg: 95.7
-  zinc_mg: 2.1
-  potassium_mg: 1446
-  folate_ug: 221
+  kcal: 337
+  protein_g: 4.7
+  carbs_g: 24.3
+  fat_g: 26.3
+  fibre_g: 6.1
+  iron_mg: 1.8
+  calcium_mg: 72.8
+  magnesium_mg: 50.9
+  zinc_mg: 1.0
+  potassium_mg: 877
+  folate_ug: 130
   b12_ug: 0.0
   vit_d_ug: 0.1
-  vit_c_mg: 92.0
-  omega3_mg: 286
-nutrient_coverage_pct: 82.4
+  vit_c_mg: 38.5
+  omega3_mg: 214
+nutrient_coverage_pct: 74.1
 rich_in:
 - fibre
-- iron
-- magnesium
-- zinc
 - potassium
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: beetroot
@@ -150,8 +147,8 @@ nutrient_lines:
   key: black-pepper
   g: 2.0
 - i: 6
-  key: mixed-vegetables
-  g: 400.0
+  key: broth
+  g: 0.0
 - i: 7
   key: olive-oil
   g: 40.5
@@ -160,7 +157,7 @@ nutrient_lines:
   g: 270.0
 - i: 9
   key: onion
-  g: 110.0
+  g: 15.0
 - i: 10
   key: cream
   g: 29.75

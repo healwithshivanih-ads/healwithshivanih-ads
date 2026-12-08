@@ -90,11 +90,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 salad/side slot; coach to confirm dressing
   thickness and beetroot variety preference.
-approx_kcal_per_serving: 94
+approx_kcal_per_serving: 195
 kcal_is_estimate: true
-protein_g: 1.7
-kcal_per_serving: 94
+protein_g: 5.7
+kcal_per_serving: 195
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 195
   protein_g: 5.7

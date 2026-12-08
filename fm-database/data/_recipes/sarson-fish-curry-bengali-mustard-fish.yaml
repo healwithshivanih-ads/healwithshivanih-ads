@@ -92,31 +92,41 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 set; coach to verify fish variety availability
   and mustard-paste grind notes.
-approx_kcal_per_serving: 132
+approx_kcal_per_serving: 318
 kcal_is_estimate: true
-protein_g: 6.7
-kcal_per_serving: 132
+protein_g: 34.8
+kcal_per_serving: 318
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 147
-  protein_g: 3.9
+  kcal: 318
+  protein_g: 34.8
   carbs_g: 5.2
-  fat_g: 13.0
+  fat_g: 18.1
   fibre_g: 2.0
-  iron_mg: 1.9
-  calcium_mg: 41.6
-  magnesium_mg: 56.3
-  zinc_mg: 0.9
-  potassium_mg: 146
-  folate_ug: 25.0
-  b12_ug: 0.0
-  vit_d_ug: 0.0
+  iron_mg: 3.6
+  calcium_mg: 213
+  magnesium_mg: 108
+  zinc_mg: 2.6
+  potassium_mg: 661
+  folate_ug: 42.1
+  b12_ug: 3.4
+  vit_d_ug: 13.7
   vit_c_mg: 7.5
-  omega3_mg: 53.7
-nutrient_coverage_pct: 15.4
-rich_in: []
+  omega3_mg: 1082
+nutrient_coverage_pct: 99.0
+rich_in:
+- protein
+- iron
+- calcium
+- magnesium
+- zinc
+- potassium
+- b12
+- vitamin-d
+- omega-3
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -130,7 +140,7 @@ image:
     use
 nutrient_lines:
 - i: 0
-  key: null
+  key: fish
   g: 600.0
 - i: 1
   key: mustard-seeds

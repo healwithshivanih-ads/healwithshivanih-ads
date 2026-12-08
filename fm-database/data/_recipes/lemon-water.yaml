@@ -13,7 +13,9 @@ diet:
 region: Indian
 prep_time_min: 2
 servings: 1
-kcal_per_serving: 19
+kcal_per_serving: 9
+kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 main_ingredients:
 - lemon
 - water
@@ -27,26 +29,25 @@ steps:
 tip: Rinse your mouth with plain water afterwards to protect tooth enamel.
 source: coach-authored (Shivani) 2026-07-07
 nutrients_per_serving:
-  kcal: 18.9
-  protein_g: 0.7
-  carbs_g: 6.0
-  fat_g: 0.2
-  fibre_g: 1.8
-  iron_mg: 0.4
-  calcium_mg: 16.9
-  magnesium_mg: 5.2
-  zinc_mg: 0.1
-  potassium_mg: 89.7
-  folate_ug: 7.2
+  kcal: 9.4
+  protein_g: 0.4
+  carbs_g: 3.0
+  fat_g: 0.1
+  fibre_g: 0.9
+  iron_mg: 0.2
+  calcium_mg: 8.4
+  magnesium_mg: 2.6
+  zinc_mg: 0.0
+  potassium_mg: 44.9
+  folate_ug: 3.6
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 34.5
-  omega3_mg: 16.9
+  vit_c_mg: 17.2
+  omega3_mg: 8.4
 nutrient_coverage_pct: 100.0
-rich_in:
-- vitamin-c
+rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 seasons:
 - all
 image:
@@ -59,7 +60,7 @@ image:
 nutrient_lines:
 - i: 0
   key: lemon
-  g: 65.0
+  g: 32.5
 - i: 1
   key: water
   g: 0.0

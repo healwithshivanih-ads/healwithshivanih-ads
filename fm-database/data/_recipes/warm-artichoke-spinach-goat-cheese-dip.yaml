@@ -49,9 +49,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 25
-approx_kcal_per_serving: 200
+approx_kcal_per_serving: 100
 kcal_is_estimate: true
-protein_g: 14.4
+protein_g: 7.4
 good_for:
 - agni-digestive-fire
 - detoxification
@@ -82,43 +82,40 @@ version: 1
 status: active
 updated_at: '2026-06-09'
 updated_by: Shivani
-kcal_per_serving: 200
-kcal_total: 120
+kcal_per_serving: 100
+kcal_total: 200
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 200
-  protein_g: 14.4
-  carbs_g: 36.0
-  fat_g: 4.2
-  fibre_g: 18.4
-  iron_mg: 6.8
-  calcium_mg: 226
-  magnesium_mg: 247
-  zinc_mg: 2.0
-  potassium_mg: 1512
-  folate_ug: 325
+  kcal: 100
+  protein_g: 7.4
+  carbs_g: 12.7
+  fat_g: 3.8
+  fibre_g: 6.9
+  iron_mg: 4.0
+  calcium_mg: 132
+  magnesium_mg: 119
+  zinc_mg: 0.9
+  potassium_mg: 725
+  folate_ug: 180
   b12_ug: 0.0
   vit_d_ug: 0.1
-  vit_c_mg: 61.6
-  omega3_mg: 199
+  vit_c_mg: 36.1
+  omega3_mg: 163
 nutrient_coverage_pct: 100.0
 rich_in:
-- protein
 - fibre
 - iron
-- calcium
 - magnesium
-- zinc
 - potassium
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: artichoke
-  g: 600.0
+  g: 175.0
 - i: 1
   key: spinach
   g: 170.10000000000002

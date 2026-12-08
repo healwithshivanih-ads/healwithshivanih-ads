@@ -86,11 +86,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for B12/protein snack slot — coach to review quantities
   and seasoning balance.
-approx_kcal_per_serving: 119
+approx_kcal_per_serving: 120
 kcal_is_estimate: true
-protein_g: 1.5
-kcal_per_serving: 119
+protein_g: 5.8
+kcal_per_serving: 120
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 120
   protein_g: 5.8

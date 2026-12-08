@@ -101,27 +101,28 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 set; coach to confirm millet variety
   preference and whether parmesan-style addition is appropriate for the client base.
-approx_kcal_per_serving: 452
+approx_kcal_per_serving: 556
 kcal_is_estimate: true
-protein_g: 12.4
-kcal_per_serving: 452
+protein_g: 13.5
+kcal_per_serving: 556
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 605
-  protein_g: 16.0
-  carbs_g: 61.9
-  fat_g: 35.3
-  fibre_g: 12.1
-  iron_mg: 5.1
-  calcium_mg: 106
-  magnesium_mg: 140
-  zinc_mg: 3.3
-  potassium_mg: 1136
-  folate_ug: 97.2
+  kcal: 556
+  protein_g: 13.5
+  carbs_g: 51.3
+  fat_g: 34.8
+  fibre_g: 8.8
+  iron_mg: 4.3
+  calcium_mg: 79.1
+  magnesium_mg: 110
+  zinc_mg: 2.7
+  potassium_mg: 491
+  folate_ug: 56.4
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 55.0
-  omega3_mg: 2327
+  vit_c_mg: 16.9
+  omega3_mg: 2319
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
@@ -129,12 +130,9 @@ rich_in:
 - iron
 - magnesium
 - zinc
-- potassium
-- folate
-- vitamin-c
 - omega-3
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -182,7 +180,7 @@ nutrient_lines:
   g: 5.0
 - i: 11
   key: tomato
-  g: 800.0
+  g: 120.0
 nutrient_servings: 2.5
 cycle_phases:
 - early_luteal

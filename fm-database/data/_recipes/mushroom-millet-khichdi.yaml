@@ -115,11 +115,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for vitamin-D + magnesium one-pot lunch/dinner
   slot; awaiting coach review on millet-to-dal ratio and water quantity.
-approx_kcal_per_serving: 305
+approx_kcal_per_serving: 318
 kcal_is_estimate: true
-protein_g: 12.6
-kcal_per_serving: 305
+protein_g: 14.4
+kcal_per_serving: 318
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 318
   protein_g: 14.4

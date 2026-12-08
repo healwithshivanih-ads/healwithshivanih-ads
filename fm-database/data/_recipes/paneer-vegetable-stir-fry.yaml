@@ -68,7 +68,7 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 10
-approx_kcal_per_serving: 252
+approx_kcal_per_serving: 232
 protein_g: 12.1
 good_for:
 - digestion-and-nutrient-absorption
@@ -76,8 +76,9 @@ one_line: A quick, crisp paneer and vegetable stir-fry.
 headnote: 'High-protein and low-effort: paneer seared with crisp-tender vegetables
   and a bright lemon finish. Keep the heat high and the cooking short.'
 kcal_is_estimate: true
-kcal_per_serving: 252
+kcal_per_serving: 232
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 attribution:
   author: Shivani Hari
   source_id: shivani-hari-original

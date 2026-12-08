@@ -33,7 +33,7 @@ ingredients:
 - item: 3 cups baby spinach leaves (~400 g)
   qty: ''
   unit: ''
-- item: 1 cup chickpeas, boiled and drained
+- item: 1 cup boiled chickpeas, drained
   qty: ''
   unit: ''
 - item: 1 cup sweet potato, chopped
@@ -85,7 +85,7 @@ servings: '4'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 25
-approx_kcal_per_serving: 381
+approx_kcal_per_serving: 260
 kcal_is_estimate: true
 good_for:
 - agni-digestive-fire
@@ -118,40 +118,35 @@ updated_at: '2026-07-13'
 updated_by: Shivani
 provenance: ingested_my_weekend_kitchen_ebook
 nutrients_per_serving:
-  kcal: 381
-  protein_g: 13.4
-  carbs_g: 47.9
-  fat_g: 16.8
-  fibre_g: 9.7
-  iron_mg: 4.9
-  calcium_mg: 119
-  magnesium_mg: 83.0
-  zinc_mg: 2.2
-  potassium_mg: 718
-  folate_ug: 329
+  kcal: 260
+  protein_g: 6.8
+  carbs_g: 27.7
+  fat_g: 14.9
+  fibre_g: 6.8
+  iron_mg: 3.9
+  calcium_mg: 111
+  magnesium_mg: 63.3
+  zinc_mg: 1.4
+  potassium_mg: 479
+  folate_ug: 122
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 20.7
-  omega3_mg: 194
+  vit_c_mg: 19.3
+  omega3_mg: 162
 nutrient_coverage_pct: 100.0
 rich_in:
-- protein
 - fibre
 - iron
-- magnesium
-- zinc
-- potassium
 - folate
-- vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: spinach
   g: 90.0
 - i: 1
-  key: chickpeas
-  g: 200.0
+  key: chickpeas-cooked
+  g: 165.0
 - i: 2
   key: sweet-potato
   g: 133.0

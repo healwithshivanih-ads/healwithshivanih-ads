@@ -16,6 +16,7 @@ region: Indian
 prep_time_min: 2
 servings: 1
 kcal_per_serving: 2
+kcal_basis: ingredient_table_v1
 main_ingredients:
 - fenugreek (methi) seeds
 - water

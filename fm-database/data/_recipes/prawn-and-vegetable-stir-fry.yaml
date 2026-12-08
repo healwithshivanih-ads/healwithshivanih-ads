@@ -65,9 +65,9 @@ steps:
 servings: '2'
 prep_time_min: 15
 cook_time_min: 8
-approx_kcal_per_serving: 304
+approx_kcal_per_serving: 228
 kcal_is_estimate: true
-protein_g: 30.4
+protein_g: 28.3
 good_for:
 - agni-digestive-fire
 one_line: Prawns with capsicum, beans and spring onion — quick, dry and full of colour.
@@ -91,39 +91,36 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 304
-kcal_total: 310
+kcal_per_serving: 228
+kcal_total: 456
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 304
-  protein_g: 30.4
-  carbs_g: 32.0
-  fat_g: 7.9
-  fibre_g: 6.8
-  iron_mg: 2.6
-  calcium_mg: 172
-  magnesium_mg: 92.7
-  zinc_mg: 2.5
-  potassium_mg: 946
-  folate_ug: 113
+  kcal: 228
+  protein_g: 28.3
+  carbs_g: 14.3
+  fat_g: 7.8
+  fibre_g: 3.6
+  iron_mg: 1.9
+  calcium_mg: 128
+  magnesium_mg: 73.7
+  zinc_mg: 2.1
+  potassium_mg: 668
+  folate_ug: 77.0
   b12_ug: 1.4
   vit_d_ug: 0.2
-  vit_c_mg: 102
-  omega3_mg: 440
+  vit_c_mg: 87.5
+  omega3_mg: 432
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
-- fibre
-- calcium
 - magnesium
 - zinc
 - potassium
-- folate
 - b12
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: prawns
@@ -145,7 +142,7 @@ nutrient_lines:
   g: 120.0
 - i: 6
   key: onion
-  g: 440.0
+  g: 60.0
 - i: 7
   key: tamari
   g: 15.9375

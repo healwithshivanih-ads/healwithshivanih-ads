@@ -11,8 +11,9 @@ fm-database/data/_recipes/, parses ingredient qty/unit into grams and writes:
   rich_in                per-serving badges (withheld when coverage < 70%)
   nutrient_basis / nutrients_computed_at
 
-kcal_per_serving (basis ai_haiku) is NOT touched — this writes a parallel
-table-derived figure and reports the ratio so drift is visible.
+kcal_per_serving, approx_kcal_per_serving, kcal_total and protein_g are kept
+in step with the computed block (nutrients_lib.sync_kcal_fields) wherever the
+recipe carries them — the client app's meal calories read kcal_per_serving.
 
 No AI calls, $0. Deterministic: same table + recipes -> same output.
 

@@ -80,11 +80,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 snack slot; coach to verify jaggery
   level and laddu size guidance.
-approx_kcal_per_serving: 123
+approx_kcal_per_serving: 139
 kcal_is_estimate: true
-protein_g: 2.5
-kcal_per_serving: 123
+protein_g: 3.0
+kcal_per_serving: 139
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 139
   protein_g: 3.0

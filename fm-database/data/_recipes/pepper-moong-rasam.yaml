@@ -116,11 +116,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for monsoon/winter soup set; coach to confirm moong
   quantity for intended protein level before publishing.
-approx_kcal_per_serving: 88
+approx_kcal_per_serving: 98
 kcal_is_estimate: true
-protein_g: 3.7
-kcal_per_serving: 88
+protein_g: 4.2
+kcal_per_serving: 98
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 98.5
   protein_g: 4.2

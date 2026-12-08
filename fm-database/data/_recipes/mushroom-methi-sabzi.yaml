@@ -100,11 +100,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler recipe for vitamin-D set; requires coach review
   before publishing.
-approx_kcal_per_serving: 151
+approx_kcal_per_serving: 169
 kcal_is_estimate: true
-protein_g: 2.7
-kcal_per_serving: 151
+protein_g: 12.7
+kcal_per_serving: 169
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 169
   protein_g: 12.7

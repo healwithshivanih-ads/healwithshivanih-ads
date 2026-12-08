@@ -67,9 +67,9 @@ servings: '6'
 serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 20
-approx_kcal_per_serving: 71
+approx_kcal_per_serving: 64
 kcal_is_estimate: true
-protein_g: 4.6
+protein_g: 3.7
 good_for:
 - agni-digestive-fire
 - protein-adequacy-vegetarian
@@ -98,30 +98,30 @@ version: 1
 status: active
 updated_at: '2026-06-09'
 updated_by: Shivani
-kcal_per_serving: 71
-kcal_total: 480
+kcal_per_serving: 64
+kcal_total: 384
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 77.8
-  protein_g: 4.6
-  carbs_g: 12.6
+  kcal: 64.5
+  protein_g: 3.7
+  carbs_g: 9.5
   fat_g: 1.7
-  fibre_g: 4.7
-  iron_mg: 1.9
-  calcium_mg: 54.3
-  magnesium_mg: 52.8
-  zinc_mg: 0.7
-  potassium_mg: 349
-  folate_ug: 57.5
+  fibre_g: 3.1
+  iron_mg: 1.5
+  calcium_mg: 41.8
+  magnesium_mg: 35.8
+  zinc_mg: 0.6
+  potassium_mg: 244
+  folate_ug: 38.3
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 6.0
-  omega3_mg: 434
+  vit_c_mg: 2.6
+  omega3_mg: 429
 nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: white-beans
@@ -131,7 +131,7 @@ nutrient_lines:
   g: 20.0
 - i: 2
   key: artichoke
-  g: 240.0
+  g: 70.0
 - i: 3
   key: flaxseed
   g: 10.0

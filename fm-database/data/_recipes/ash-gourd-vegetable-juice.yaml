@@ -94,25 +94,25 @@ updated_at: '2026-07-26'
 updated_by: Shivani
 provenance: coach_original
 nutrients_per_serving:
-  kcal: 25.8
+  kcal: 28.6
   protein_g: 0.9
-  carbs_g: 6.1
+  carbs_g: 6.6
   fat_g: 0.3
-  fibre_g: 2.4
-  iron_mg: 0.4
-  calcium_mg: 21.2
-  magnesium_mg: 13.7
+  fibre_g: 2.6
+  iron_mg: 0.5
+  calcium_mg: 24.5
+  magnesium_mg: 13.3
   zinc_mg: 0.4
-  potassium_mg: 206
-  folate_ug: 17.5
+  potassium_mg: 198
+  folate_ug: 16.1
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 19.5
+  vit_c_mg: 16.7
   omega3_mg: 3.1
-nutrient_coverage_pct: 94.6
+nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 image:
   file: images/web/ash-gourd-vegetable-juice.jpg
   credit: generated with ChatGPT image generation
@@ -141,11 +141,11 @@ nutrient_lines:
   key: ginger-fresh
   g: 6.0
 - i: 6
-  key: null
+  key: amla
   g: 30.0
 - i: 7
   key: lemon-juice
-  g: 60.0
+  g: 30.5
 - i: 8
   key: cumin-powder
   g: 0.3

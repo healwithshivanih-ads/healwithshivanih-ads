@@ -72,9 +72,9 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 280
+approx_kcal_per_serving: 234
 kcal_is_estimate: true
-protein_g: 18.0
+protein_g: 17.4
 good_for:
 - agni-digestive-fire
 one_line: A light, coconut-based chicken keema — no tomato, gently spiced and freshly
@@ -98,10 +98,10 @@ version: 1
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 280
-kcal_total: 340
+kcal_per_serving: 234
+kcal_total: 468
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 234
   protein_g: 17.4

@@ -78,9 +78,9 @@ steps:
 servings: '2'
 prep_time_min: 12
 cook_time_min: 5
-approx_kcal_per_serving: 221
+approx_kcal_per_serving: 137
 kcal_is_estimate: true
-protein_g: 4.7
+protein_g: 3.1
 good_for:
 - agni-digestive-fire
 one_line: The South Indian coconut chutney, greened with coriander and finished with
@@ -105,30 +105,30 @@ kitchen_tested: false
 status: active
 updated_at: '2026-08-03'
 updated_by: Shivani
-kcal_per_serving: 221
-kcal_total: 140
+kcal_per_serving: 137
+kcal_total: 274
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 153
-  protein_g: 4.3
-  carbs_g: 13.0
-  fat_g: 10.1
-  fibre_g: 3.7
-  iron_mg: 1.5
-  calcium_mg: 30.1
-  magnesium_mg: 33.1
-  zinc_mg: 0.7
-  potassium_mg: 256
-  folate_ug: 41.0
+  kcal: 137
+  protein_g: 3.1
+  carbs_g: 10.5
+  fat_g: 9.9
+  fibre_g: 3.4
+  iron_mg: 1.2
+  calcium_mg: 27.3
+  magnesium_mg: 24.2
+  zinc_mg: 0.6
+  potassium_mg: 220
+  folate_ug: 57.7
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 10.9
-  omega3_mg: 18.5
+  vit_c_mg: 11.1
+  omega3_mg: 14.8
 nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: coconut-fresh
@@ -137,8 +137,8 @@ nutrient_lines:
   key: coriander-fresh
   g: 12.0
 - i: 2
-  key: chana-dal
-  g: 25.0
+  key: roasted-chana
+  g: 15.0
 - i: 3
   key: green-chilli
   g: 10.0

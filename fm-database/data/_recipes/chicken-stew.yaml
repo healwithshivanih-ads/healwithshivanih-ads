@@ -83,9 +83,9 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 35
-approx_kcal_per_serving: 683
+approx_kcal_per_serving: 546
 kcal_is_estimate: true
-protein_g: 48.1
+protein_g: 46.4
 good_for:
 - agni-digestive-fire
 one_line: A gentle Kerala-style stew — chicken and vegetables in thin coconut milk,
@@ -110,10 +110,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 683
-kcal_total: 340
+kcal_per_serving: 546
+kcal_total: 1092
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 546
   protein_g: 46.4

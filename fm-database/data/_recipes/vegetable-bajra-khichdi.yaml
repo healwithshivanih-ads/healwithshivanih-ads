@@ -25,7 +25,7 @@ main_ingredients:
 - cumin seeds
 contains_allergens: []
 ingredients:
-- item: bajra (pearl millet), soaked
+- item: whole bajra (pearl millet), soaked
   qty: '0.5'
   unit: cup
 - item: split yellow moong dal
@@ -74,7 +74,7 @@ steps:
 servings: '2'
 prep_time_min: 15
 cook_time_min: 45
-protein_g: 17.9
+protein_g: 20.1
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
@@ -104,21 +104,21 @@ status: active
 updated_at: '2026-07-12'
 updated_by: Shivani
 nutrients_per_serving:
-  kcal: 388
-  protein_g: 17.9
-  carbs_g: 57.9
-  fat_g: 9.6
-  fibre_g: 10.6
-  iron_mg: 5.8
-  calcium_mg: 82.8
-  magnesium_mg: 125
-  zinc_mg: 2.7
-  potassium_mg: 937
-  folate_ug: 323
+  kcal: 458
+  protein_g: 20.1
+  carbs_g: 70.3
+  fat_g: 10.7
+  fibre_g: 12.9
+  iron_mg: 7.1
+  calcium_mg: 88.2
+  magnesium_mg: 150
+  zinc_mg: 3.3
+  potassium_mg: 999
+  folate_ug: 330
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 23.9
-  omega3_mg: 142
+  omega3_mg: 166
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
@@ -130,11 +130,11 @@ rich_in:
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: bajra-flour
-  g: 60.0
+  g: 100.0
 - i: 1
   key: moong-dal
   g: 100.0

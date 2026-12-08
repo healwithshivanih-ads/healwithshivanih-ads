@@ -81,7 +81,7 @@ prep_time_min: 15
 cook_time_min: 12
 approx_kcal_per_serving: 237
 kcal_is_estimate: true
-protein_g: 4.7
+protein_g: 5.3
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
@@ -108,42 +108,40 @@ status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
 kcal_per_serving: 237
-kcal_total: 170
+kcal_total: 474
 kcal_basis: ingredient_table_v1
 kcal_computed_at: '2026-06-13'
 nutrients_per_serving:
-  kcal: 305
-  protein_g: 7.2
-  carbs_g: 39.6
-  fat_g: 15.5
-  fibre_g: 11.7
-  iron_mg: 3.5
-  calcium_mg: 159
-  magnesium_mg: 69.1
-  zinc_mg: 1.4
-  potassium_mg: 837
-  folate_ug: 137
+  kcal: 237
+  protein_g: 5.3
+  carbs_g: 23.8
+  fat_g: 15.4
+  fibre_g: 8.8
+  iron_mg: 2.8
+  calcium_mg: 120
+  magnesium_mg: 52.1
+  zinc_mg: 1.0
+  potassium_mg: 589
+  folate_ug: 104
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 95.3
-  omega3_mg: 43.2
+  vit_c_mg: 82.8
+  omega3_mg: 36.4
 nutrient_coverage_pct: 100.0
 rich_in:
 - fibre
-- iron
-- calcium
 - potassium
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: cabbage
   g: 356.0
 - i: 1
   key: onion
-  g: 440.0
+  g: 100.0
 - i: 2
   key: coconut-fresh
   g: 60.0

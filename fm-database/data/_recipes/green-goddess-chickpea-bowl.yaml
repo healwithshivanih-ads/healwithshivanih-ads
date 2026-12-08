@@ -57,9 +57,9 @@ ingredients:
 - item: cooked white quinoa
   qty: '1'
   unit: cup
-- item: canned no-salt-added chickpeas, rinsed
-  qty: '1'
-  unit: 15-ounce can
+- item: canned chickpeas, no-salt-added, rinsed (one 15-ounce can)
+  qty: '1.5'
+  unit: cup
 - item: medium carrot, peeled
   qty: '1'
   unit: whole
@@ -104,39 +104,41 @@ attribution:
 parse_notes: No cooking required; quinoa assumed to be pre-cooked or quick-cooked
   ahead (not included in 20-min total). Salt listed separately in two quantities in
   source (1/4 + 1/8 tsp) — both recorded for accuracy.
-approx_kcal_per_serving: 416
+approx_kcal_per_serving: 429
 kcal_is_estimate: true
-protein_g: 14.8
-kcal_per_serving: 416
+protein_g: 18.3
+kcal_per_serving: 429
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 428
-  protein_g: 15.2
-  carbs_g: 68.4
-  fat_g: 11.6
-  fibre_g: 10.9
-  iron_mg: 4.8
-  calcium_mg: 124
-  magnesium_mg: 196
-  zinc_mg: 3.3
-  potassium_mg: 944
-  folate_ug: 224
+  kcal: 429
+  protein_g: 18.3
+  carbs_g: 67.4
+  fat_g: 11.4
+  fibre_g: 17.0
+  iron_mg: 5.9
+  calcium_mg: 161
+  magnesium_mg: 147
+  zinc_mg: 3.5
+  potassium_mg: 985
+  folate_ug: 320
   b12_ug: 0.1
   vit_d_ug: 0.0
-  vit_c_mg: 32.4
-  omega3_mg: 273
-nutrient_coverage_pct: 90.7
+  vit_c_mg: 34.0
+  omega3_mg: 184
+nutrient_coverage_pct: 97.0
 rich_in:
 - protein
 - fibre
 - iron
+- calcium
 - magnesium
 - zinc
 - potassium
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -181,11 +183,11 @@ nutrient_lines:
   key: salt
   g: 0.7109375
 - i: 11
-  key: quinoa
-  g: 170.0
+  key: quinoa-cooked
+  g: 185.0
 - i: 12
-  key: null
-  g: 30.0
+  key: chickpeas-cooked
+  g: 247.5
 - i: 13
   key: carrot
   g: 60.0

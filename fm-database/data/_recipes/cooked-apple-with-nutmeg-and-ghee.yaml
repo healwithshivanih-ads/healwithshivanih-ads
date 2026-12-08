@@ -59,35 +59,35 @@ updated_at: '2026-07-30'
 updated_by: Shivani
 provenance: promoted_from_ai_pack
 nutrients_per_serving:
-  kcal: 74.5
-  protein_g: 0.3
-  carbs_g: 13.1
-  fat_g: 3.0
-  fibre_g: 2.4
+  kcal: 60.2
+  protein_g: 0.2
+  carbs_g: 10.6
+  fat_g: 2.5
+  fibre_g: 1.8
   iron_mg: 0.1
-  calcium_mg: 7.2
-  magnesium_mg: 6.3
-  zinc_mg: 0.1
-  potassium_mg: 99.8
-  folate_ug: 3.5
+  calcium_mg: 4.8
+  magnesium_mg: 4.0
+  zinc_mg: 0.0
+  potassium_mg: 80.8
+  folate_ug: 2.4
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 4.2
-  omega3_mg: 29.7
+  vit_c_mg: 3.5
+  omega3_mg: 25.1
 nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-30'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: apple
-  g: 180.0
+  g: 150.0
 - i: 1
   key: ghee
-  g: 5.0
+  g: 4.541666666666667
 - i: 2
   key: nutmeg
-  g: 2.0
+  g: 0.2864583333333333
 - i: 3
   key: water
   g: 0.0

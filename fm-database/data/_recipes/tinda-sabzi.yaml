@@ -72,9 +72,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 113
+approx_kcal_per_serving: 101
 kcal_is_estimate: true
-protein_g: 2.2
+protein_g: 2.8
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
@@ -99,10 +99,10 @@ version: 1
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 113
-kcal_total: 165
+kcal_per_serving: 101
+kcal_total: 202
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 101
   protein_g: 2.8

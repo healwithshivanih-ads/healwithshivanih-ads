@@ -74,9 +74,9 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 12
 cook_time_min: 22
-approx_kcal_per_serving: 398
+approx_kcal_per_serving: 328
 kcal_is_estimate: true
-protein_g: 16.3
+protein_g: 15.4
 good_for:
 - agni-digestive-fire
 one_line: Boiled eggs in a proper coconut-tomato gravy — a full lunch curry, not a
@@ -101,10 +101,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 398
-kcal_total: 340
+kcal_per_serving: 328
+kcal_total: 656
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 328
   protein_g: 15.4

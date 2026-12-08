@@ -126,9 +126,9 @@ steps:
 servings: '2'
 prep_time_min: 20
 cook_time_min: 40
-approx_kcal_per_serving: 495
+approx_kcal_per_serving: 497
 kcal_is_estimate: true
-protein_g: 21.4
+protein_g: 21.5
 good_for:
 - agni-digestive-fire
 - blood-sugar-regulation
@@ -157,26 +157,26 @@ version: 1
 status: active
 updated_at: '2026-06-09'
 updated_by: Shivani
-kcal_per_serving: 495
-kcal_total: 620
+kcal_per_serving: 497
+kcal_total: 994
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 495
-  protein_g: 21.4
-  carbs_g: 48.2
-  fat_g: 26.1
-  fibre_g: 12.4
-  iron_mg: 6.5
-  calcium_mg: 224
-  magnesium_mg: 110
+  kcal: 497
+  protein_g: 21.5
+  carbs_g: 48.6
+  fat_g: 26.2
+  fibre_g: 12.6
+  iron_mg: 6.6
+  calcium_mg: 225
+  magnesium_mg: 111
   zinc_mg: 3.0
-  potassium_mg: 1295
-  folate_ug: 159
+  potassium_mg: 1310
+  folate_ug: 160
   b12_ug: 0.9
   vit_d_ug: 2.1
-  vit_c_mg: 97.5
-  omega3_mg: 334
+  vit_c_mg: 98.0
+  omega3_mg: 336
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
@@ -191,7 +191,7 @@ rich_in:
 - vitamin-c
 - vitamin-d
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: onion
@@ -213,7 +213,7 @@ nutrient_lines:
   g: 2.5
 - i: 6
   key: chilli-powder
-  g: 1.0
+  g: 2.5
 - i: 7
   key: chilli-powder
   g: 0.5

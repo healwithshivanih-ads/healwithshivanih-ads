@@ -75,38 +75,36 @@ status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
 kcal_per_serving: 318
-kcal_total: 480
+kcal_total: 636
 kcal_basis: ingredient_table_v1
 kcal_computed_at: '2026-06-13'
 nutrients_per_serving:
-  kcal: 467
-  protein_g: 16.6
-  carbs_g: 81.1
-  fat_g: 8.1
-  fibre_g: 10.8
-  iron_mg: 3.8
-  calcium_mg: 41.9
-  magnesium_mg: 109
-  zinc_mg: 3.2
-  potassium_mg: 338
-  folate_ug: 20.2
+  kcal: 318
+  protein_g: 11.1
+  carbs_g: 54.8
+  fat_g: 6.1
+  fibre_g: 7.2
+  iron_mg: 2.5
+  calcium_mg: 27.9
+  magnesium_mg: 72.9
+  zinc_mg: 2.2
+  potassium_mg: 225
+  folate_ug: 13.5
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 0.0
-  omega3_mg: 85.7
+  omega3_mg: 63.2
 nutrient_coverage_pct: 100.0
 rich_in:
-- protein
 - fibre
-- iron
 - magnesium
 - zinc
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: millet-foxtail
-  g: 270.0
+  key: foxtail-flour
+  g: 180.0
 - i: 1
   key: water
   g: 0.0

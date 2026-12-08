@@ -116,11 +116,12 @@ attribution:
 parse_notes: AI-drafted gap-filler for coach review — vitamin-D and B12 intent via
   6 eggs; iron and folate intent via meaningful spinach (100 g) and methi (50 g) quantities;
   lemon added to aid plant-iron absorption.
-approx_kcal_per_serving: 246
+approx_kcal_per_serving: 211
 kcal_is_estimate: true
 protein_g: 13.6
-kcal_per_serving: 246
+kcal_per_serving: 211
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 211
   protein_g: 13.6

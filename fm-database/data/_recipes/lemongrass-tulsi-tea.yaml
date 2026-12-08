@@ -67,11 +67,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for coach review — monsoon herbal drink, nutritional
   intent centred on lemongrass and tulsi as warming, digestion-supportive herbs.
-approx_kcal_per_serving: 13
+approx_kcal_per_serving: 14
 kcal_is_estimate: true
 protein_g: 0.1
-kcal_per_serving: 13
+kcal_per_serving: 14
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 13.7
   protein_g: 0.1

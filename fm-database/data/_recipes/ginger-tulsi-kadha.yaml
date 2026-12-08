@@ -68,11 +68,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for monsoon drinks set — coach to confirm tulsi
   leaf quantity and whether dried tulsi is an acceptable substitute.
-approx_kcal_per_serving: 22
+approx_kcal_per_serving: 23
 kcal_is_estimate: true
-protein_g: 0.2
-kcal_per_serving: 22
+protein_g: 0.3
+kcal_per_serving: 23
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 22.6
   protein_g: 0.3

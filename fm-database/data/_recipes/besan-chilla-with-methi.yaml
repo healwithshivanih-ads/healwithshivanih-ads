@@ -67,7 +67,7 @@ steps:
 servings: '2'
 prep_time_min: 12
 cook_time_min: 15
-approx_kcal_per_serving: 315
+approx_kcal_per_serving: 259
 kcal_is_estimate: true
 good_for:
 - agni-digestive-fire

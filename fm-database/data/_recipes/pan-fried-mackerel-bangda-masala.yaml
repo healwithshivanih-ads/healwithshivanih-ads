@@ -93,30 +93,37 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 set; coach to confirm preferred fish
   size and vinegar type for regional authenticity.
-approx_kcal_per_serving: 192
+approx_kcal_per_serving: 312
 kcal_is_estimate: true
-protein_g: 1.8
-kcal_per_serving: 192
+protein_g: 23.4
+kcal_per_serving: 312
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 192
-  protein_g: 1.8
+  kcal: 312
+  protein_g: 23.4
   carbs_g: 11.7
-  fat_g: 16.8
+  fat_g: 20.4
   fibre_g: 2.9
-  iron_mg: 1.5
-  calcium_mg: 50.3
-  magnesium_mg: 18.9
-  zinc_mg: 0.3
-  potassium_mg: 215
-  folate_ug: 11.6
-  b12_ug: 0.0
-  vit_d_ug: 0.0
+  iron_mg: 2.7
+  calcium_mg: 170
+  magnesium_mg: 54.9
+  zinc_mg: 1.5
+  potassium_mg: 575
+  folate_ug: 23.6
+  b12_ug: 2.4
+  vit_d_ug: 9.6
   vit_c_mg: 45.7
-  omega3_mg: 25.1
-nutrient_coverage_pct: 73.3
+  omega3_mg: 745
+nutrient_coverage_pct: 100.0
 rich_in:
+- protein
+- calcium
+- potassium
+- b12
 - vitamin-c
+- vitamin-d
+- omega-3
 nutrient_basis: ingredient_table_v1
 nutrients_computed_at: '2026-12-08'
 version: 1
@@ -132,8 +139,8 @@ image:
     use
 nutrient_lines:
 - i: 0
-  key: null
-  g: 90.0
+  key: fish
+  g: 300.0
 - i: 1
   key: green-chilli
   g: 25.0

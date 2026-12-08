@@ -100,11 +100,12 @@ attribution:
 parse_notes: AI-drafted gap-filler for coach review — vitamin-D and protein intent
   via one egg per roll; whole-wheat dough (2 cups atta for 4 rolls) provides fibre
   and B vitamins; egg cooked onto paratha surface to preserve yolk nutrients.
-approx_kcal_per_serving: 129
+approx_kcal_per_serving: 323
 kcal_is_estimate: true
-protein_g: 6.9
-kcal_per_serving: 129
+protein_g: 13.3
+kcal_per_serving: 323
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 323
   protein_g: 13.3

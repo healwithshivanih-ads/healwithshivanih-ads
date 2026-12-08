@@ -114,11 +114,12 @@ attribution:
 parse_notes: AI-drafted gap-filler for monsoon soup set; coach to verify tamari/coconut
   aminos inclusion for dietary guidelines and confirm cornflour step preference before
   publishing.
-approx_kcal_per_serving: 32
+approx_kcal_per_serving: 61
 kcal_is_estimate: true
-protein_g: 1.1
-kcal_per_serving: 32
+protein_g: 2.3
+kcal_per_serving: 61
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 61.3
   protein_g: 2.3
