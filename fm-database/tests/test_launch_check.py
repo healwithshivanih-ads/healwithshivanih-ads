@@ -821,3 +821,26 @@ def test_kcal_vs_grams_looks_when_a_meals_calories_disagree_with_its_grams(tmp_p
     assert statuses(res, "food.kcal_vs_grams") == ["LOOK"]
     meals[0]["kcal"] = 760
     assert statuses(lc.check_app_followups(make_ctx(tmp_path, app={"meals": meals})), "food.kcal_vs_grams") == []
+
+
+def _online(ctx, pages):
+    ctx.offline = False
+    ctx.base_url = "http://x"
+    ctx.fetch = lambda url: pages.get(url.split("/print", 1)[1] if "/print" in url else url, (404, ""))
+    return ctx
+
+
+def test_maintenance_print_page_says_no_menu_and_links_back(tmp_path):
+    # 8 Dec 2026, cl-019: maintenance has no week to print; the page says so.
+    tok = "x" * 32
+    ctx = _online(make_ctx(tmp_path, plan={"is_maintenance": True}, moment="maintenance",
+                           app=app_with(mode="MAINTENANCE", planSlug="test-plan")),
+                  {"": (200, f'Your plan has no weekly menu to print. <a href="/app/{tok}">← Back to your app</a>')})
+    assert statuses(lc.check_app(ctx), "print.page") == ["PASS"]
+
+
+def test_maintenance_print_page_printing_a_week_fails(tmp_path):
+    ctx = _online(make_ctx(tmp_path, plan={"is_maintenance": True}, moment="maintenance",
+                           app=app_with(mode="MAINTENANCE", planSlug="test-plan")),
+                  {"": (200, "Your menu … Back to your app")})
+    assert statuses(lc.check_app(ctx), "print.page") == ["FAIL"]

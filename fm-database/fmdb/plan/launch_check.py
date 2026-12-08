@@ -1626,7 +1626,16 @@ def check_app(ctx: Ctx) -> list[Result]:
         r.append(fail("app.plan", f"the app shows plan {ctx.app.get('planSlug')!r}, not {ctx.plan_slug!r}"))
     token = str(ctx.client.get("app_token") or "")
     base = (ctx.base_url or "").rstrip("/")
-    for q in ("", "?week=1", "?show=grocery"):
+    # Maintenance has no menu, so no print page (app-surfaces.ts, 8 Dec 2026):
+    # the page must say so and lead back to the app, not print an empty week.
+    if ctx.is_maintenance:
+        st, body = ctx.fetch(f"{base}/app/{token}/print")
+        if st == 200 and "no weekly menu to print" in body and f"/app/{token}" in body:
+            r.append(ok("print.page", "maintenance: the print page says there is no weekly menu and links back"))
+        else:
+            r.append(fail("print.page", f"maintenance print page → HTTP {st}, without the no-menu note and back link",
+                          "print/page.tsx asks shows(mode, 'printWeek')"))
+    for q in (() if ctx.is_maintenance else ("", "?week=1", "?show=grocery")):
         st, body = ctx.fetch(f"{base}/app/{token}/print{q}")
         if st != 200:
             r.append(fail("print.page", f"print page {q or '(default)'} → HTTP {st}"))
