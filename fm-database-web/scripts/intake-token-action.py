@@ -438,6 +438,44 @@ def _write_staging_stub(client_id: str, data: dict) -> bool:
     return True
 
 
+# The app projection's own keys, used as a fallback only if
+# app-staging-action.py cannot be loaded (it sits next to this file, so that
+# should never happen; the fallback keeps the strip from turning destructive).
+_APP_INTAKE_KEYS_FALLBACK = frozenset({
+    "intake_date",
+    "intake_token",
+    "intake_token_expires_at",
+    "intake_short_code",
+    "intake_submitted_at",
+})
+_APP_CLIENT_KEYS_CACHE: "frozenset[str] | None" = None
+
+
+def _app_client_keys() -> "frozenset[str]":
+    """`_APP_CLIENT_KEYS` from app-staging-action.py — the keys the companion
+    app projection writes into an app-staged client's staging client.yaml.
+    Read from that file (not copied here) so the two writers can never drift."""
+    global _APP_CLIENT_KEYS_CACHE
+    if _APP_CLIENT_KEYS_CACHE is not None:
+        return _APP_CLIENT_KEYS_CACHE
+    try:
+        import importlib.util
+        src = Path(__file__).resolve().parent / "app-staging-action.py"
+        spec = importlib.util.spec_from_file_location("_app_staging_keys", src)
+        mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(mod)  # type: ignore[union-attr]
+        keys = frozenset(mod._APP_CLIENT_KEYS) | _APP_INTAKE_KEYS_FALLBACK
+    except Exception as e:
+        print(
+            f"[intake-token-action] could not read _APP_CLIENT_KEYS ({e}); "
+            "keeping the built-in intake key list",
+            file=sys.stderr,
+        )
+        keys = _APP_INTAKE_KEYS_FALLBACK
+    _APP_CLIENT_KEYS_CACHE = keys
+    return keys
+
+
 def _purge_staging(client_id: str) -> bool:
     """Delete a client's staging dir (Mac-side delete → Mutagen propagates the
     removal to Fly; the authoritative copy in a DIFFERENT tree is untouched).
@@ -460,12 +498,34 @@ def _purge_staging(client_id: str) -> bool:
         if cy.exists():
             try:
                 data = yaml.safe_load(cy.read_text()) or {}
-                for k in list(data.keys()):
-                    if k.startswith("intake_"):
+                # Strip only the intake keys the APP projection does not own.
+                # `intake_date`, `intake_short_code`, `intake_submitted_at`,
+                # `intake_token(_expires_at)` are in app-staging-action.py's
+                # `_APP_CLIENT_KEYS`; stripping them too made the two per-minute
+                # crons fight (8 Dec 2026, cl-911): this purge ran every minute
+                # for a finalised client (token cleared → `_should_purge_staging`),
+                # the keys vanished from Fly for ~15 s, then the app refresh put
+                # them back, and `/launch-check` saw a FAIL `app.staged` at random.
+                keep = _app_client_keys()
+                drop = [
+                    k for k in data
+                    if isinstance(k, str) and k.startswith("intake_") and k not in keep
+                ]
+                # Write only when something actually goes, so a steady-state
+                # purge never rewrites (and never races) the app projection.
+                if drop:
+                    for k in drop:
                         data.pop(k, None)
-                cy.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-            except Exception:
-                pass
+                    from atomic_write import write_text_atomic
+                    write_text_atomic(
+                        cy, yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+                    )
+            except Exception as e:
+                print(
+                    f"[intake-token-action] {client_id}: staging intake strip "
+                    f"failed: {e}",
+                    file=sys.stderr,
+                )
         sess = d / "sessions"
         if sess.exists():
             for f in sess.glob("*-intake-form.yaml"):
