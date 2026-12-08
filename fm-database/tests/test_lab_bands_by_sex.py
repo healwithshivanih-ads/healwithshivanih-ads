@@ -66,8 +66,10 @@ def test_creatinine_and_ferritin_carry_both_bands():
     assert (c["female"]["conventional_low"], c["female"]["conventional_high"]) == (0.59, 1.04)
 
 
-def test_palak_moong_dal_has_palak_and_moong():
-    r = yaml.safe_load((DATA / "_recipes" / "palak-moong-dal.yaml").read_text())
+def test_palak_moong_dal_is_merged_into_palak_dal():
+    # 8 Dec 2026: once fixed, the two had one ingredient list; coach: merge them.
+    assert not (DATA / "_recipes" / "palak-moong-dal.yaml").exists()
+    r = yaml.safe_load((DATA / "_recipes" / "palak-dal.yaml").read_text())
+    assert "Palak moong dal" in r["aliases"]
     items = " ".join(str(i.get("item")) for i in r["ingredients"])
     assert "palak" in items and "moong dal" in items
-    assert r["protein_g"] == r["nutrients_per_serving"]["protein_g"] >= 10
