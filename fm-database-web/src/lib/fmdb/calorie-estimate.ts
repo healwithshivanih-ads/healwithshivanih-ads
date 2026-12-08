@@ -151,6 +151,11 @@ const FOOD_KCAL: Record<string, number> = {
   kokum: 40,
   panna: 70,
   amla: 15,
+  // one biscuit (a Marie ~25, a millet or digestive ~40) — counted only
+  // when a menu names one; menu_vs_plan.py keeps them off menus
+  biscuit: 35,
+  cookie: 45,
+  rusk: 40,
   // ── teas / infusions (near-zero) ──────────────────────────────────
   "green tea": 5,
   kashayam: 20,
@@ -229,7 +234,8 @@ export function estimateComponentKcal(raw: string, recipeLookup?: RecipeKcalLook
   const UNIT = /^(?:g|gm|gms|gram|grams|kg|ml|l|oz|cup|cups|tbsp|tbsps|tsp|tsps|tablespoons?|teaspoons?|bowl|bowls|glass|katori|piece|pieces|slice|slices|inch|cm|handful)\b/;
   let count = 1;
   const paren = t.match(/\((\d{1,2})\)/); // "(2)" exactly — no unit inside
-  const lead = t.match(/(?:^|\s)(\d{1,2})\s+([a-z]+)/);
+  // "(2 biscuits)": a count may open a bracket too
+  const lead = t.match(/(?:^|[\s(])(\d{1,2})\s+([a-z]+)/);
   if (paren) count = Math.min(6, Math.max(1, parseInt(paren[1], 10)));
   else if (lead && !UNIT.test(lead[2])) count = Math.min(6, Math.max(1, parseInt(lead[1], 10)));
 

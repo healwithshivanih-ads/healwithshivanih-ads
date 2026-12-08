@@ -258,6 +258,32 @@ def _grams_audit(days: list) -> list[dict]:
         return []
 
 
+def _plan_clashes(days: list, cut: dict) -> list[dict]:
+    """Foods the plan cuts that the draft still serves (menu_vs_plan.py):
+    biscuits on any menu, wheat on a gluten-free trial, a food on the plan's
+    eat-less list. Recorded next to the grams findings, the same shape, and
+    sent to the fix-up pass. cl-014, 8 Dec 2026."""
+    try:
+        from fmdb.plan.menu_vs_plan import menu_clashes
+
+        return [
+            {"day": c["day"], "slot": str(c.get("slot") or ""), "rule": "menu.vs_plan", "severity": "high",
+             "line": c["component"], "detail": f"the plan cuts {c['detail']}"}
+            for c in menu_clashes([{"week": None, "days": days}], cut) if c.get("kind") == "food"
+        ]
+    except Exception as e:  # noqa: BLE001 — never block a draft on the check itself
+        print(f"[week-menu] plan-clash check failed: {e}", file=sys.stderr)
+        return []
+
+
+def _clash_misses(findings: list[dict]) -> list[str]:
+    return [
+        f"Day {f['day']} {f['slot']}: '{f['line']}' — {f['detail']}. Replace it with a whole food, or the "
+        "plan's own named swap if it gives one (e.g. a gluten-free millet biscuit)."
+        for f in findings
+    ]
+
+
 def _grams_misses(findings: list[dict]) -> list[str]:
     return [
         f"Day {f['day']} {f['slot']}: '{f['line']}' — {f['detail']}. Rewrite that item with one plain "
@@ -736,7 +762,7 @@ def main() -> None:
         _caution_lines = ""
     # The plan's own "eat less" list: never offer a catalogue dish cooked with
     # a seasoning it cuts (cl-911: Masala Roasted Chana on a low-salt plan).
-    _cut = reduced_items(nutrition)
+    _cut = reduced_items(nutrition, plan.get("lifestyle_practices"))
     _cut_titles = {t.lower() for t in clashing_recipe_titles(_cut)}
     cat_names = [n for n in catalogue_dish_names(client.get("dietary_preference") or "") if n.lower() not in _cut_titles]
     # New-app clients: the confirmed day target the menu is built to.
@@ -767,7 +793,12 @@ def main() -> None:
         [
             f"CLIENT: dietary preference: {client.get('dietary_preference') or 'not stated'}; "
             f"avoid: {client.get('foods_to_avoid') or 'none listed'}; "
-            f"non-negotiables (keep these): {client.get('non_negotiables') or 'none'}; "
+            # cl-014, 8 Dec 2026: "Morning tea and biscuit", her non-negotiable,
+            # was served word for word every day while her plan cut maida and
+            # named a gluten-free swap. Keep the habit, in the plan's form.
+            f"non-negotiables (keep the habit, in the form the plan allows — where the plan names a swap, "
+            f"serve the swap; a non-negotiable never brings back a food the plan cuts): "
+            f"{client.get('non_negotiables') or 'none'}; "
             f"city: {client.get('city') or 'India'}",
             *[f"{ln} (rule 17)" for ln in allergy_lines],
             "",
@@ -886,7 +917,7 @@ def main() -> None:
     fix_resp = None
     if dt_target:
         totals, misses = _check_days(tool_input["days"], dt_target)
-        misses = misses + _grams_misses(_grams_audit(tool_input["days"]))
+        misses = misses + _grams_misses(_grams_audit(tool_input["days"])) + _clash_misses(_plan_clashes(tool_input["days"], _cut))
         if misses:
             fix_user = (
                 user
@@ -895,7 +926,8 @@ def main() -> None:
                 "catalogue grams listed above:\n- " + "\n- ".join(misses)
                 + "\n\nReturn the WHOLE week again with these days fixed. Change portions and "
                 "sides only (a bigger dal bowl, an extra roti, a curd / paneer / sprouts side, "
-                "fewer nuts or less ghee); keep the same dishes wherever you can, and every rule above."
+                "fewer nuts or less ghee); keep the same dishes wherever you can, and every rule above. "
+                "An item marked 'the plan cuts' is replaced, not resized."
             )
             try:
                 fix_resp = client_api.messages.create(
@@ -913,7 +945,7 @@ def main() -> None:
                     fix_menu_days(fixed["days"], _cut)
                     if any(isinstance(d, dict) and (d.get("slots") or []) for d in fixed["days"]):
                         new_totals, new_misses = _check_days(fixed["days"], dt_target)
-                        new_misses = new_misses + _grams_misses(_grams_audit(fixed["days"]))
+                        new_misses = new_misses + _grams_misses(_grams_audit(fixed["days"])) + _clash_misses(_plan_clashes(fixed["days"], _cut))
                         if len(new_misses) <= len(misses):
                             tool_input = fixed
                             totals, misses = new_totals, new_misses
@@ -933,7 +965,7 @@ def main() -> None:
             added = []
         target_check = {"days": totals, "misses": misses, "sides_added": added}
 
-    grams_audit = _grams_audit(tool_input["days"])
+    grams_audit = _grams_audit(tool_input["days"]) + _plan_clashes(tool_input["days"], _cut)
     if grams_audit:
         print(f"[week-menu] {len(grams_audit)} meal(s) with grams that don't add up", file=sys.stderr)
 

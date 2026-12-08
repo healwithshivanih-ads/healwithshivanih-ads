@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildMacroLookup, mealKcal, mealMacros } from "./meal-macros";
+import { buildMacroLookup, mealKcal, mealMacros, splitSpoonAddOn } from "./meal-macros";
+import { estimateComponentKcal } from "./calorie-estimate";
 import { buildPlainFoodLookup } from "./plain-foods";
 
 // cl-911, 8 Dec 2026: "plain dry-roasted chana (a small handful)" matched the
@@ -141,5 +142,22 @@ describe("outliers the calorie sweep found (8 Dec 2026)", () => {
     const k = p7("fresh coconut piece", "1 small piece")?.kcal ?? 0;
     expect(k).toBeGreaterThan(40);
     expect(k).toBeLessThan(100);
+  });
+});
+
+describe("'tea and biscuit (1 cup + 2 biscuits)' is two foods (cl-014, 8 Dec 2026)", () => {
+  it("splits only when the second portion names the second food", () => {
+    expect(splitSpoonAddOn({ title: "Morning tea and biscuit", portion: "1 cup + 2 biscuits" })).toEqual([
+      { title: "Morning tea", portion: "1 cup" },
+      { title: "biscuit", portion: "2 biscuits" },
+    ]);
+    const paneer = { title: "Paneer and sprouted chana sabzi", portion: "150 g paneer + 1 cup" };
+    expect(splitSpoonAddOn(paneer)).toEqual([paneer]);
+  });
+  it("counts the biscuits", () => {
+    const k = mealKcal([{ title: "Morning tea and biscuit", portion: "1 cup + 2 biscuits" }], buildMacroLookup([]), undefined, (raw) =>
+      estimateComponentKcal(raw),
+    );
+    expect(k).toBe(85);
   });
 });

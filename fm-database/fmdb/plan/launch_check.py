@@ -987,14 +987,17 @@ def _not_negated(text: str, start: int) -> bool:
 
 
 def check_menu_safety(ctx: Ctx) -> list[Result]:
-    if ctx.is_maintenance or not menu_strings(ctx):
+    # A maintenance client with a seasonal menu is screened too (cl-014,
+    # 8 Dec 2026: her seasonal menu served biscuits and wheat roti during a
+    # gluten-free trial, and this check skipped her).
+    if not menu_strings(ctx):
         return [na("food.safety", "no menu to screen")]
     r: list[Result] = []
     strings = menu_strings(ctx)
     groc = [("grocery", g) for g in grocery_items(ctx)]
     # menu vs the plan's own eat-less list (menu_vs_plan.py)
     from fmdb.plan.menu_vs_plan import menu_clashes, reduced_items, scrub_grocery_items
-    reduced = reduced_items(ctx.nutrition)
+    reduced = reduced_items(ctx.nutrition, (ctx.plan or {}).get("lifestyle_practices"))
     weeks = [{"week": None, "days": [{"slots": [{"slot": w, "dish": t}]}]} for w, t in strings]
     for c in menu_clashes(weeks, reduced, ctx.data_dir):
         r.append(fail("food.vs_plan", f"menu goes against the plan's eat-less list: {json.dumps(c, ensure_ascii=False)[:200]}",

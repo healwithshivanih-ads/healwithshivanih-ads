@@ -252,7 +252,19 @@ WITH_SPOONS = re.compile(
 _WORD_NUM = {"a": "1", "one": "1", "two": "2", "three": "3"}
 
 
+PAIRED = re.compile(r"^(.*\S)\s+(?:and|&)\s+(\S.*)$", re.I)
+_AND = re.compile(r"\band\b|&", re.I)
+
+
 def split_spoon_add_on(comp: dict) -> list[dict]:
+    # meal-macros.ts: "tea and biscuit (1 cup + 2 biscuits)" is two foods
+    pp = re.split(r"\s+\+\s+", comp.get("portion") or "")
+    pm = PAIRED.match(comp.get("title") or "")
+    words = re.findall(r"[a-z]+", pm.group(2).lower()) if pm else []
+    last = words[-1] if words else ""
+    names2 = len(last) >= 3 and len(pp) == 2 and last[:5] in pp[1].lower()  # "2 biscuits" names the food
+    if pm and names2 and not _AND.search(pm.group(1)) and not _AND.search(pm.group(2)):
+        return [{"title": pm.group(1), "portion": pp[0]}, {"title": pm.group(2), "portion": pp[1]}]
     m = WITH_SPOONS.match(comp.get("title") or "")
     if not m:
         return [comp]

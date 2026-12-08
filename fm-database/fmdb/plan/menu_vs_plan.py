@@ -61,6 +61,45 @@ CUT_FOODS: dict[str, tuple[str, re.Pattern[str]]] = {
     "biryani": ("biryani", re.compile(r"\bbir(?:i)?yani\b", re.I)),
     "alcohol": ("alcohol", re.compile(r"\balcohol\b|\bbeer\b|\bwines?\b|\bwhisk(?:e)?y\b|\bvodka\b|\brum\b|\bliquor\b|\bspirits\b|\bcocktails?\b", re.I)),
 }
+
+
+class _Unless:
+    """A pattern that does not count when `unless` also matches the same text:
+    "biscuit" is cut, "gluten-free ragi biscuit" (the plan's own swap) is not."""
+
+    def __init__(self, rx: re.Pattern[str], unless: re.Pattern[str]) -> None:
+        self.rx, self.unless = rx, unless
+
+    def search(self, text: str):  # same shape as re.Pattern.search for callers
+        return None if self.unless.search(text) else self.rx.search(text)
+
+
+# A grain or flour with no gluten: "ragi roti", "rice rava", "jowar biscuit".
+_GF_WORD = re.compile(
+    r"gluten[- ]?free|\bgf\b|millet|\bragi\b|nachni|\bjowar\b|\bbajra\b|\boats?\b|\bbesan\b|chickpea|\brice\b|"
+    r"\bmakk?a?i\b|\bcorn\b|amaranth|rajgira|kuttu|buckwheat|quinoa|singhara|foxtail|\bkodo\b|\bsamai\b|"
+    r"\bsanwa|sorghum|almond flour|coconut flour",
+    re.I,
+)
+# Coach, 8 Dec 2026: "why are we recommending biscuits to any of our clients?"
+# cl-014's menu served "Morning tea and biscuit" every day: her non-negotiable,
+# copied word for word, while her plan cut maida and named a gluten-free swap.
+# Never on any menu, whatever the plan says; the plan's own GF swap is allowed.
+CUT_FOODS["refined_snacks"] = ("biscuits and maida snacks", _Unless(re.compile(
+    r"\bbiscuits?\b|\bcookies?\b|\brusks?\b|\bkhari\b|\bcakes?\b|\bpastr(?:y|ies)\b|\bmaida\b", re.I), _GF_WORD))
+# A plan with a gluten-free trial (a practice, or gluten / wheat on its cut
+# list): the menu serves no wheat, suji, barley or wheat bread. cl-014's
+# seasonal menu served "Whole-wheat roti" during her strict trial.
+CUT_FOODS["gluten"] = ("gluten (wheat, suji, maida, barley)", _Unless(re.compile(
+    r"\bwheat\b|\batta\b|\bmaida\b|\bsuji\b|\bsooji\b|\bsemolina\b|\brava\b|\brawa\b|\bdal(?:ia|iya)\b|\bbarley\b|"
+    r"\bjau\b|\brye\b|\bseitan\b|\bcouscous\b|\bbulgur\b|\bpasta\b|\bnoodles?\b|\bvermicelli\b|\bsevai\b|\bseviyan\b|"
+    r"\bbreads?\b|\bpav\b|\bbiscuits?\b|\bcookies?\b|\brusks?\b|\bparatha\b|\bnaan\b|\bphulka\b|\bchapath?i\b|"
+    r"\broti\b|\bpuri\b|\bpoori\b|\bbhatura\b|\bkulcha\b", re.I), _GF_WORD))
+_ALWAYS_CUT = ("refined_snacks",)
+# "gluten" on a cut list; not "refined wheat" (that is maida, already cut).
+_GLUTEN_CUT = re.compile(r"\bgluten\b(?![- ]?free)", re.I)
+_GLUTEN_FREE = re.compile(r"gluten[- ]?free", re.I)
+
 # Food words also read through a dish's recipe (a measured ingredient): a
 # sandwich is made with bread. Dish-level foods (biryani, sweets) are not.
 _CUT_IN_RECIPE = {"bread", "cheese", "sauces", "ready_masala", "chocolate"}
@@ -96,14 +135,33 @@ def _lines(nutrition: Any, key: str) -> list[str]:
     return [str(x) for x in (v or [])]
 
 
-def reduced_items(nutrition: Any) -> dict[str, str]:
-    """{key: label} of watched items this plan tells the client to cut."""
-    out: dict[str, str] = {}
+def _practice_text(practices: Any) -> str:
+    out = []
+    for p in practices or []:
+        if isinstance(p, dict):
+            out.append(f"{p.get('name') or ''} {p.get('details') or ''}")
+        else:
+            out.append(f"{getattr(p, 'name', '') or ''} {getattr(p, 'details', '') or ''}")
+    return " ".join(out)
+
+
+def reduced_items(nutrition: Any, practices: Any = None) -> dict[str, str]:
+    """{key: label} of watched items this plan tells the client to cut.
+
+    `practices` (the plan's lifestyle_practices) lets a gluten-free trial
+    written as a practice cut gluten from the menu too."""
+    out: dict[str, str] = {k: CUT_FOODS[k][0] for k in _ALWAYS_CUT}
     cut = _lines(nutrition, "reduce") + _lines(nutrition, "avoid")
     for line in cut:
         for key, (label, rx) in {**SALTY, **CUT_FOODS}.items():
+            if key == "gluten":
+                continue  # "maida" on a cut list is not a gluten-free trial
             if rx.search(line):
                 out[key] = label
+        if _GLUTEN_CUT.search(line):
+            out["gluten"] = CUT_FOODS["gluten"][0]
+    if _GLUTEN_FREE.search(_practice_text(practices) + " " + " ".join(_lines(nutrition, "pattern"))):
+        out["gluten"] = CUT_FOODS["gluten"][0]
         if re.search(r"\bjuice", line, re.I):
             out["fruit_juice"] = "fruit juice"
     for line in _lines(nutrition, "add"):
@@ -216,6 +274,21 @@ def _component_clash(component: str, reduced: dict[str, str], data_dir: Path,
     return None
 
 
+def _parts(dish: str) -> list[str]:
+    """A dish's "+"-separated components, not splitting inside brackets:
+    "Morning tea and biscuit (1 cup + 2 biscuits)" is one component."""
+    out, depth, cur = [], 0, ""
+    for ch in str(dish or ""):
+        depth += (ch == "(") - (ch == ")")
+        if ch == "+" and depth <= 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    return [p.strip() for p in out if p.strip()]
+
+
 def fix_menu_days(days: list[dict], reduced: dict[str, str], data_dir: Path = DATA) -> list[str]:
     """Make each slot follow the plan, IN PLACE. Returns one note per change."""
     notes: list[str] = []
@@ -227,7 +300,7 @@ def fix_menu_days(days: list[dict], reduced: dict[str, str], data_dir: Path = DA
         for slot in day.get("slots") or []:
             if not isinstance(slot, dict):
                 continue
-            parts = [p.strip() for p in str(slot.get("dish") or "").split("+") if p.strip()]
+            parts = _parts(str(slot.get("dish") or ""))
             out: list[str] = []
             changed = False
             for i, p in enumerate(parts):
@@ -261,8 +334,7 @@ def menu_clashes(weeks: Iterable[dict], reduced: dict[str, str], data_dir: Path 
     for w in weeks or []:
         for day_no, day in enumerate((w or {}).get("days") or [], 1):
             for slot in (day or {}).get("slots") or []:
-                for p in str((slot or {}).get("dish") or "").split("+"):
-                    p = p.strip()
+                for p in _parts(str((slot or {}).get("dish") or "")):
                     c = _component_clash(p, reduced, data_dir) if p else None
                     if c:
                         found.append({"week": w.get("week"), "day": day_no, "slot": slot.get("slot"),
@@ -295,7 +367,7 @@ def check_plan_menu(plan: Any, findings: list, Finding: Any, data_dir: Path = DA
     menu = getattr(plan, "app_menu", None) or {}
     if nutrition is None or not isinstance(menu, dict):
         return
-    reduced = reduced_items(nutrition)
+    reduced = reduced_items(nutrition, getattr(plan, "lifestyle_practices", None))
     seen: set[str] = set()
     for c in menu_clashes(menu.get("weeks") or [], reduced, data_dir):
         key = c["component"].lower()

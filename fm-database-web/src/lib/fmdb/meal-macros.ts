@@ -135,7 +135,20 @@ export function plainMismatch(component: string, portion: string | undefined, hi
  *  120 g bowl of flaxseed, 63 g of fat on cl-911's lunch (8 Dec 2026). */
 const WITH_SPOONS = /^(.*\S)\s+with\s+(\d+(?:\.\d+)?|\d+\s*\/\s*\d+|a|one|two|three)\s+(tbsp|tablespoons?|tsp|teaspoons?)\s+(?:of\s+)?(.+)$/i;
 const WORD_NUM: Record<string, string> = { a: "1", one: "1", two: "2", three: "3" };
+/** "Morning tea and biscuit (1 cup + 2 biscuits)": two foods, each with its
+ *  own portion. Read as one, it was a cup of tea and the biscuits went
+ *  uncounted (cl-014, 8 Dec 2026). */
+const PAIRED = /^(.*\S)\s+(?:and|&)\s+(\S.*)$/i;
 export function splitSpoonAddOn(comp: { title: string; portion?: string }): { title: string; portion?: string }[] {
+  const pp = (comp.portion || "").split(/\s+\+\s+/);
+  const pm = (comp.title || "").match(PAIRED);
+  // Only when the second portion names the second food ("2 biscuits"): a
+  // recipe like "Paneer and sprouted chana sabzi (150 g paneer + 1 cup)" stays whole.
+  const last = (pm?.[2].toLowerCase().match(/[a-z]+/g) ?? []).pop() ?? "";
+  const names2 = last.length >= 3 && pp.length === 2 && pp[1].toLowerCase().includes(last.slice(0, 5));
+  if (pm && names2 && !/\band\b|&/i.test(pm[1]) && !/\band\b|&/i.test(pm[2])) {
+    return [{ title: pm[1], portion: pp[0] }, { title: pm[2], portion: pp[1] }];
+  }
   const m = (comp.title || "").match(WITH_SPOONS);
   if (!m) return [comp];
   const n = WORD_NUM[m[2].toLowerCase()] ?? m[2];

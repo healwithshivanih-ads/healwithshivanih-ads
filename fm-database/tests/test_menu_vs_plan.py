@@ -28,9 +28,10 @@ SANJAY = {
 def test_reads_what_the_plan_cuts():
     cut = reduced_items(SANJAY)
     assert {"chaat_masala", "black_salt", "papad", "pickle", "namkeen", "fruit_juice"} <= set(cut)
-    # A plan that recommends juice, or says nothing, cuts nothing.
-    assert reduced_items({"add": ["Fresh lauki juice in the morning"]}) == {}
-    assert reduced_items({}) == {}
+    # A plan that recommends juice, or says nothing, cuts nothing of its own
+    # (biscuits and maida snacks are off every menu: cl-014, 8 Dec 2026).
+    assert reduced_items({"add": ["Fresh lauki juice in the morning"]}) == {"refined_snacks": "biscuits and maida snacks"}
+    assert reduced_items({}) == {"refined_snacks": "biscuits and maida snacks"}
 
 
 def test_only_measured_seasonings_count():
@@ -114,3 +115,39 @@ def test_grocery_drops_a_brand_the_plan_cuts():
     items = [{"item": "Lindor truffles"}, {"item": "Brown bread"}, {"item": "Paneer"}, {"item": "Sweet potato"}]
     scrub_grocery_items(items, reduced_items(CL911_REDUCE))
     assert [i["item"] for i in items] == ["Paneer", "Sweet potato"]
+
+
+# cl-014, 8 Dec 2026: "Morning tea and biscuit (1 cup + 2 biscuits)" every day
+# (her non-negotiable, copied) and "Whole-wheat roti" during a strict
+# gluten-free trial. Coach: "why are we recommending biscuits to any client?"
+def _clash(dish, reduced):
+    from fmdb.plan.menu_vs_plan import menu_clashes
+    return menu_clashes([{"week": 1, "days": [{"slots": [{"slot": "Breakfast", "dish": dish}]}]}], reduced)
+
+
+def test_biscuits_are_cut_for_every_client():
+    from fmdb.plan.menu_vs_plan import reduced_items
+    r = reduced_items({})
+    assert "refined_snacks" in r
+    hits = _clash("Morning tea and biscuit (1 cup + 2 biscuits) + Ragi idli (3)", r)
+    assert [h["component"] for h in hits] == ["Morning tea and biscuit (1 cup + 2 biscuits)"]
+    assert not _clash("Morning tea + gluten-free ragi biscuit (2)", r)
+    assert not _clash("Rice cake (2)", r)
+
+
+def test_a_gluten_free_trial_practice_cuts_wheat_from_the_menu():
+    from fmdb.plan.menu_vs_plan import reduced_items
+    practices = [{"name": "Gluten-free trial (n-of-1)", "details": "strict 8–12 weeks"}]
+    r = reduced_items({"reduce": ["Refined sugar + maida"]}, practices)
+    assert "gluten" in r
+    assert _clash("Whole-wheat roti (2) + Palak dal (1 bowl)", r)
+    assert _clash("Rava idli (3)", r)
+    for ok in ("Ragi roti (2)", "Jowar roti (2)", "Rice rava upma (1 bowl)", "Wheatgrass juice (1 glass)", "Buckwheat pancake (2)"):
+        assert not _clash(ok, r), ok
+
+
+def test_maida_on_a_cut_list_is_not_a_gluten_free_trial():
+    from fmdb.plan.menu_vs_plan import reduced_items
+    r = reduced_items({"reduce": ["Refined sugar + maida + ultra-processed snacks"]})
+    assert "gluten" not in r
+    assert not _clash("Whole-wheat roti (2)", r)
