@@ -82,7 +82,11 @@ export function releasedResults(client: Record<string, unknown>, vault: LabVault
   const groups = (vault?.groups ?? [])
     .map((g) => ({
       system: g.system,
-      rows: g.markers.map((m) => ({ name: m.displayName, value: m.latestValue, unit: m.unit, date: m.latestDate, tag: rangeTag(m), range: rangeText(m) })),
+      rows: g.markers.map((m) => {
+        const tag = rangeTag(m);
+        // no comparison → no range either: "No usual range to compare (0 to 30 mg/g)" contradicts itself
+        return { name: m.displayName, value: m.latestValue, unit: m.unit, date: m.latestDate, tag, range: tag === "none" ? "" : rangeText(m) };
+      }),
     }))
     .filter((g) => g.rows.length > 0);
   return {

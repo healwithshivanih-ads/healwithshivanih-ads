@@ -1,7 +1,11 @@
 slug: elevated-bun-catabolism
-display_name: Elevated BUN Catabolism
+display_name: Blood urea nitrogen (BUN)
 full_name: Blood Urea Nitrogen
-aliases: []
+aliases:
+- bun
+- blood urea nitrogen
+- serum bun
+- elevated bun catabolism
 units: mg/dL
 sample_type: blood
 linked_to_topics: []
@@ -16,5 +20,5 @@ notes_for_coach: Stub created 2026-05-13 from backlog via Haiku classifier. Fles
   use.
 version: 1
 status: active
-updated_at: '2026-05-14'
+updated_at: '2026-12-08'
 updated_by: shivani

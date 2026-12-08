@@ -18,7 +18,8 @@ rasa:
 - sweet
 - pungent
 main_ingredients:
-- moringa powder in
+- moong dal (split yellow)
+- moringa powder
 - turmeric
 - ghee
 - cumin seeds
@@ -30,9 +31,12 @@ main_ingredients:
 - fresh coriander
 contains_allergens: []
 ingredients:
-- item: moringa powder in
-  qty: '0.75'
+- item: moong dal (split yellow)
+  qty: '0.5'
   unit: cup
+- item: moringa powder
+  qty: '2'
+  unit: tsp
 - item: turmeric
   qty: '0.5'
   unit: tsp
@@ -61,27 +65,29 @@ ingredients:
   qty: '2'
   unit: tbsp
 steps:
-- Rinse the moringa powder in well. Pressure-cook with turmeric and 2.5 cups water
-  until soft (3-4 whistles), or simmer covered 25-30 minutes. Whisk smooth.
+- Rinse the moong dal 2-3 times. Pressure-cook with turmeric and 2 cups water until
+  soft (3 whistles), or simmer covered 25-30 minutes. Whisk smooth.
 - Heat ghee in a small pan. Add cumin seeds, let them splutter, then add ginger, curry
   leaves, and a pinch of hing; sauté 20 seconds.
-- Pour the tempering into the cooked dal. Add salt and a little hot water for a pourable
-  consistency. Simmer 3-4 minutes.
+- Pour the tempering into the dal. Add salt and a little hot water for a pourable
+  consistency. Simmer 2-3 minutes.
+- Take the dal off the heat, then stir in the moringa powder so it mixes in without
+  lumps.
 - Finish with lemon juice and coriander. Serve warm with rice or roti.
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 125
+approx_kcal_per_serving: 227
 kcal_is_estimate: true
-protein_g: 6.4
+protein_g: 12.9
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
-one_line: A comforting, well-tempered moringa powder in simmered soft and finished
-  with a ghee-cumin tadka.
-headnote: A simple moringa powder in is one of the most digestible protein sources
-  — cooked soft, spiced gently with cumin and ginger, and kept free of heavy onion-tomato
-  gravy.
+one_line: Soft-cooked moong dal with a ghee-cumin tadka and moringa powder stirred
+  in at the end.
+headnote: Moong dal is one of the most digestible protein sources; a spoon of moringa
+  powder stirred in off the heat adds greens without changing the dal you already
+  cook.
 attribution:
   author: Shivani Hari
   source_id: shivani-hari-original
@@ -97,64 +103,69 @@ sources:
   location: Moringa powder in dal
 version: 1
 status: active
-updated_at: '2026-06-12'
+updated_at: '2026-12-08'
 updated_by: Shivani
-kcal_per_serving: 125
-kcal_total: 420
+kcal_per_serving: 227
+kcal_total: 454
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 105
-  protein_g: 6.4
-  carbs_g: 8.5
-  fat_g: 5.2
+  kcal: 227
+  protein_g: 12.9
+  carbs_g: 32.1
+  fat_g: 5.3
   fibre_g: 4.7
-  iron_mg: 7.4
-  calcium_mg: 472
-  magnesium_mg: 88.2
-  zinc_mg: 0.8
-  potassium_mg: 350
-  folate_ug: 11.7
+  iron_mg: 3.3
+  calcium_mg: 84.3
+  magnesium_mg: 73.5
+  zinc_mg: 1.5
+  potassium_mg: 644
+  folate_ug: 278
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 5.3
-  omega3_mg: 43.0
+  vit_c_mg: 2.6
+  omega3_mg: 56.0
 nutrient_coverage_pct: 100.0
 rich_in:
+- protein
 - iron
-- calcium
 - magnesium
+- potassium
+- folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: moringa-powder
-  g: 45.0
+  key: moong-dal
+  g: 100.0
 - i: 1
+  key: moringa-powder
+  g: 2.5
+- i: 2
   key: turmeric
   g: 1.5625
-- i: 2
+- i: 3
   key: ghee
   g: 9.083333333333334
-- i: 3
+- i: 4
   key: cumin-seeds
   g: 1.0416666666666667
-- i: 4
+- i: 5
   key: ginger-fresh
   g: 2.0
-- i: 5
+- i: 6
   key: curry-leaves
   g: 2.6999999999999997
-- i: 6
+- i: 7
   key: asafoetida
   g: 1.0
-- i: 7
+- i: 8
   key: salt
   g: 0.0
-- i: 8
+- i: 9
   key: lemon-juice
   g: 5.083333333333333
-- i: 9
+- i: 10
   key: coriander-fresh
   g: 2.0
 nutrient_servings: 2.0
@@ -164,10 +175,11 @@ translations:
   hi:
     name: दाल में मोरिंगा पाउडर
     steps:
-    - मोरिंगा पाउडर को अच्छी तरह मिलाएँ। हल्दी और 2.5 कप पानी के साथ नरम होने तक प्रेशर-कुक
-      करें (3-4 सीटी), या ढककर 25-30 मिनट उबालें। चिकना फेंट लें।
+    - मूंग दाल को 2-3 बार धोएँ। हल्दी और 2 कप पानी के साथ नरम होने तक प्रेशर कुक करें
+      (3 सीटी), या ढककर 25-30 मिनट पकाएँ। चिकना फेंट लें।
     - छोटे पैन में घी गरम करें। जीरा डालकर चटकने दें, फिर अदरक, करी पत्ता और एक चुटकी
       हींग डालें; 20 सेकंड भूनें।
-    - तड़के को पकी दाल में डालें। नमक और थोड़ा गरम पानी डालकर बहने जैसा गाढ़ापन लाएँ।
-      3-4 मिनट उबालें।
-    - नींबू का रस और धनिया से खत्म करें। चावल या रोटी के साथ गरम परोसें।
+    - तड़का दाल में डालें। नमक और थोड़ा गरम पानी डालकर बहने जैसा गाढ़ापन लाएँ। 2-3
+      मिनट पकाएँ।
+    - दाल को आँच से उतारें, फिर मोरिंगा पाउडर मिलाएँ ताकि गुठलियाँ न बनें।
+    - नींबू का रस और धनिया डालें। चावल या रोटी के साथ गरम परोसें।

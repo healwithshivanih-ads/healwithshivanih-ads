@@ -17,6 +17,7 @@
  * A recipe may carry a hand-set `serving_portion: {qty, unit}` and that wins.
  */
 import type { NutrientLine } from "./recipe-nutrients";
+import { splitDishComponents } from "./dish-components";
 
 export type PortionUnit = "piece" | "bowl" | "glass" | "tbsp";
 export interface Portion {
@@ -157,4 +158,34 @@ export function portionFactor(serving: Portion | null | undefined, menu: Portion
   if (qty === null) return null;
   const f = qty / serving.qty;
   return Number.isFinite(f) && f > 0 ? f : null;
+}
+
+const PORTION_UNIT_WORDS = new Set([
+  "g", "gm", "gms", "grams", "kg", "ml", "cup", "cups", "bowl", "bowls", "katori", "katoris", "plate", "plates",
+  "glass", "glasses", "mug", "mugs", "tbsp", "tsp", "piece", "pieces", "pcs", "nos", "small", "medium", "large",
+  "big", "about", "approx", "handful", "serving", "servings", "half", "one", "two", "three", "a", "of", "to",
+]);
+const foldWords = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean).map((w) => w.replace(/(\w{3})s$/, "$1"));
+
+/**
+ * "Your portion: …" for a recipe sheet — the MENU's portion of the dish the
+ * recipe makes. A recipe sheet says "3 eggs, serves 2" or "500 g chicken for
+ * 2" while the menu gives this client 2 eggs or ~120 g (cl-911, 8 Dec 2026);
+ * without this line the sheet reads as the amount to eat. The component is
+ * picked by the recipe title's words; undefined when the menu names no
+ * portion for it.
+ */
+export function yourPortionLine(dish: string, recipeTitle: string): string | undefined {
+  const rt = new Set(foldWords(recipeTitle).filter((w) => w.length >= 3));
+  let best: { title: string; portion: string; n: number } | null = null;
+  for (const c of splitDishComponents(dish ?? "")) {
+    if (!c.portion) continue;
+    const n = foldWords(c.title).filter((w) => rt.has(w)).length;
+    if (n > 0 && (!best || n > best.n)) best = { title: c.title, portion: c.portion, n };
+  }
+  if (!best) return undefined;
+  const p = best.portion.replace(/^\(|\)$/g, "").trim();
+  const names = foldWords(p).some((w) => /[a-z]/.test(w) && w.length >= 3 && !PORTION_UNIT_WORDS.has(w));
+  return names ? p : `${best.title}, ${p}`;
 }

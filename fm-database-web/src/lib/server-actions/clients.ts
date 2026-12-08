@@ -7,6 +7,7 @@ import fs from "node:fs/promises";
 import { revalidatePath } from "next/cache";
 import { loadAllClients, loadPlanBySlug } from "@/lib/fmdb/loader";
 import { getPlansRoot } from "@/lib/fmdb/paths";
+import { parseRangesBySex } from "@/lib/fmdb/lab-vault";
 import { resolvePersonDir } from "@/lib/fmdb/person-dir";
 import { allocateNextClientId } from "@/lib/fmdb/next-client-id";
 import { PYTHON, SCRIPTS_DIR, runShim, excerpt } from "@/lib/fmdb/shim";
@@ -2377,6 +2378,13 @@ export async function saveLabReferenceRangesAction(
 // every lab value the coach views. Loaded once on health-trends mount.
 // ────────────────────────────────────────────────────────────────────────────
 
+export interface LabSexBand {
+  conventional_low?: number | null;
+  conventional_high?: number | null;
+  fm_optimal_low?: number | null;
+  fm_optimal_high?: number | null;
+}
+
 export interface CatalogueLabRange {
   slug: string;
   display_name: string;
@@ -2391,6 +2399,10 @@ export interface CatalogueLabRange {
   /** Client-app Lab Vault visibility. undefined/true = shown to the client;
    *  false = coach-only (sensitive marker). Coach surfaces ignore this. */
   client_visible?: boolean;
+  /** Sex-specific bands (haematocrit, Hb, RBC, uric acid). When present the
+   *  client app picks the band by client.sex and shows no range when the
+   *  client's sex has none. Absent = the flat fields apply to everyone. */
+  ranges_by_sex?: Partial<Record<"male" | "female", LabSexBand>>;
   /** Lowercased: slug + display_name + full_name + aliases. Used by matchLabTest(). */
   match_keys: string[];
 }
@@ -2414,6 +2426,7 @@ export async function loadLabTestsCatalogueAction(): Promise<CatalogueLabRange[]
       interpretation_low?: string;
       interpretation_high?: string;
       client_visible?: boolean;
+      ranges_by_sex?: unknown;
     };
     const tests = await loadAllOfKind<LT>("lab_tests");
     _labCatalogueCache = tests.map((t) => {
@@ -2435,6 +2448,7 @@ export async function loadLabTestsCatalogueAction(): Promise<CatalogueLabRange[]
         interpretation_low: t.interpretation_low,
         interpretation_high: t.interpretation_high,
         client_visible: t.client_visible !== false,
+        ranges_by_sex: parseRangesBySex(t.ranges_by_sex),
         match_keys: Array.from(keys).filter(Boolean),
       } satisfies CatalogueLabRange;
     });

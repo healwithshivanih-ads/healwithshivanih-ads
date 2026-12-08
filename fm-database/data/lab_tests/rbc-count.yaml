@@ -14,6 +14,15 @@ conventional_low: 3.8
 conventional_high: 4.8
 fm_optimal_low: 4.0
 fm_optimal_high: 4.6
+ranges_by_sex:
+  female:
+    conventional_low: 3.8
+    conventional_high: 4.8
+    fm_optimal_low: 4.0
+    fm_optimal_high: 4.6
+  male:
+    conventional_low: 4.5
+    conventional_high: 5.5
 interpretation_low: Low RBC count — anaemia of various causes.
 interpretation_high: High RBC count — dehydration, smoking, polycythaemia, chronic hypoxia.
 when_to_order: Part of the CBC; anaemia and polycythaemia assessment.
@@ -25,9 +34,9 @@ sources:
 - id: vitaone-skill-practice-guide
   location: Lab interpretation - RBC Count
 evidence_tier: strong
-notes_for_coach: Female reference ~3.8-4.8 mill/cu.mm. Always interpreted within the full
+notes_for_coach: Usual range differs by sex (see ranges_by_sex) - women ~3.8-4.8, men ~4.5-5.5 mill/cu.mm. The flat band is the female one. Always interpreted within the full
   CBC pattern.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-08'
 updated_by: shivani

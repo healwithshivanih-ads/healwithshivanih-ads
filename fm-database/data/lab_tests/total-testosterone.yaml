@@ -12,6 +12,15 @@ conventional_low: 15
 conventional_high: 70
 fm_optimal_low: 25
 fm_optimal_high: 60
+ranges_by_sex:
+  female:
+    conventional_low: 15
+    conventional_high: 70
+    fm_optimal_low: 25
+    fm_optimal_high: 60
+  male:
+    conventional_low: 264
+    conventional_high: 916
 interpretation_low: Adrenal insufficiency, perimenopausal decline, hypothalamic suppression,
   oral OCP suppression
 interpretation_high: PCOS, ovarian / adrenal hyperandrogenism, exogenous androgens
@@ -39,5 +48,5 @@ notes_for_coach: Total T can mislead — it includes both free + SHBG-bound. Alw
   on adrenal support before considering HRT.
 version: 1
 status: active
-updated_at: '2026-05-10'
+updated_at: '2026-12-08'
 updated_by: shivani

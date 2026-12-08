@@ -304,6 +304,11 @@ export function SqRecipeView({
       )}
       {dish && <p className="sq-sub">{dish}</p>}
       {meta && <p className="sq-sub">{meta}</p>}
+      {r.yourPortion && (
+        <p className="sq-sub">
+          <strong>Your portion:</strong> {r.yourPortion}
+        </p>
+      )}
       {macros && <p className="sq-macros">{macros}</p>}
       {swap}
       {/* A food left out of this recipe FOR THIS CLIENT (an allergy, a food she
@@ -372,6 +377,7 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
     imageUrl: ex.imageUrl,
     mins: ex.mins,
     serves: ex.serves,
+    yourPortion: ex.yourPortion,
     ingredients: ex.ingredients,
     method: ex.recipe,
     omits: ex.omits,

@@ -138,6 +138,19 @@ def _lab(client: dict, include: tuple, exclude: tuple = ()) -> float | None:
     return None
 
 
+def _flagged_high(client: dict, include: tuple, exclude: tuple = ()) -> str | None:
+    """'<marker> <value>' when a lab_markers row matching `include` carries
+    flag: high (the lab or the assessment marked it high), else None."""
+    for m in client.get("lab_markers") or []:
+        if not isinstance(m, dict):
+            continue
+        name = str(m.get("marker_name") or m.get("name") or "").lower()
+        if any(t in name for t in include) and not any(x in name for x in exclude):
+            if str(m.get("flag") or "").strip().lower() == "high":
+                return f"{m.get('marker_name') or m.get('name')} {m.get('value')}"
+    return None
+
+
 def _calorie_maths():
     spec = importlib.util.spec_from_file_location("rcl_calories", _HERE / "render-client-letter.py")
     mod = importlib.util.module_from_spec(spec)
@@ -270,6 +283,17 @@ def day_targets(client: dict, plan_week: int | None = None, pattern: str | None 
     if not kidney_tested and _terms_hit(client, KIDNEY_RISK) and band[1] > NO_KIDNEY_TEST_AT_RISK_PROTEIN[1]:
         band = NO_KIDNEY_TEST_AT_RISK_PROTEIN
         notes.append("no kidney test on record (diabetes / blood pressure): protein held at 1.0-1.2 g/kg; order a kidney test")
+    # cl-911, 8 Dec 2026: creatinine 1.29 and uric acid both marked HIGH, no
+    # kidney or gout diagnosis, eGFR 65 — the 1.3 cut-off and the diagnosis
+    # list both missed him and he got the full 1.2-1.5 g/kg. A high-flagged
+    # creatinine or uric acid holds protein at the moderate band.
+    high_kidney_marker = (
+        _flagged_high(client, ("creatinine",), ("ratio", "clearance", "urine", "bun"))
+        or _flagged_high(client, ("uric acid", "urate"), ("urine",))
+    )
+    if high_kidney_marker and not kidney and band[1] > PATTERN_PROTEIN["moderate"][1]:
+        band = PATTERN_PROTEIN["moderate"]
+        notes.append(f"{high_kidney_marker} flagged high: protein held at the moderate band, no reason shown")
     protein: dict | None = {"low": round(band[0] * calc_w), "high": round(band[1] * calc_w)}
     protein_note = None
     menu_protein = None

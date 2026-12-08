@@ -167,3 +167,26 @@ def test_ritual_assigned_by_slug_is_not_appended_again(monkeypatch):
     assert plan["nutrition"]["custom_remedies"] == []
     bare = {"nutrition": {"home_remedies": [], "custom_remedies": []}}
     assert morning_rituals.ensure_morning_rituals(bare, dict(_CLIENT)) == ["Warm ghee water on waking"]
+
+
+# ── cl-911, 8 Dec 2026: no ritual on one generic topic whose reason is about
+#    other things ───────────────────────────────────────────────────────────
+
+def test_generic_topic_alone_does_not_add_a_ritual_whose_reason_is_elsewhere(monkeypatch):
+    raisins = _synthetic_ritual(
+        slug="test-raisins", indications=["constipation", "chronic-stress", "cystitis"],
+        summary="Supports regularity, soothes the bladder and adds a little iron.",
+    )
+    monkeypatch.setattr(morning_rituals, "_load_daily_rituals", lambda: [raisins])
+    client = {"active_conditions": ["chronic stress"], "goals": []}
+    assert _select_rituals({}, client) == []
+    # the same ritual still qualifies for a client with a specific indication
+    client2 = {"active_conditions": ["chronic stress", "constipation"], "goals": []}
+    assert [r["slug"] for r in _select_rituals({}, client2)] == ["test-raisins"]
+
+
+def test_a_ritual_whose_reason_speaks_to_stress_still_qualifies(monkeypatch):
+    tea = _synthetic_ritual(slug="test-stress-tea", indications=["chronic-stress"],
+                            summary="A calming nervine tea for stress and mental tension.")
+    monkeypatch.setattr(morning_rituals, "_load_daily_rituals", lambda: [tea])
+    assert [r["slug"] for r in _select_rituals({}, {"active_conditions": ["chronic stress"]})] == ["test-stress-tea"]

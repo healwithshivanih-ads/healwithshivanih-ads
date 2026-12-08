@@ -2201,7 +2201,7 @@ def check_breath_length(ctx: Ctx) -> list[Result]:
 
 _TREAT = re.compile(r"\bchocolates?\b|\btruffles?\b|\blindor\b|\bmithai\b|\bbiscuits?\b|\bcookies?\b|\bcakes?\b"
                     r"|\bice[- ]cream\b|\bnamkeen\b|\bpastr(?:y|ies)\b", re.I)
-_LENTIL = re.compile(r"\b(?:dal|daal|dhal|moong|mung|toor|tuvar|arhar|masoor|chana|urad|lentils?|rajma|chickpeas?|lobia|kulith|horse ?gram|matki|moth)\b", re.I)
+_LENTIL = re.compile(r"\b(?:dal|daal|dhal|moong|mung|toor|tuvar|arhar|masoor|chana|urad|lentils?|rajma|chickpeas?|lobia|kulith|horse ?gram|matki|moth|val)\b", re.I)
 
 
 def check_food_learnings(ctx: Ctx) -> list[Result]:
@@ -2290,6 +2290,156 @@ def check_bp_gate(ctx: Ctx) -> list[Result]:
 
 
 
+# ── cl-911 follow-ups (8 Dec 2026): recipe text, portions, times, grams,
+#    the phone payload, lab ranges and grouping, rituals, protein ─────────────
+
+_GENERIC_VEG = re.compile(r"^[\d.\s/½¼~-]*(?:g|kg|cups?|bowls?)?\s*(?:mixed\s+)?vegetables?\s*(?:,\s*(?:diced|chopped|cut))?\s*$", re.I)
+_DOUBLED = re.compile(r"\b([a-z]{3,}), \1\b", re.I)
+_PRIVATE_ORDER_KEYS = ("our_cost_inr", "recommended_by", "razorpay_order_id", "razorpay_payment_id",
+                       "booked_with_acumen_at", "client_id", "notes", "logistics")
+_MEAL_TIME = r"\d{1,2}(?:[:.]\d{2})?\s*(?:(?:-|–|to|or)\s*\d{1,2}(?:[:.]\d{2})?\s*)?(?:am|pm)(?![a-z])"
+
+
+def plan_meal_time(meal_timing: Any, meal: str) -> Optional[str]:
+    """The clock time the plan gives a meal ("by 7 or 8am"), as meal-time-hint.ts reads it."""
+    m = re.search(rf"\b{meal}\b\s*(?:\([^)]*\)\s*)?((?:(?:by|before|at|around|between|from|is|in|the|no later than|not after)\s+){{0,3}})"
+                  rf"({_MEAL_TIME})", re.sub(r"\s+", " ", str(meal_timing or "")), re.I)
+    return m.group(2).strip() if m else None
+
+
+def _app_recipes(app: dict) -> list[tuple[str, dict]]:
+    out: list[tuple[str, dict]] = []
+    for w in app.get("weekMenus") or []:
+        for d in w.get("days") or []:
+            for s in d.get("slots") or []:
+                if isinstance(s.get("recipe"), dict):
+                    out.append((str(s.get("dish") or ""), s["recipe"]))
+    for slot, ex in (app.get("mealExtra") or {}).items():
+        if isinstance(ex, dict):
+            out.append((slot, {"title": slot, "serves": ex.get("serves"), "yourPortion": ex.get("yourPortion"),
+                               "ingredients": ex.get("ingredients") or [], "method": ex.get("recipe") or []}))
+    return out
+
+
+def check_app_followups(ctx: Ctx) -> list[Result]:
+    """The cl-911 agent run of 8 Dec 2026, as checks any client can fail."""
+    r: list[Result] = []
+    app = ctx.app
+    if app is None:
+        r.append(look("app.followups", "app not loaded: open a recipe (portion line), Today (breakfast time), "
+                      "a snack (grams) and Your results (ranges for this client's sex)"))
+    else:
+        # 1. recipe text: a generic "vegetable", a doubled word ("coconut, coconut")
+        seen: set[str] = set()
+        bad: list[str] = []
+        for dish, rec in _app_recipes(app):
+            title = str(rec.get("title") or "")
+            if title in seen:
+                continue
+            seen.add(title)
+            for ing in rec.get("ingredients") or []:
+                if _GENERIC_VEG.search(str(ing)):
+                    bad.append(f"{title!r} lists {str(ing)!r} — name the vegetables")
+            for step in list(rec.get("method") or []) + list(rec.get("ingredients") or []):
+                m = _DOUBLED.search(str(step))
+                if m:
+                    bad.append(f"{title!r} repeats {m.group(0)!r}")
+        r += [fail("food.recipe_text", b, "fm-database/data/_recipes/<slug>.yaml, then compute-recipe-nutrients.py --only <slug>")
+              for b in bad[:6]]
+        if not bad:
+            r.append(ok("food.recipe_text", f"{len(seen)} recipe sheets: no generic 'vegetable', no doubled words"))
+        # 2. the menu's portion on the recipe sheet
+        miss = []
+        for slot, ex in (app.get("mealExtra") or {}).items():
+            meal = next((m for m in app.get("meals") or [] if m.get("slot") == slot), {})
+            if ex.get("serves") and not ex.get("yourPortion") and any((c or {}).get("portion") for c in meal.get("components") or []):
+                miss.append(slot)
+        if miss:
+            r.append(look("food.your_portion", f"{', '.join(miss)}: the recipe gives a serving count and the menu names a portion, "
+                          "but the sheet shows no 'Your portion' line — open it and check the amount reads right",
+                          "recipe-portion.ts yourPortionLine"))
+        # 3. the plan's breakfast time
+        own = plan_meal_time(ctx.nutrition.get("meal_timing"), "breakfast")
+        bf = next((m for m in app.get("meals") or [] if "breakfast" in str(m.get("slot") or "").lower()), None)
+        if own and bf is not None:
+            if own.replace(" ", "") in str(bf.get("timeHint") or "").replace(" ", ""):
+                r.append(ok("food.time_hint", f"breakfast shows the plan's time ({own})"))
+            else:
+                r.append(fail("food.time_hint", f"the plan says breakfast {own!r}; the app says {bf.get('timeHint')!r}",
+                              "meal-time-hint.ts"))
+        # 4. a snack's grams that look like a whole recipe serving
+        for m in app.get("meals") or []:
+            mm = m.get("macros") or {}
+            if re.search(r"snack|mid", str(m.get("slot") or ""), re.I) and isinstance(mm, dict) and (mm.get("carbs_g") or 0) > 60:
+                r.append(look("food.snack_macros", f"{m.get('slot')}: {mm.get('carbs_g')} g carbs on a snack — a whole "
+                              "recipe serving counted for a small portion?", "meal-macros.ts / plain-foods.ts"))
+        # 5. nothing internal in the lab orders the phone receives
+        leaked = sorted({k for o in app.get("labOrders") or [] if isinstance(o, dict) for k in _PRIVATE_ORDER_KEYS if k in o})
+        r.append(fail("app.payload_private", f"labOrders on the phone carry {', '.join(leaked)}", "lab-orders.ts clientLabOrderView")
+                 if leaked else ok("app.payload_private", "labOrders carry client fields only"))
+        # 6. lab ranges by sex, and grouping
+        tests = ctx.raw_dir("lab_tests")
+        sex = str(ctx.client.get("sex") or "").strip().lower()[:1]
+        sk = {"m": "male", "f": "female"}.get(sex)
+        markers = [m for g in (app.get("labVault") or {}).get("groups") or [] for m in g.get("markers") or []]
+        for g in (app.get("labVault") or {}).get("groups") or []:
+            for m in g.get("markers") or []:
+                name, key = str(m.get("testName") or ""), str(m.get("key") or "")
+                if re.search(r"urine|stool", str(g.get("system") or ""), re.I) and not re.search(
+                        r"urine|urinary|stool|f(a)?ecal|occult|\bacr\b|microalb", name, re.I):
+                    r.append(fail("labs.vault_group", f"{name!r} is filed under {g.get('system')!r}", "lab-vault.ts markerSystem"))
+                if re.search(r"absolute|count", name, re.I) and key.endswith("-percent"):
+                    r.append(fail("labs.vault_group", f"{name!r} ({m.get('unit')}) reads as {key!r}", "lab-vault.ts unitScale"))
+                entry = tests.get(key) or {}
+                by = entry.get("ranges_by_sex") or {}
+                if not by:
+                    continue
+                band = by.get(sk) if sk else None
+                conv = m.get("conventional") or {}
+                if not sk:
+                    r.append(look("labs.sex_band", f"{name!r}: the usual range differs by sex and the record has no sex — "
+                                  "the app shows no range", "client.yaml#sex"))
+                elif conv and band and (conv.get("low"), conv.get("high")) != (band.get("conventional_low"), band.get("conventional_high")):
+                    r.append(fail("labs.sex_band", f"{name!r} shows {conv.get('low')}-{conv.get('high')}, not the {sk} band "
+                                  f"{band.get('conventional_low')}-{band.get('conventional_high')}", "lab-vault.ts catalogueBands"))
+        if markers and not any(x.id in ("labs.vault_group", "labs.sex_band") for x in r):
+            r.append(ok("labs.vault_group", f"{len(markers)} results: filed by system, ranges for this client's sex"))
+    # 7. a morning ritual matched only on a generic topic whose reason speaks elsewhere
+    _scripts_on_path()
+    try:
+        import morning_rituals as mr
+        hay = _fold(" | ".join(str(x) for x in _as_list((ctx.plan or {}).get("primary_topics"))
+                               + _as_list((ctx.plan or {}).get("contributing_topics"))
+                               + _as_list(ctx.client.get("active_conditions")) + _as_list(ctx.client.get("goals"))))
+        tokens = set(re.split(r"[^a-z0-9]+", hay))
+        for name, entry, _t in _ritual_entries(ctx):
+            if not entry or not entry.get("daily_ritual"):
+                continue
+            hits = [i for i in entry.get("indications") or [] if mr._ind_match(i, hay, tokens)]
+            if hits and mr._generic_only(hits, entry):
+                r.append(look("ritual.generic", f"{name!r} matches this client only on {', '.join(hits)}; its reason "
+                              f"({_short(entry.get('summary'), 80)}) speaks of things the record does not have",
+                              "remove it and add the slug to client.yaml#declined_remedies, or keep it on purpose"))
+    except Exception as e:  # noqa: BLE001
+        r.append(look("ritual.generic", f"ritual screen could not run: {type(e).__name__}: {e}"))
+    # 8. protein with a high-flagged creatinine or uric acid
+    flagged = [m for m in _as_list(ctx.client.get("lab_markers")) if isinstance(m, dict)
+               and str(m.get("flag") or "").lower() == "high"
+               and re.search(r"creatinine|uric acid|urate", str(m.get("marker_name") or ""), re.I)
+               and not re.search(r"ratio|clearance|urine|bun", str(m.get("marker_name") or ""), re.I)]
+    prot = ((app or {}).get("dayTargets") or {}).get("protein") if app else None
+    try:
+        weight = float((ctx.client.get("measurements") or {}).get("weight_kg") or ctx.client.get("weight_kg") or 0)
+    except (TypeError, ValueError):
+        weight = 0.0
+    if flagged and isinstance(prot, dict) and weight and (prot.get("high") or 0) > 1.2 * weight + 1:
+        r.append(fail("food.protein_target", f"{flagged[0].get('marker_name')} flagged high, yet the app's protein target "
+                      f"is {prot.get('low')}-{prot.get('high')} g (over 1.2 g/kg)", "scripts/day_targets.py; restage for Fly"))
+    elif flagged and isinstance(prot, dict):
+        r.append(ok("food.protein_target", f"{flagged[0].get('marker_name')} flagged high: protein held at {prot.get('high')} g"))
+    return r
+
+
 # (check, moments it runs at)
 CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_lifecycle, MOMENTS),
@@ -2324,6 +2474,7 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_breath_length, MOMENTS),
     (check_food_learnings, ("launch",)),
     (check_bp_gate, ("launch",)),
+    (check_app_followups, ("launch", "maintenance")),
 ]
 
 

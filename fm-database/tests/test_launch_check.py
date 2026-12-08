@@ -652,3 +652,62 @@ def test_phase_two_movement_practice_is_not_missing_from_the_app(tmp_path):
     pr["phase"] = None
     r = lc.check_exercise(make_ctx(tmp_path, plan={"lifestyle_practices": [pr]}, app=app_with()))
     assert "FAIL" in statuses(r, "exercise.app")
+
+
+# ── cl-911 follow-ups, 8 Dec 2026 ────────────────────────────────────────────
+
+
+def _followups(tmp_path, client=None, plan=None, **app):
+    return lc.check_app_followups(make_ctx(tmp_path, client=client, plan=plan, app=app_with(**app)))
+
+
+def test_recipe_text_fails_on_generic_vegetable_and_doubled_words(tmp_path):
+    res = _followups(tmp_path, mealExtra={
+        "Lunch": {"serves": "2", "ingredients": ["300 g vegetable, diced"], "recipe": ["Cook."]},
+        "Snack": {"serves": "2", "ingredients": ["0.5 cup coconut"], "recipe": ["Blend coconut, coconut, ginger."]},
+    })
+    assert statuses(res, "food.recipe_text") == ["FAIL", "FAIL"]
+    clean = _followups(tmp_path, mealExtra={"Lunch": {"ingredients": ["100 g carrot, diced"], "recipe": ["Cook the carrot."]}})
+    assert statuses(clean, "food.recipe_text") == ["PASS"]
+
+
+def test_breakfast_time_follows_the_plan(tmp_path):
+    plan = {"nutrition": {"meal_timing": "You start work at 3 or 4am, so have a proper breakfast by 7 or 8am"}}
+    bad = _followups(tmp_path, plan=plan, meals=[{"slot": "Breakfast", "timeHint": "Within an hour of waking"}])
+    assert statuses(bad, "food.time_hint") == ["FAIL"]
+    good = _followups(tmp_path, plan=plan, meals=[{"slot": "Breakfast", "timeHint": "Breakfast by 7 or 8am"}])
+    assert statuses(good, "food.time_hint") == ["PASS"]
+
+
+def test_lab_orders_on_the_phone_carry_no_internal_fields(tmp_path):
+    bad = _followups(tmp_path, labOrders=[{"order_id": "o1", "status": "paid", "our_cost_inr": 900, "razorpay_order_id": "x"}])
+    assert statuses(bad, "app.payload_private") == ["FAIL"]
+    assert statuses(_followups(tmp_path, labOrders=[{"order_id": "o1", "status": "paid"}]), "app.payload_private") == ["PASS"]
+
+
+def test_lab_vault_grouping_and_sex_bands(tmp_path):
+    vault = {"groups": [
+        {"system": "Urine", "markers": [{"testName": "Bilirubin", "key": "bilirubin"}]},
+        {"system": "Blood Count", "markers": [
+            {"testName": "Eosinophils - Absolute Count", "key": "eosinophils-percent", "unit": "X 10³/µL"},
+            {"testName": "Hematocrit", "key": "hematocrit", "conventional": {"low": 36, "high": 46}}]},
+    ]}
+    res = _followups(tmp_path, client={"sex": "M"}, labVault=vault)
+    assert statuses(res, "labs.vault_group") == ["FAIL", "FAIL"]
+    assert statuses(res, "labs.sex_band") == ["FAIL"]          # a man shown the female haematocrit band
+    ok_vault = {"groups": [{"system": "Blood Count", "markers": [
+        {"testName": "Hematocrit", "key": "hematocrit", "conventional": {"low": 40, "high": 50}}]}]}
+    assert statuses(_followups(tmp_path, client={"sex": "M"}, labVault=ok_vault), "labs.sex_band") == []
+    assert statuses(_followups(tmp_path, client={"sex": ""}, labVault=ok_vault), "labs.sex_band") == ["LOOK"]
+
+
+def test_protein_target_with_a_high_flagged_creatinine(tmp_path):
+    client = {"measurements": {"weight_kg": 70}, "lab_markers": [{"marker_name": "Creatinine", "value": 1.29, "flag": "high"}]}
+    bad = _followups(tmp_path, client=client, dayTargets={"protein": {"low": 84, "high": 105}})
+    assert statuses(bad, "food.protein_target") == ["FAIL"]
+    good = _followups(tmp_path, client=client, dayTargets={"protein": {"low": 70, "high": 84}})
+    assert statuses(good, "food.protein_target") == ["PASS"]
+
+
+def test_dal_check_knows_val_dal_is_a_lentil():
+    assert lc._LENTIL.search("val dal (field beans), soaked")

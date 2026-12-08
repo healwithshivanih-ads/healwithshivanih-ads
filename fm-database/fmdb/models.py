@@ -1,6 +1,6 @@
 import re
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -580,6 +580,18 @@ class TitrationProtocol(BaseModel):
         return v
 
 
+class LabSexBand(BaseModel):
+    """One sex's reference band for a LabTest whose usual range differs by sex
+    (haematocrit, haemoglobin, RBC count, uric acid). Optional FM-optimal pair
+    only where the catalogue states one for that sex."""
+    model_config = ConfigDict(extra="forbid")
+
+    conventional_low: Optional[float] = None
+    conventional_high: Optional[float] = None
+    fm_optimal_low: Optional[float] = None
+    fm_optimal_high: Optional[float] = None
+
+
 class LabTest(BaseModel):
     """A single lab biomarker with both conventional + FM-optimal ranges.
     Reusable across many LabPanels. Surfaced in the client UI when
@@ -600,6 +612,11 @@ class LabTest(BaseModel):
     # FM-optimal range (functional medicine target)
     fm_optimal_low: Optional[float] = None
     fm_optimal_high: Optional[float] = None
+    # Sex-specific bands (8 Dec 2026, cl-911: a man's haematocrit 47.3% read
+    # "above 36-46", the FEMALE band). When set, the client app picks the band
+    # by client.sex and shows NO range when the client's sex has no band here.
+    # The flat fields above stay for the coach-side readers.
+    ranges_by_sex: dict[Literal["male", "female"], LabSexBand] = Field(default_factory=dict)
     # When values fall outside optimal but within conventional, FM still flags
     interpretation_low: str = ""                                 # what low values mean clinically
     interpretation_high: str = ""                                # what high values mean clinically
