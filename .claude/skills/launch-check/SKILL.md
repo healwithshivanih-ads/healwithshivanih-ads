@@ -94,13 +94,38 @@ or open it in the built-in browser at phone width (375 px). Then check, as the c
   VitaOne first.
 - **Dates and tier**: start dates are what the client agreed; plan weeks match the tier paid.
 
+### 3b. Agent run: rate everything, then test the plan on riskier profiles
+
+The coach asked for this on every launch, maintenance move and programme end (7 Dec 2026).
+The full rules are in `docs/claude/launch-checklist.md`, under "Agent run".
+
+- **Real client: 3 agents in parallel.**
+  - Areas: food; body (supplements, practices, movement, rituals); words and labs.
+  - Each reads the decoded app. Get it with `lc.parse_app_html` on the local `/app/<token>`
+    page, GET only.
+  - Each walks its LOOKs and rates each finding critical / high / medium / low, with where the
+    fix belongs (app code / checklist / catalogue / plan).
+  - Critical or high = NO-GO.
+- **Synthetic profiles, $0.**
+  - Run `launch-sandbox.py build <client> --out <new dir>`.
+  - Start a sandbox server on :3013 with `FMDB_PLANS_DIR=<dir>` and without `.env.local`.
+  - Run `launch-sandbox.py check --out <dir>`.
+  - Any profile the plan does not fit must FAIL. One that passes is a checklist gap: say so
+    and add the check.
+- **One agent per synthetic profile:** only when `launch_check.py` or `client-app.ts` changed
+  since the last run, or when the coach asks.
+- Stop the sandbox server and delete the sandbox folder when done.
+
+Fix code and checklist errors yourself (PR, green CI, deploy). Report plan and client-data
+findings to the coach; never change them.
+
 ### 4. GO / NO-GO
 
 End with exactly one of:
 
 - **GO** — no FAIL, every LOOK looked at and fine. "The link can be shared."
-- **NO-GO** — the FAILs (and any LOOK that turned out wrong), numbered, each with its fix
-  and whose call it is.
+- **NO-GO** — the FAILs (and any LOOK that turned out wrong, and every critical or high
+  agent finding), numbered, each with its rating, its fix and whose call it is.
 
 Leave the result (the runner's output and your LOOK verdicts) where the coach can find
 it if she asked for a write-up; otherwise the chat reply is the record.

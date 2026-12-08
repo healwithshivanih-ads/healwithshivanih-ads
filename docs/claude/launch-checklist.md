@@ -80,6 +80,8 @@ or plans; it reports and the coach decides.
 | `text.titrate` | no "titrate": pill counts | same | Auto |
 | `text.coach_name` | no coach name on client screens: "Coach" or the brand | same (the coach card itself excepted) | Auto |
 | `text.free_call` | never "free call" | same | Auto |
+
+The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib` or `remedyShelf`, so text checks skip those keys when `appShell` is `v2`.
 | `text.status_history` | every `status_history[].reason` reads right to the client: it renders verbatim as "Plan updated". Lab values, slugs, stock politics = FAIL; every other non-activation reason = LOOK (still true? client voice?) | `plan.status_history` | Auto + LOOK |
 
 ### 4. Menu and food
@@ -99,6 +101,9 @@ or plans; it reports and the coach decides.
 | `food.avoid` | nothing the client wrote they avoid | `client.yaml#foods_to_avoid` | LOOK |
 | `food.cautions` | condition food cautions are occasional, not staples (they down-rank, never filter) | `scripts/food_cautions.py::screen_menu` | LOOK |
 | `food.recipe_match` | each recipe matches its dish: same counts ("Egg bhurji (2 eggs)" ≠ "3-Egg Bhurji"), shared words | App: slot `dish` + `components` vs `recipe.title`; "made with N" = LOOK | Auto |
+| `food.meal_sheet` | a meal's recipe sheet reads as food: no remedy lines ("When:", "How long:", "How much:", "Take care — skip this"), no life stage the client is not in (pregnancy, periods, hot flushes), no remedy whose `suitable_stages` / `suitable_sex` exclude them (7 Dec: Sanjay's "Coconut water" opened "Coconut Water with Lemon for Morning Sickness … first trimester") | App: `weekMenus[].days[].slots[].recipe` vs `client_stages()` + `home_remedies` | Auto |
+| `food.dairy` | a dairy-reacting client (allergy, lactose, `unsure`) sees no dairy the record rules out; recipe ingredients count too | `plan/dairy.py::text_is_dairy_safe` on dishes + recipe ingredients; `unsure` = LOOK | Auto |
+| `food.potassium` | kidney or potassium risk (K > 5, eGFR < 60, a sartan / pril / spironolactone): no coconut water (FAIL), other high-potassium foods looked at | record labs + `match_drugs` | Auto + LOOK |
 | `food.swap` | every meal slot with other dishes offers "Swap this meal" | App: `mealExtra[slot].swaps` | Auto |
 
 ### 5. Exercise
@@ -135,6 +140,11 @@ or plans; it reports and the coach decides.
 | `supp.app` | every plan supplement is in the app | App: `allSupplements` | Auto |
 | `supp.cadence` | weekly / fortnightly / alternate-day supplements are not daily ticks (cl-911's D-Rise "once a fortnight" showed daily: `supplementCadence` does not read "fortnight") | plan dose + timing vs App: `allSupplements[].notDaily` | Auto |
 | `supp.dose_text` | the dose the client reads is whole (no "1 capsule (50 mg") and in the unit they dose by (teaspoons, not "3.5 g") | App: `allSupplements[].dose` | Auto + LOOK |
+| `stage.supplement` / `stage.dose` | pregnancy or lactation: no supplement rated contraindicated for the stage (FAIL), anything not safe / likely_safe looked at; zinc ≤ 40 mg in pregnancy | catalogue `pregnancy_safety`, `contraindications.life_stages` | Auto |
+| `stage.menu` / `stage.remedy` / `stage.exercise` / `stage.plan` | pregnancy or lactation: no contraindicated herb or high-mercury fish on the menu; no remedy tagged `avoid_in` the stage reaches the app (FAIL; a stage only in its warning text = LOOK); isometric holds looked at; a plan that never mentions the pregnancy = FAIL | `home_remedies` `avoid_in`, menu, plan topics | Auto |
+| `remedy.meds` | no remedy whose contraindication text names one of the client's medicines or their class | `match_drugs` names, aliases, class words | Auto |
+| `meds.timing` | an empty-stomach medicine (bisphosphonate = FAIL, levothyroxine = LOOK) is not crowded by anything on waking | remedies + supplements timed on waking | Auto |
+| `plan.coverage` | every active condition is in the plan's topics, drivers or referrals (serious ones FAIL: diabetes, CKD, thyroid, anaemia, pregnancy…) | `client.yaml#active_conditions` vs plan | Auto |
 | `supp.maintenance_count` | maintenance: ≤ 3 supplements | plan | Auto |
 
 ### 8. Labs and results
@@ -147,6 +157,7 @@ or plans; it reports and the coach decides.
 | `labs.results_shared` | labs on file → results shared (coach decision: ask her) | `client.yaml#results_shared_on` | Auto (LOOK) |
 | `labs.vault` | lab vault populated | App: `labVault.groups` | Auto |
 | `labs.body_age` | body age shows once results are shared | App: `sq.results.bodyAge` | Auto (LOOK) |
+| `labs.fasting_meds` | a client on a sugar-lowering medicine with a fasting test is told how to handle the dose that morning | `match_drugs` class vs order `fasting_required` | LOOK |
 | `labs.bp_screen` | high BP → aldosterone + renin ordered, referred or on file | plan `lab_orders`, `referrals`, markers | Auto (LOOK) |
 
 ### 9. App surfaces and printing
@@ -169,12 +180,65 @@ or plans; it reports and the coach decides.
 | `renewal.timing` (launch) | the end date, the renewal-letter date (2 days before) and the lapse date are known | `resolve_lifecycle.planEndsOn` | Auto |
 | `maint.back_on_track` | maintenance never starts without a back on track plan | `client.yaml#back_on_track_plan` | Auto |
 | `maint.paid_through` | `maintenance_paid_through` set (else the app cannot tell maintenance from lapsed) | `client.yaml` | Auto |
+| `maintenance.app` | the maintenance app is in MAINTENANCE mode and shows no weekly menu | App: mode, `weekMenus` | Auto |
 | `maint.term` | 6-month term only | `maintenance_term_months` | LOOK |
 | `maint.checkin` | monthly check-in and light touch, as agreed | `monthly_cards`, `generate-monthly-card.py` | LOOK |
 | `maint.dormancy` | no surprise from the 14-day dormancy pause | `_app_opens.yaml` | LOOK |
 | `renewal.decision` (expiry) | a renewal decision exists | `~/fm-plans/_renewal_decisions.yaml` | LOOK |
 | `renewal.letter` (expiry) | the letter is queued for 2 days before the end, with an `offer_kind`; FAIL once that day has passed without one | `~/fm-plans/_renewal_letters/<slug>.yaml` | Auto |
 | `expiry.spend` | no paid API call after the lapse date; `refuse_if_expired` stops it | `clients/<id>/_api_usage.jsonl` | Auto |
+
+## Agent run (every launch, maintenance move and programme end)
+
+The runner reads; it does not judge. After it, agents walk the client's app and rate what
+they find, then the synthetic profiles test how the same plan would land on riskier people.
+The coach asked for this on 7 Dec 2026 ("deploy agents and run through every single thing …
+for each client"). Read-only, and $0 in API spend: the agents are chat agents, never `assess.py`.
+
+1. **Real client, 3 agents** (GET only, on the LOCAL server, never Fly's `/app`):
+   - **food**: menu, recipes, grocery list, swaps;
+   - **body**: supplements, practices, movement, rituals;
+   - **words and labs**: FAQ and copy, journey and status notes, labs and results.
+
+   Each agent walks every LOOK in its area and anything else it would catch as a coach, then
+   rates each finding.
+2. **Synthetic profiles, the runner only ($0, no agents)**:
+   `launch-sandbox.py build <client> --out <new dir>` lays the client's plan onto six synthetic
+   profiles (`fm-database/tests/fixtures/launch_profiles.yaml`):
+   - low: a healthy woman;
+   - moderate: BP on amlodipine;
+   - critical: diabetes, CKD, ARB, aspirin and a milk-protein allergy;
+   - high: perimenopause on an SSRI;
+   - critical: pregnancy;
+   - high: maintenance on alendronate with a Jain diet.
+
+   Serve the sandbox with `FMDB_PLANS_DIR=<dir>` on port 3013, with no `.env.local` (so no
+   key and no sends), then run `launch-sandbox.py check --out <dir>`. Every profile that
+   differs from the client must FAIL the plan. A profile that passes where it should not is
+   a checklist gap: add a check.
+3. **Synthetic profiles WITH agents** (one per profile): only when `launch_check.py` or the
+   client-app builder changed since the last agent run, or when the coach asks. This is the
+   7 Dec run's shape. Its findings are in the PR that added this section.
+
+**Ratings.** Every finding gets one:
+- **critical**: could harm the client: a contraindicated herb, supplement, food or
+  exercise; an allergen; a dose or cadence taken wrongly.
+- **high**: a wrong or misleading instruction, content meant for someone else, or a core
+  flow broken.
+- **medium**: confusing or inconsistent, but not harmful; or a check that points the coach
+  the wrong way.
+- **low**: copy or polish.
+
+Critical and high block the link (NO-GO), like a FAIL. Medium and low go in the report as
+fixes or suggestions.
+
+Each finding also says where the fix belongs:
+- **app code**: a PR, deployed to Fly;
+- **checklist**: a new check plus its test;
+- **catalogue**: the entry, authored in chat;
+- **plan**: the coach's call.
+
+The assistant fixes code and checklist errors. Plan and client-data changes go to the coach.
 
 ## Adding a check
 

@@ -33,7 +33,26 @@ export function firstSentence(text: string): string {
 }
 
 const DOSE_QTY_RE =
-  /\b\d+(?:[.,\-–/]\d+)?\s?(?:ml|mg|mcg|µg|g|IU|drops?|tsp|tbsp|teaspoons?|tablespoons?|capsules?|caps?|tablets?|tabs?|pills?|scoops?|sachets?|billion(?:\s?CFU)?)\b/i;
+  /\b\d+(?:[.,\-–/]\d+)?\s?(?:(?:level|heaped|rounded|flat|small|large)\s)?(?:ml|mg|mcg|µg|g|IU|drops?|tsp|tbsp|teaspoons?|tablespoons?|capsules?|caps?|tablets?|tabs?|pills?|scoops?|sachets?|billion(?:\s?CFU)?)\b/i;
+
+/** `head` (a prefix of `full`) with a bracket it opened closed again: the
+ *  dose is never cut inside "( … )". The bracket stays when the result fits
+ *  `max`, otherwise it is dropped. 7 Dec 2026: "1 capsule (50 mg zinc) every
+ *  other day" reached the client as "1 capsule (50 mg". */
+function closeBracket(head: string, full: string, max = 44): string {
+  const opens = (head.match(/\(/g) || []).length;
+  const closes = (head.match(/\)/g) || []).length;
+  if (opens <= closes) {
+    // a bracket right after the quantity ("2 level teaspoons (3.5 g, …)") rides along when it fits
+    const rest = full.slice(head.length);
+    const m = rest.match(/^\s*\([^()]*\)/);
+    return m && (head + m[0]).trim().length <= max ? (head + m[0]).trim() : head.trim();
+  }
+  const end = full.indexOf(")", head.length);
+  const whole = end >= 0 ? full.slice(0, end + 1).trim() : "";
+  if (whole && whole.length <= max) return whole;
+  return head.slice(0, head.lastIndexOf("(")).trim();
+}
 
 export function shortDose(dose: string): string {
   const d = dose.replace(/\s+/g, " ").trim();
@@ -46,9 +65,9 @@ export function shortDose(dose: string): string {
   // ("300-400mg", "1-2 capsules") pass through untouched.
   const qty = d.match(DOSE_QTY_RE);
   if (qty && (d.length > 40 || /\b(?:alternate days?|if\b|push to|increase to|week \d|FORM SWAP|OTC|pharmac|client reported|titrat|ALTERNATE)/i.test(d)))
-    return qty[0].replace(/\s+/g, " ").trim();
+    return closeBracket(d.slice(0, (qty.index ?? 0) + qty[0].length), d).slice(qty.index ?? 0).trim();
   const cut = d.split(/(?<=mg|mcg|g|IU)\b/i)[0];
-  const out = (cut && cut.length >= 4 ? cut : d).trim();
+  const out = closeBracket(cut && cut.length >= 4 ? cut : d, d);
   return out.length > 44 ? (qty ? qty[0].trim() : `${out.slice(0, 42).trim()}…`) : out;
 }
 

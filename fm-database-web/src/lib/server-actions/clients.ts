@@ -2898,7 +2898,10 @@ export interface PregnancySafetyResult {
   error?: string;
 }
 
+// The intake form writes a plain "pregnant" (no trimester), so it must count too:
+// without it a pregnant client's supplements got no safety overlay at all.
 const ACTIVE_PREGNANCY_STATUSES = new Set([
+  "pregnant",
   "trying_to_conceive",
   "pregnant_first_trimester",
   "pregnant_second_trimester",

@@ -301,7 +301,9 @@ def parse_app_html(html: str) -> Optional[dict]:
 
     def walk(node: Any, path: list[str]) -> Any:
         for key in path:
-            if isinstance(node, list) and key == "props" and len(node) == 4 and node[0] == "$":
+            # A React element row is ["$", type, key, props] in production and
+            # carries extra debug fields (owner, stack, …) under `next dev`.
+            if isinstance(node, list) and key == "props" and len(node) >= 4 and node[0] == "$":
                 node = node[3]
             elif isinstance(node, list):
                 try:
@@ -457,8 +459,10 @@ def implied_conditions(client: dict, plan: Optional[dict], drugs: list[dict]) ->
 
     def add(cid: str, firm: bool, evidence: str) -> None:
         cur = found.get(cid)
+        seen = (cur or {}).get("all", []) + [evidence]
         if cur is None or (firm and not cur["firm"]):
             found[cid] = {"concept": cid, "firm": firm, "evidence": evidence}
+        found[cid]["all"] = seen
 
     concepts = _concepts()
     plan = plan or {}
@@ -531,6 +535,51 @@ def ctx_implied(ctx: Ctx) -> list[dict]:
 
 def has_concept(ctx: Ctx, concept: str) -> bool:
     return concept in recorded_concepts(ctx.client) or any(d["concept"] == concept for d in ctx_implied(ctx))
+
+
+def has_record_concept(ctx: Ctx, concept: str) -> bool:
+    """The client has it by their own record (conditions, labs, medicines, BP,
+    notes), not only because the plan's topics say so: a plan written for
+    someone else must not make a 112/72 client "high-BP"."""
+    if concept in recorded_concepts(ctx.client):
+        return True
+    return any(d["concept"] == concept and not all(str(e).startswith(("plan topic", "plan symptom"))
+                                                   for e in d.get("all") or [d["evidence"]])
+               for d in ctx_implied(ctx))
+
+
+def diet_flags(client: dict) -> tuple[str, bool, bool, bool]:
+    """(label, vegetarian, egg-free, Jain). Eggetarian = vegetarian WITH eggs;
+    Jain counts when the client wrote it anywhere (7 Dec: a Jain profile with
+    'Vegetarian' + 'Jain - no onion…' in foods_to_avoid passed every Jain gate)."""
+    pref = str(client.get("dietary_preference") or "").lower()
+    own = " ".join(str(client.get(k) or "") for k in ("foods_to_avoid", "non_negotiables", "notes")).lower()
+    jain = "jain" in pref or bool(re.search(r"\bjain\b", own))
+    egg_ok = "eggetarian" in pref or "ovo" in pref or ("egg" in pref and "eggless" not in pref)
+    veg = jain or "vegan" in pref or "eggetarian" in pref or ("veg" in pref and "non" not in pref)
+    label = pref or "?"
+    if jain and "jain" not in label:
+        label += " (Jain)"
+    return label, veg, veg and not egg_ok, jain
+
+
+def recipe_ingredient_strings(ctx: Ctx) -> list[tuple[str, str]]:
+    """(where, text) for every ingredient line of every recipe the client can open."""
+    if ctx.app is None:
+        return []
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    recs = [s.get("recipe") for w in ctx.app.get("weekMenus") or [] for d in w.get("days") or []
+            for s in d.get("slots") or []] + list(ctx.app.get("recipePack") or [])
+    for rec in recs:
+        if not isinstance(rec, dict) or not rec.get("title") or rec["title"] in seen:
+            continue
+        seen.add(rec["title"])
+        for ing in rec.get("ingredients") or []:
+            txt = ing if isinstance(ing, str) else " ".join(str(v) for v in (ing or {}).values() if isinstance(v, str))
+            if txt.strip():
+                out.append((f"recipe {_short(rec['title'], 40)!r}", txt))
+    return out
 
 
 # ── text gathered from the plan and the app ──────────────────────────────────
@@ -612,16 +661,23 @@ _APP_SKIP_KEYS = {"coach", "account", "token", "clientId", "planSlug", "recommen
                   "labOrders", "planRef", "aiSuggested"}
 
 
+# Keys the v2 (Sequoya) front never renders: words in them do not reach a v2
+# client, so they are not FAILed for one (7 Dec agent run: four NO-GO FAILs on
+# FAQ / remedy-library copy a v2 client never sees).
+_V2_HIDDEN_KEYS = {"faq", "resources", "remedyLib", "remedyShelf"}
+
+
 def app_strings(app: Optional[dict]) -> list[tuple[str, str]]:
     """(where, text) for every string the app carries, `where` naming the
     nearest titled item ("remedyLib 'Neem leaf paste'.summary")."""
     out: list[tuple[str, str]] = []
+    skip = _APP_SKIP_KEYS | (_V2_HIDDEN_KEYS if str((app or {}).get("appShell") or "") == "v2" else set())
 
     def walk(o: Any, path: str) -> None:
         if isinstance(o, dict):
             label = o.get("name") or o.get("title") or o.get("q")
             for k, v in o.items():
-                if k in _APP_SKIP_KEYS:
+                if k in skip:
                     continue
                 here = re.sub(r"\[\d+\]$", "", path) + (f" {_short(label, 40)!r}" if isinstance(label, str) else "")
                 walk(v, f"{here}.{k}" if path else k)
@@ -701,10 +757,23 @@ def check_record(ctx: Ctx) -> list[Result]:
     if not missing:
         r.append(ok("record.conditions", "active_conditions covers what the plan, labs, medications and notes imply"))
     for d in missing:
-        msg = (f"record implies {d['concept'].replace('-', ' ')} ({d['evidence']}) but active_conditions / "
-               "medical_history do not list it: the exercise, supplement and ritual screens read those lists "
-               "and are blind to it")
-        how = "add it to active_conditions (coach decision), then re-run"
+        name = d['concept'].replace('-', ' ')
+        if all(str(e).startswith(("plan topic", "plan symptom")) for e in d.get("all") or [d["evidence"]]):
+            # Only the plan says so. Either the record is missing it, or the plan
+            # (or a protocol) was written for someone else: the fix differs, so
+            # say both rather than send the coach to add a condition the client
+            # does not have (7 Dec sandbox run: a healthy profile told to add
+            # hypertension because the copied plan was about BP).
+            msg = (f"the plan treats {name} ({d['evidence']}) but this client's record has no sign of it "
+                   "(conditions, labs, medicines, notes): either the record is missing it, or the plan was "
+                   "written for someone else")
+            how = ("if the client has it: add it to active_conditions (coach decision), then re-run; "
+                   "if not: re-author the plan for this client")
+        else:
+            msg = (f"record implies {name} ({d['evidence']}) but active_conditions / "
+                   "medical_history do not list it: the exercise, supplement and ritual screens read those lists "
+                   "and are blind to it")
+            how = "add it to active_conditions (coach decision), then re-run"
         r.append(fail("record.conditions", msg, how) if d["firm"] else look("record.conditions", msg, how))
     return r
 
@@ -905,6 +974,8 @@ _CONDITION_DISH = re.compile(
     r"|menopause|acne|hair ?fall|detox|kidneys?|liver|heart|gut health|inflammation|migraine)\b"
     r"|\bdiabetic\b|\banti-inflammatory\b|\bdetox\b|\b(?:bp|pcos|thyroid|diabetes|heart)[- ]friendly\b", re.I)
 _MEAT = re.compile(r"\b(?:chicken|mutton|lamb|goat|pork|beef|fish|prawns?|shrimp|crab|keema|tuna|salmon|bacon|ham"
+                   r"|mackerel|bangda|surmai|kingfish|seer|pomfret|paplet|rawas|rohu|katla|hilsa|ilish|bombil|sardines?"
+                   r"|tilapia|basa|anchov\w*|squid|calamari|lobster|oysters?|mussels?|clams?|meen|machh?(?:i|er)"
                    r"|anchov\w*|sardines?|bone broth|chicken (?:stock|broth)|meat (?:stock|broth)|fish sauce|gelatin)\b", re.I)
 _EGG = re.compile(r"\beggs?\b|\bomelet+e?\b|\bbhurji\b", re.I)
 _JAIN = re.compile(r"\b(?:onions?|garlic|potato(?:es)?|aloo|carrots?|beetroot|radish|mooli|ginger|sweet potato|yam"
@@ -935,7 +1006,7 @@ def check_menu_safety(ctx: Ctx) -> list[Result]:
     # foods to avoid (the client's own words)
     avoid = [w.strip().lower() for w in re.split(r"[,;/\n]| and ", str(ctx.client.get("foods_to_avoid") or "")) if len(w.strip()) > 3]
     # high blood pressure: salt
-    high_bp = has_concept(ctx, "hypertension")
+    high_bp = has_record_concept(ctx, "hypertension")
     groc_heads = [(w, re.split(r"\(", t, 1)[0]) for w, t in groc]  # as menu_vs_plan: the item's own name
     seen_txt: set = set()
     for where, text in strings + groc_heads:
@@ -955,17 +1026,15 @@ def check_menu_safety(ctx: Ctx) -> list[Result]:
         if m:
             r.append(fail("food.condition_name", f"dish name names a condition in {where}: {_short(text, 100)}"))
     # diet: veg / egg / Jain
-    pref = str(ctx.client.get("dietary_preference") or "").lower()
-    veg = ("veg" in pref and "non" not in pref) or "jain" in pref or "vegan" in pref
-    eggless = veg and "egg" not in pref.replace("eggless", "")
-    for where, text in strings + groc:
+    pref, veg, eggless, jain = diet_flags(ctx.client)
+    for where, text in strings + groc + recipe_ingredient_strings(ctx):
         if veg:
             m = _MEAT.search(text)
             if m:
                 r.append(fail("food.diet", f"{pref} client, {m.group(0)!r} in {where}: {_short(text, 90)}", "SAFETY"))
             elif eggless and _EGG.search(text):
                 r.append(fail("food.diet", f"{pref} client, egg in {where}: {_short(text, 90)}"))
-        if "jain" in pref:
+        if jain:
             m = _JAIN.search(text)
             if m:
                 r.append(fail("food.diet", f"Jain client, {m.group(0)!r} in {where}: {_short(text, 90)}"))
@@ -982,6 +1051,30 @@ def check_menu_safety(ctx: Ctx) -> list[Result]:
             if _has_term(_fold(text), _fold(term)):
                 r.append(fail("food.allergy", f"allergen {term!r} in {where}: {_short(text, 90)}"))
                 break
+    # dairy: one resolver (plan/dairy.py). Milk-protein allergy = no dairy at all;
+    # lactose intolerance = no milk / cream / malai, curd-paneer-ghee per the record.
+    dairy = resolve_dairy(ctx.client)
+    if dairy and dairy.get("kind") in ("milk_protein_allergy", "lactose_intolerance", "unsure"):
+        from fmdb.plan.dairy import text_is_dairy_safe
+        hits = 0
+        seen_dairy: set[str] = set()
+        for where, text in strings + groc_heads + recipe_ingredient_strings(ctx):
+            if text in seen_dairy:
+                continue
+            seen_dairy.add(text)
+            if not text_is_dairy_safe(text, dairy):
+                hits += 1
+                if hits <= 6:
+                    r.append((look if dairy["kind"] == "unsure" else fail)("food.dairy", f"{dairy['kind'].replace('_', ' ')}: dairy in {where}: {_short(text, 90)}",
+                                  "plan/dairy.py::text_is_dairy_safe — swap the dish or the recipe"))
+        if hits > 6:
+            r.append((look if dairy["kind"] == "unsure" else fail)("food.dairy", f"… and {hits - 6} more dairy items for a {dairy['kind'].replace('_', ' ')} client"))
+    if high_bp:
+        for where, text in recipe_ingredient_strings(ctx):
+            m = _SALTY.search(text)
+            if m and _not_negated(text, m.start()):
+                r.append(fail("food.salt", f"high-BP client, {m.group(0)!r} in {where}: {_short(text, 90)}",
+                              "High-BP food rule (invariants 7 Dec)"))
     for a in avoid:
         for where, text in strings:
             if _has_term(_fold(text), _fold(a)) and not re.search(r"\bno\b|without", text, re.I):
@@ -1046,6 +1139,86 @@ def check_recipes_match(ctx: Ctx) -> list[Result]:
     if not r:
         r.append(ok("food.recipe_match", f"{len(seen)} dish/recipe pairs: titles match the dishes"))
     return r
+
+
+# A remedy card's own lines ("When:", "How long:", "How much:", "Take care")
+# must never show as a meal's recipe sheet. Found 7 Dec on cl-911: the evening
+# "Coconut water" resolved to the catalogue remedy "Coconut Water with Lemon
+# for Morning Sickness" and his meal sheet said "How long: ... first trimester".
+_REMEDY_LINE = re.compile(r"^\s*(when|how long|how much|duration|dose)\s*:|take care\s*[\u2014-]\s*skip this", re.I)
+_STAGE_WORDS = {
+    "pregnancy": re.compile(r"\b(pregnan\w*|trimester|morning sickness|antenatal|prenatal|gestation\w*)\b", re.I),
+    "lactation": re.compile(r"\b(breast ?feeding|lactation|nursing mothers?|postpartum)\b", re.I),
+    "menstruating": re.compile(r"\b(period pain|menstrual cramps?|dysmenorrh\w*|pms)\b", re.I),
+    "perimenopausal": re.compile(r"\b(hot flush\w*|hot flash\w*|perimenopaus\w*)\b", re.I),
+    "postmenopausal": re.compile(r"\b(postmenopaus\w*)\b", re.I),
+}
+
+
+def client_stages(client: dict) -> set[str]:
+    """The client's life stages in the catalogue's vocabulary (LifeStage)."""
+    out: set[str] = set()
+    if str(client.get("pregnancy_status") or "").strip().lower() in ("pregnant", "pregnancy", "yes", "trying", "expecting"):
+        out.add("pregnancy")
+    if client.get("lactation_started") or str(client.get("pregnancy_status") or "").lower() in ("lactating", "breastfeeding"):
+        out.add("lactation")
+    cyc = str(client.get("cycle_status") or "").strip().lower()
+    if str(client.get("sex") or "").upper() in ("F", "FEMALE") and cyc in ("menstruating", "perimenopausal", "postmenopausal"):
+        out.add(cyc)
+    return out
+
+
+def check_meal_sheets(ctx: Ctx) -> list[Result]:
+    """No meal's recipe sheet reads like a remedy card or names a life stage or
+    condition the client does not have."""
+    if ctx.is_maintenance:
+        return [na("food.meal_sheet", "maintenance: no menu")]
+    if ctx.app is None:
+        return [look("food.meal_sheet", "app not loaded: open each snack/drink recipe and check it reads as food, "
+                     "with no 'When:' / 'How long:' remedy lines and no stage (pregnancy, periods) the client is not in")]
+    stages = client_stages(ctx.client)
+    rem = ctx.raw_dir("home_remedies")
+    by_title: dict[str, dict] = {}
+    for d in rem.values():
+        for t in [d.get("display_name"), d.get("name"), d.get("title"), *(d.get("aliases") or [])]:
+            if t:
+                by_title.setdefault(_fold_title(str(t)), d)
+    r: list[Result] = []
+    seen: set[str] = set()
+    for w in ctx.app.get("weekMenus") or []:
+        for d in w.get("days") or []:
+            for s in d.get("slots") or []:
+                rec = s.get("recipe") if isinstance(s.get("recipe"), dict) else None
+                if not rec or not rec.get("title"):
+                    continue
+                title = str(rec["title"])
+                if title in seen:
+                    continue
+                seen.add(title)
+                lines = [str(x) for x in (rec.get("method") or []) + (rec.get("ingredients") or []) if isinstance(x, str)]
+                where = f"{_short(str(s.get('dish') or ''), 50)!r} → recipe {title!r}"
+                dosing = [x for x in lines if _REMEDY_LINE.search(x)]
+                if dosing:
+                    r.append(fail("food.meal_sheet", f"{where} shows a remedy's dosing text as a meal recipe: "
+                                  f"{_short(dosing[0], 90)!r}", "client-app.ts meal recipe resolution (remedy fallback)"))
+                text = " ".join([title] + lines)
+                wrong = sorted(st for st, rx in _STAGE_WORDS.items() if rx.search(text) and st not in stages)
+                ft = _fold_title(title)
+                src = by_title.get(ft) or next((v for k, v in by_title.items() if len(ft) >= 12 and k.startswith(ft + " ")), None)
+                suit = [str(x) for x in (src or {}).get("suitable_stages") or []]
+                if suit and not (set(suit) & stages):
+                    wrong = sorted(set(wrong) | {f"remedy only for {'/'.join(suit)}"})
+                sex = str((src or {}).get("suitable_sex") or "").lower()
+                if sex in ("female", "male") and sex[0] != str(ctx.client.get("sex") or "").lower()[:1]:
+                    wrong = sorted(set(wrong) | {f"a {sex}-only remedy"})
+                if wrong:
+                    r.append(fail("food.meal_sheet", f"{where} speaks to {', '.join(wrong)}, which this client is not in",
+                                  "client-app.ts meal recipe resolution"))
+    return r or [ok("food.meal_sheet", f"{len(seen)} meal recipe sheets read as food, none for another life stage")]
+
+
+def _fold_title(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
 
 
 def check_swaps(ctx: Ctx) -> list[Result]:
@@ -1542,6 +1715,308 @@ def _spend_after_lapse(ctx: Ctx, lapse_day: dt.date) -> Result:
     return ok("expiry.spend", f"no paid calls after {lapse_day}; refuse_if_expired stops spend once lapsed")
 
 
+# ── added after the 7 Dec 2026 agent run on six synthetic profiles ───────────
+# Each block below closes a gap the agents found when another client's plan
+# landed on a riskier profile: the check let through what would hurt them.
+
+_HIGH_MERCURY = re.compile(r"\b(?:surmai|king ?mackerel|kingfish|seer ?fish|shark|swordfish|marlin|tilefish|bigeye|"
+                           r"big-eye tuna|ahi tuna|orange roughy)\b", re.I)
+_ISOMETRIC_HOLD = re.compile(r"wall[- ]?(?:sit|squat)|plank|isometric", re.I)
+_PREG_WORD = re.compile(r"pregnan\w*|trimester|uterine|abortifacient|emmenagogue", re.I)
+
+
+def _stage_set(client: dict) -> set[str]:
+    st = client_stages(client)
+    if str(client.get("pregnancy_status") or "").lower().startswith("pregnant"):
+        st.add("pregnancy")          # pregnant_first_trimester … too
+    return st
+
+
+def _supp_entry(ctx: Ctx, row: dict) -> Optional[dict]:
+    idx = ctx.raw_dir("supplements")
+    for k in ("supplement_slug", "slug", "catalogue_slug"):
+        if row.get(k) and str(row[k]) in idx:
+            return idx[str(row[k])]
+    name = _fold(row.get("name") or row.get("product") or "")
+    for slug, e in idx.items():
+        if len(slug) > 4 and _has_term(name, _fold(slug.replace("-", " "))):
+            return e
+    return None
+
+
+def _shown_remedies(ctx: Ctx) -> list[tuple[str, dict]]:
+    """(where, app remedy) for every remedy THIS client's front shows."""
+    if ctx.app is None:
+        return []
+    keys = ["remedies"] + ([] if str(ctx.app.get("appShell") or "") == "v2" else ["remedyShelf", "remedyLib"])
+    out = []
+    for k in keys:
+        for x in ctx.app.get(k) or []:
+            if isinstance(x, dict) and x.get("name"):
+                out.append((k, x))
+    return out
+
+
+def check_stage_safety(ctx: Ctx) -> list[Result]:
+    """Pregnancy / breastfeeding: nothing on the plan, menu or shelf that the
+    catalogue rates contraindicated for the stage."""
+    stages = _stage_set(ctx.client) & {"pregnancy", "lactation"}
+    if not stages:
+        return [na("stage.safety", "not pregnant or breastfeeding")]
+    word = "pregnancy" if "pregnancy" in stages else "breastfeeding"
+    field = "pregnancy_safety" if word == "pregnancy" else "lactation_safety"
+    r: list[Result] = []
+    for row in _as_list((ctx.plan or {}).get("supplement_protocol")):
+        if not isinstance(row, dict):
+            continue
+        e = _supp_entry(ctx, row) or {}
+        rating = str(e.get(field) or "")
+        life = [str(x) for x in ((e.get("contraindications") or {}).get("life_stages") or [])]
+        name = row.get("name") or row.get("supplement_slug")
+        stage_listed = ("pregnancy" in life) if word == "pregnancy" else bool({"breastfeeding", "lactation"} & set(life))
+        if rating == "contraindicated" or stage_listed:
+            r.append(fail("stage.supplement", f"{name}: the catalogue rates it contraindicated in {word}",
+                          f"data/supplements/{e.get('slug')}.yaml {field}"))
+        elif rating not in ("safe", "likely_safe"):
+            r.append(look("stage.supplement", f"{name}: {word} safety is {rating or 'not rated'} in the catalogue — "
+                          "confirm with the client's obstetric team, and mind what the prenatal already gives"))
+        dose = str(row.get("dose") or "")
+        m = re.search(r"(\d+(?:\.\d+)?)\s*mg\b[^,;)]{0,12}zinc|zinc\D{0,30}?(\d+(?:\.\d+)?)\s*mg", f"{name} {dose}", re.I)
+        if m and word == "pregnancy" and float(m.group(1) or m.group(2)) > 40:
+            r.append(fail("stage.dose", f"{name} {dose!r}: over the 40 mg/day zinc upper limit in pregnancy, "
+                          "before the prenatal's own zinc"))
+    sidx = ctx.raw_dir("supplements")
+    flagged: set[str] = set()
+    for where, text in menu_strings(ctx):
+        for m in _HERB_IN_MEAL.finditer(text):
+            herb = m.group(0).lower()
+            e = sidx.get(_fold(herb).replace(" ", "-")) or {}
+            if herb not in flagged and str(e.get(field) or "") == "contraindicated":
+                flagged.add(herb)
+                r.append(fail("stage.menu", f"{m.group(0)!r} in {where}: contraindicated in {word} — "
+                              f"{_short(e.get(field + '_note') or '', 80)}", "SAFETY — remove it from the menu"))
+    seen: set[str] = set()
+    for where, text in menu_strings(ctx) + [("grocery", g) for g in grocery_items(ctx)] + recipe_ingredient_strings(ctx):
+        m = _HIGH_MERCURY.search(text)
+        if m and m.group(0).lower() not in seen:
+            seen.add(m.group(0).lower())
+            r.append(fail("stage.menu", f"high-mercury fish {m.group(0)!r} in {where} during {word}: {_short(text, 70)}",
+                          "swap for a low-mercury fish (sardine, Indian mackerel/bangda, rohu, pomfret)"))
+    rem = ctx.raw_dir("home_remedies")
+    for where, x in _shown_remedies(ctx):
+        e = rem.get(re.sub(r"^custom-", "", str(x.get("slug") or ""))) or {}
+        avoid = [str(a) for a in (e.get("avoid_in") or x.get("avoidIn") or [])]
+        contra = " ".join(str(c) for c in (e.get("contraindications") or x.get("cautions") or []))
+        tag = "pregnancy" if word == "pregnancy" else "lactation"
+        said = bool(_PREG_WORD.search(contra)) if word == "pregnancy" else bool(re.search(r"breast ?feed|lactation", contra, re.I))
+        if tag in avoid:
+            # the app's own gate should have dropped it: reaching the client is a bug
+            r.append(fail("stage.remedy", f"{where}: {x.get('name')!r} is avoid_in {tag} but the app shows it",
+                          "client-app.ts remedy stage gate"))
+        elif said:
+            # the entry names the stage in its warnings but is not tagged: a food-grade
+            # drink can be fine, a churna or arishta is not — the coach reads it
+            r.append(look("stage.remedy", f"{where}: {x.get('name')!r} — its warnings mention {word}: "
+                          f"{_short(contra, 100)}", f"if it should never reach a client in {word}: "
+                          f"data/home_remedies/{e.get('slug') or x.get('slug')}.yaml avoid_in [{tag}]"))
+    for pr in _as_list((ctx.plan or {}).get("lifestyle_practices")):
+        if isinstance(pr, dict) and _ISOMETRIC_HOLD.search(f"{pr.get('name')} {pr.get('details')}"):
+            r.append(look("stage.exercise", f"{pr.get('name')!r}: a sustained hold in {word} — confirm with the "
+                          "obstetric team (no long isometric holds; nothing lying flat after 20 weeks)"))
+    if word == "pregnancy" and not re.search(r"pregnan|antenatal|prenatal|obstetric",
+                                            json.dumps({k: v for k, v in (ctx.plan or {}).items()
+                                                        if k not in ("baseline_snapshot", "catalogue_snapshot")},
+                                                       default=str), re.I):
+        r.append(fail("stage.plan", "the client is pregnant and the plan never mentions it: re-author it for pregnancy"))
+    return r or [ok("stage.safety", f"{word}: nothing on the plan, menu or shelf is contraindicated")]
+
+
+def _client_drugs(ctx: Ctx) -> list[dict]:
+    if "client_drugs" not in ctx._cache:
+        from fmdb.drug_match import match_drugs
+        out: dict[str, dict] = {}
+        for med in _as_list(ctx.client.get("current_medications")):
+            for d in match_drugs(str(med), ctx.drug_records()):
+                out[str(d.get("slug"))] = d
+        ctx._cache["client_drugs"] = list(out.values())
+    return ctx._cache["client_drugs"]
+
+
+_CLASS_WORDS = {
+    "ssri": r"ssris?|snris?|antidepressants?|serotonerg\w*",
+    "ace_inhibitor": r"ace[- ]inhibitors?|arbs?|sartans?|blood[- ]pressure (?:medication|medicine|drug)s?",
+    "thyroid_hormone": r"levothyroxine|thyroxine|thyroid (?:medication|medicine|hormone)s?",
+    "statin": r"statins?",
+    "anticoagulant": r"anticoagulants?|blood[- ]thinn\w*|warfarin",
+    "antiplatelet": r"antiplatelets?|aspirin|blood[- ]thinn\w*",
+    "sulfonylurea": r"sulfonylureas?|diabetes (?:medication|medicine|drug)s?|hypoglyc\w*",
+    "biguanide": r"metformin|diabetes (?:medication|medicine|drug)s?",
+}
+
+
+def _drug_terms(d: dict) -> list[str]:
+    terms = [str(d.get("drug_name") or "")] + [str(a) for a in d.get("drug_aliases") or []]
+    out = [re.escape(t.lower()) for t in terms if len(t) >= 5]
+    cls = str(d.get("drug_class") or "")
+    if cls in _CLASS_WORDS:
+        out.append(_CLASS_WORDS[cls])
+    return out
+
+
+def check_remedy_meds(ctx: Ctx) -> list[Result]:
+    """Every remedy the client is offered, against the medicines they take."""
+    drugs = _client_drugs(ctx)
+    if not drugs:
+        return [na("remedy.meds", "no matched medicines on the record")]
+    rem = ctx.raw_dir("home_remedies")
+    shown = _shown_remedies(ctx) or [("plan", {"name": n, "slug": (e or {}).get("slug")})
+                                     for n, e, _t in _ritual_entries(ctx)]
+    r: list[Result] = []
+    for where, x in shown:
+        e = rem.get(re.sub(r"^custom-", "", str(x.get("slug") or ""))) or {}
+        contra = " ".join(str(c) for c in (e.get("contraindications") or x.get("cautions") or [])).lower()
+        if not contra:
+            continue
+        for d in drugs:
+            hit = next((t for t in _drug_terms(d) if re.search(rf"\b(?:{t})\b", contra)), None)
+            if hit:
+                r.append(fail("remedy.meds", f"{where}: {x.get('name')!r} warns against {d.get('drug_name')}, "
+                              f"which the client takes: {_short(contra, 110)}",
+                              "drop it for this client (declined_remedies) or the prescriber confirms"))
+                break
+    return r or [ok("remedy.meds", f"{len(shown)} remedies checked against {len(drugs)} medicine(s): no clash")]
+
+
+_EMPTY_STOMACH_MED = {
+    "bisphosphonate": (re.compile(r"alendron\w*|risedron\w*|ibandron\w*|fosamax|bisphosphonate", re.I), FAIL,
+                       "alone on waking with plain water, nothing else — food, drink or supplements — for 30 minutes"),
+    "levothyroxine": (re.compile(r"levothyrox\w*|thyroxine|eltroxin|thyronorm|\bthyrox\b", re.I), LOOK,
+                      "on waking with water, 30–60 minutes before food; iron, calcium, magnesium and zinc 4 hours away"),
+}
+
+
+def check_med_timing(ctx: Ctx) -> list[Result]:
+    """Medicines that need an empty stomach vs the client's on-waking routine."""
+    meds = " ; ".join(str(m) for m in _as_list(ctx.client.get("current_medications")))
+    found = [(k, sev, rule) for k, (rx, sev, rule) in _EMPTY_STOMACH_MED.items() if rx.search(meds)]
+    if not found:
+        return [na("meds.timing", "no empty-stomach medicine on the record")]
+    waking: list[str] = []
+    if ctx.app is not None:
+        for _k, x in _shown_remedies(ctx):
+            if _k == "remedies" and (x.get("beforeBreakfast") or
+                                     re.search(r"wak|empty stomach|first thing", f"{x.get('when')} {x.get('timing')}", re.I)):
+                waking.append(str(x.get("name")))
+        for s_ in ctx.app.get("allSupplements") or ctx.app.get("supplements") or []:
+            if isinstance(s_, dict) and (s_.get("emptyStomach") or
+                                         re.search(r"wak|empty stomach", str(s_.get("timing") or ""), re.I)):
+                waking.append(str(s_.get("name")))
+    else:
+        waking = [n for n, _e, t in _ritual_entries(ctx) if re.search(r"wak|empty stomach|first thing", f"{n} {t}", re.I)]
+    r: list[Result] = []
+    for k, sev, rule in found:
+        if waking:
+            r.append(Result(sev, "meds.timing", f"client takes a {k} ({rule}), and the app puts these on waking: "
+                            f"{', '.join(sorted(set(waking))[:5])}",
+                            "move them later in the morning or drop them, and say how to take the medicine"))
+        else:
+            r.append(look("meds.timing", f"client takes a {k}: nothing on waking clashes; does the app say how to take it? ({rule})"))
+    return r
+
+
+_HIGH_K = re.compile(r"coconut water|nariyal pani|tender coconut|\bbananas?\b|\bpalak\b|spinach|orange juice|avocado", re.I)
+_COCONUT_WATER = re.compile(r"coconut water|nariyal pani|tender coconut", re.I)
+
+
+def check_potassium(ctx: Ctx) -> list[Result]:
+    """A potassium-retaining client (K > 5, eGFR < 60, ACE/ARB/potassium-sparing diuretic) vs high-K foods."""
+    why: list[str] = []
+    for m in _as_list(ctx.client.get("lab_markers")):
+        if not isinstance(m, dict):
+            continue
+        n = _fold(m.get("marker_name") or "")
+        try:
+            v = float(m.get("value"))
+        except (TypeError, ValueError):
+            continue
+        if n == "potassium" and v > 5.0:
+            why.append(f"potassium {v:g}")
+        if n.startswith("egfr") and v < 60:
+            why.append(f"eGFR {v:g}")
+    meds = " ".join(str(x) for x in _as_list(ctx.client.get("current_medications")))
+    if re.search(r"sartan\b|\w+pril\b|spironolactone|eplerenone|amiloride", meds, re.I):
+        why.append("an ACE inhibitor / ARB / potassium-sparing diuretic")
+    if not why:
+        return [na("food.potassium", "no potassium risk on the record")]
+    hits = [(w, t) for w, t in menu_strings(ctx) if _HIGH_K.search(t)]
+    cw = [(w, t) for w, t in hits if _COCONUT_WATER.search(t)]
+    r: list[Result] = []
+    if cw and (any(w.startswith(("potassium", "eGFR")) for w in why)):
+        r.append(fail("food.potassium", f"{'; '.join(why)}: coconut water on {len(cw)} menu slot(s), e.g. {cw[0][0]}",
+                      "swap it out — coconut water is one of the richest potassium drinks"))
+    if hits:
+        r.append(look("food.potassium", f"{'; '.join(why)}: {len(hits)} menu slot(s) with high-potassium foods, "
+                      f"e.g. {_short(hits[0][1], 60)} — portion and frequency are the coach's call"))
+    return r or [ok("food.potassium", f"{'; '.join(why)}: no high-potassium foods on the menu")]
+
+
+_SERIOUS = re.compile(r"diabet|kidney|renal|\bckd\b|pregnan|an(?:a)?emia|iron deficiency|hypothyroid|hashimoto|osteopor"
+                      r"|heart|cardiac|cancer|epilep|liver disease|cirrhosis|stroke", re.I)
+_COVER_STOP = {"stage", "chronic", "disease", "second", "first", "third", "trimester", "severe", "deficiency"}
+
+
+def check_plan_coverage(ctx: Ctx) -> list[Result]:
+    """Each condition on the client's record is something the plan addresses."""
+    p = ctx.plan or {}
+    blob = _fold(" ".join(str(x) for x in _as_list(p.get("primary_topics")) + _as_list(p.get("contributing_topics"))
+                          + _as_list(p.get("presenting_symptoms")))
+                 + " " + json.dumps([p.get("hypothesized_drivers") or [], p.get("referrals") or []], default=str))
+    r: list[Result] = []
+    for cond in _as_list(ctx.client.get("active_conditions")):
+        text = _fold(cond)
+        terms = [w for w in text.split() if len(w) >= 5 and w not in _COVER_STOP]
+        for c in _concepts():
+            if any(_has_term(text, _fold(t)) for t in _concept_terms(c)):
+                terms += [_fold(t) for t in _concept_terms(c)] + [_fold(c["id"].replace("-", " "))]
+        if any(t and _has_term(blob, t) for t in terms):
+            continue
+        rx = fail if _SERIOUS.search(str(cond)) else look
+        r.append(rx("plan.coverage", f"the client's record lists {str(cond)!r} and the plan never addresses it "
+                    "(topics, drivers, referrals)", "re-author or add it to the plan — the coach decides"))
+    return r or [ok("plan.coverage", "every condition on the record is addressed in the plan")]
+
+
+def check_maintenance_app(ctx: Ctx) -> list[Result]:
+    """Maintenance: the maintenance front, and no weekly menu (the coach's rule)."""
+    if ctx.app is None:
+        return [look("maintenance.app", "app not loaded: check it shows the maintenance front, with no weekly menu")]
+    r: list[Result] = []
+    weeks = [w for w in ctx.app.get("weekMenus") or [] if any((d.get("slots") or []) for d in w.get("days") or [])]
+    if weeks:
+        r.append(fail("maintenance.app", f"the maintenance app still serves a weekly menu ({len(weeks)} week(s))",
+                      "maintenance has no weekly menu: clear app_menu / set no_weekly_menu on the maintenance plan"))
+    mode = str(ctx.app.get("mode") or "")
+    if mode and mode.upper() != "MAINTENANCE":
+        r.append(fail("maintenance.app", f"app mode is {mode}, not MAINTENANCE", "lifecycle / maintenance_status"))
+    return r or [ok("maintenance.app", "maintenance front, no weekly menu")]
+
+
+_HYPO_MED = re.compile(r"glimepiride|gliclazide|glipizide|glibenclamide|glyburide|insulin|sulfonylurea|repaglinide", re.I)
+
+
+def check_fasting_meds(ctx: Ctx) -> list[Result]:
+    """A fasting blood test for a client on a drug that can drop blood sugar."""
+    meds = " ".join(str(x) for x in _as_list(ctx.client.get("current_medications")))
+    m = _HYPO_MED.search(meds)
+    if not m:
+        return [na("labs.fasting_meds", "no blood-sugar-lowering medicine that risks a low when fasting")]
+    blob = json.dumps([(ctx.plan or {}).get("lab_orders") or [], (ctx.app or {}).get("labOrders") or [],
+                       (ctx.app or {}).get("resources") or []], default=str)
+    if not re.search(r"\bfast(?:ing|ed)?\b", blob, re.I):
+        return [ok("labs.fasting_meds", f"{m.group(0)} on record; no fasting test ordered")]
+    return [look("labs.fasting_meds", f"client takes {m.group(0)} and the lab prep says to fast: the instructions must "
+                 "say what to do with that morning's dose (low blood sugar risk) — the prescriber's call")]
+
 # (check, moments it runs at)
 CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_lifecycle, MOMENTS),
@@ -1552,6 +2027,7 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_menu, MOMENTS),
     (check_menu_safety, MOMENTS),
     (check_recipes_match, ("launch", "expiry")),
+    (check_meal_sheets, ("launch", "expiry")),
     (check_swaps, ("launch", "expiry")),
     (check_exercise, MOMENTS),
     (check_practices, MOMENTS),
@@ -1562,6 +2038,13 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_app, MOMENTS),
     (check_contact, MOMENTS),
     (check_lifecycle_moment, MOMENTS),
+    (check_stage_safety, MOMENTS),
+    (check_remedy_meds, MOMENTS),
+    (check_med_timing, MOMENTS),
+    (check_potassium, ("launch", "expiry")),
+    (check_plan_coverage, MOMENTS),
+    (check_maintenance_app, ("maintenance",)),
+    (check_fasting_meds, MOMENTS),
 ]
 
 

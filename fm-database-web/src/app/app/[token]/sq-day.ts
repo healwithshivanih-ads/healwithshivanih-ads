@@ -24,6 +24,7 @@
  */
 
 import type { AppMeal, AppPractice, AppRemedy, AppSupplement, AppTickDay } from "@/lib/fmdb/client-app";
+import { notDailyLabel } from "@/lib/fmdb/practice-kind";
 import { crisp } from "./crisp";
 import type { TickItem } from "./daily-ticks";
 import { BAND_META, buildDay, mealTickId, slotLabel, type BandKey, type DayInput } from "./day-plan";
@@ -119,7 +120,7 @@ function mealSub(meal: AppMeal): string {
 }
 
 function suppNote(s: AppSupplement): string {
-  const timing = s.notDaily === "weekly" ? "Once a week" : s.notDaily === "alternate" ? "Alternate days" : s.timing;
+  const timing = s.notDaily ? notDailyLabel(s.notDaily, true) : s.timing;
   return [s.dose, timing].map((x) => (x || "").trim()).filter(Boolean).join(" · ");
 }
 

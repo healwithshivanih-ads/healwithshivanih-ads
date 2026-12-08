@@ -242,9 +242,26 @@ export function weeklyDueToday(r: PracticeKindResult, dow: number): boolean {
 
 // ── supplements taken less than daily ─────────────────────────────────────
 
+/** How often a non-daily supplement is taken. */
+export type NotDaily = "weekly" | "alternate" | "fortnightly" | "monthly";
+
+/** Days between doses, for "is today a dose day?" answers. */
+export const NOT_DAILY_EVERY: Record<NotDaily, number> = { alternate: 2, weekly: 7, fortnightly: 14, monthly: 30 };
+
+/** The cadence in the client's words. `short` is for a row's timing slot. */
+export function notDailyLabel(n: NotDaily, short = false): string {
+  switch (n) {
+    case "alternate": return short ? "Alternate days" : "Every other day";
+    case "weekly": return "Once a week";
+    case "fortnightly": return "Once a fortnight";
+    case "monthly": return "Once a month";
+  }
+}
+
 export interface SupplementCadence {
-  /** "weekly" = once a week; "alternate" = every other day / named days */
-  cadence: "weekly" | "alternate";
+  /** "weekly" = once a week; "alternate" = every other day / named days;
+   *  "fortnightly" = once every two weeks; "monthly" = once a month */
+  cadence: NotDaily;
   /** named days (0 = Sunday), when the dose names a day list ("Mon/Wed/Fri") */
   days?: number[];
 }
@@ -264,6 +281,11 @@ export function supplementCadence(dose: string, timing: string): SupplementCaden
   if (/\bdaily\b|\ba day\b|\bper day\b|\/\s*day\b|\beach day\b|\bevery day\b|\bnightly\b|\btwice a day\b/i.test(text)) return null;
   const days = daysOf(text);
   if (/\balternate[- ]days?\b|\bevery other day\b/i.test(text)) return { cadence: "alternate", ...(days ? { days } : {}) };
+  // Fortnightly BEFORE weekly: "once every 2 weeks" contains "weeks". 7 Dec 2026:
+  // D-Rise 60K "once a fortnight" fell through to null and showed as a DAILY
+  // tick, so a client would have taken 60,000 IU every day.
+  if (/\bfortnight(?:ly)?\b|\bevery (?:2|two) weeks\b|\bonce in (?:14|15) days\b|\bevery (?:14|15) days\b|\balternate weeks?\b/i.test(text)) return { cadence: "fortnightly" };
+  if (/\bonce (?:a |every |per )?month(?:ly)?\b|\bmonthly\b|\bper month\b|\bevery (?:4 weeks|30 days)\b/i.test(text)) return { cadence: "monthly" };
   if (/\bonce (?:a )?week(?:ly)?\b|\bweekly\b|\bper week\b|\ba week\b/i.test(text)) return { cadence: "weekly", ...(days ? { days } : {}) };
   return null;
 }

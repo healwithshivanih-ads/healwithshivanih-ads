@@ -1,4 +1,4 @@
-import { classifyPracticeKind, partOfDay, supplementCadence, weeklyDueToday, type DayPart } from "./practice-kind";
+import { classifyPracticeKind, partOfDay, supplementCadence, weeklyDueToday, type DayPart, type NotDaily } from "./practice-kind";
 import { releasedResults, type AppResults } from "./released-results";
 import { withArrivedResults } from "./lab-order-arrived";
 import { releasedProgress, type AppProgressShare } from "./progress-view";
@@ -472,7 +472,7 @@ export interface AppSupplement {
   startsNextWeek?: boolean;
   /** Taken less than daily ("once weekly", "alternate days"). Offered on Today
    *  but never counted against the day — see practice-kind.ts. */
-  notDaily?: "weekly" | "alternate";
+  notDaily?: NotDaily;
   /** Phase metadata — drives the Plan tab's "whole plan, by week" grouping. */
   startWeek?: number;
   durationWeeks?: number | null;
@@ -936,6 +936,16 @@ export function deriveSleep(
   };
 }
 
+/** The short name of the breath a practice prescribes, for its resource card. */
+export function breathTitle(text: string): string {
+  if (/\b4\s*[-–]\s*7\s*[-–]\s*8\b/.test(text)) return "4-7-8 breathing";
+  if (/\bbox breath/i.test(text)) return "Box breathing";
+  if (/physiological sigh/i.test(text)) return "The physiological sigh";
+  if (/alternate[- ]nostril|nadi shodhana|anulom/i.test(text)) return "Alternate-nostril breathing";
+  if (/bhramari|humming/i.test(text)) return "Humming breath";
+  return "Slow breathing";
+}
+
 /**
  * Derive the guided-breathing config from the plan's lifestyle practices.
  *
@@ -996,11 +1006,23 @@ export function deriveBreathwork(
     const cycleSecs = phases.reduce((s, p) => s + p.secs, 0);
 
     // ---- rounds ----
+    // Coaches write the length in words as often as digits ("for five minutes").
+    const NUM_WORD = "one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty";
+    const numOf = (w: string): number => {
+      const words: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+        eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20 };
+      return words[w.toLowerCase()] ?? parseInt(w, 10);
+    };
     let rounds = 5;
-    const rm = text.match(/(\d{1,2})\s*(?:rounds?|times|cycles|breaths)\b/i);
-    const mm = text.match(/(\d{1,2})\s*(?:min\b|mins\b|minutes?)/i);
-    if (rm) rounds = parseInt(rm[1], 10);
-    else if (mm) rounds = Math.min(10, Math.max(3, Math.round((parseInt(mm[1], 10) * 60) / cycleSecs)));
+    const rm = text.match(new RegExp(`(\\d{1,2}|${NUM_WORD})\\s*(?:rounds?|times|cycles|breaths)\\b`, "i"));
+    const mm = text.match(new RegExp(`(\\d{1,2}|${NUM_WORD})\\s*(?:min\\b|mins\\b|minutes?)`, "i"));
+    // Patterns with breath holds (4-7-8, box) stay short; plain slow or
+    // extended-exhale breathing runs as long as the plan says (up to 20 min),
+    // so "slow breathing for 5 minutes" plays 5 minutes, not 1.
+    const hasHold = phases.some((p) => p.action === "hold");
+    const maxRounds = hasHold ? 10 : Math.ceil((20 * 60) / cycleSecs);
+    if (rm) rounds = numOf(rm[1]);
+    else if (mm) rounds = Math.min(maxRounds, Math.max(3, Math.round((numOf(mm[1]) * 60) / cycleSecs)));
 
     // ---- why (client-friendly; strip coach stamps) ----
     let why = details
@@ -1019,7 +1041,7 @@ export function deriveBreathwork(
       practiceId: practices[i].id,
       when: practices[i].when,
       why,
-      rounds: Math.min(12, Math.max(1, rounds)),
+      rounds: Math.min(Math.max(12, maxRounds), Math.max(1, rounds)),
       phases,
     };
   }
@@ -1107,7 +1129,7 @@ function addDaysUtcYmd(ymd: string, n: number): string {
 const DEFAULT_FLARE_RED_FLAGS = [
   "Chest pain, trouble breathing, fainting, or sudden one-sided weakness — call your local emergency number now. This is not a reset situation.",
   "A high fever that won't settle, severe or fast-worsening pain, persistent vomiting, or blood where there shouldn't be — please see a doctor.",
-  "If things are getting sharply worse instead of easing, you're frightened, or you're pregnant and unsure — reach out to Shivani or a doctor rather than finishing the reset on your own.",
+  "If things are getting sharply worse instead of easing, you're frightened, or you're pregnant and unsure — reach out to your coach or a doctor rather than finishing the reset on your own.",
 ];
 
 /** Parse client.back_on_track_plan (coach-authored dict) into the flare card. */
@@ -5863,7 +5885,7 @@ export async function loadClientAppData(
         value: labShort || "Key markers",
         state: week >= recheckWeek ? ("next" as const) : ("next" as const),
       },
-      { label: `Week ${totalWeeks}`, sub: "Full panel", value: "Full review with Shivani", state: "todo" as const },
+      { label: `Week ${totalWeeks}`, sub: "Full panel", value: "Full review with your coach", state: "todo" as const },
     ],
   };
 
@@ -6052,9 +6074,12 @@ export async function loadClientAppData(
   }
   const breathPractice = lifestyle.find((p) => /4-7-8|breathing/i.test(asStr(p.name)));
   if (breathPractice && asStr(breathPractice.details)) {
+    // The card names the breath the plan prescribes. It used to say "4-7-8"
+    // for every breathing practice, so a client told to breathe in 4 / out 6
+    // got a 4-7-8 card beside it (cl-911, 7 Dec 2026).
     resources.push({
       id: "r-breath",
-      title: "4-7-8 breathing — the script",
+      title: `${breathTitle(`${asStr(breathPractice.name)} ${asStr(breathPractice.details)}`)} — the script`,
       kind: "Practice",
       icon: "breath",
       desc: "The breath that switches on “rest and digest”.",
@@ -6071,7 +6096,7 @@ export async function loadClientAppData(
       body:
         `Take this to your lab before your retest:\n\n` +
         (asArr(plan.lab_orders) as Dict[]).map((l) => `• ${asStr(l.test)}`).join("\n") +
-        `\n\nMorning, fasting, and before your morning supplements. Share the report on WhatsApp and Shivani will read it before your session.`,
+        `\n\nMorning, fasting, and before your morning supplements. Share the report on WhatsApp and your coach will read it before your session.`,
     });
   }
   if (recipePack.length) {
@@ -6094,7 +6119,7 @@ export async function loadClientAppData(
       title: h.title,
       kind: "Handout",
       icon: "doc",
-      desc: h.desc || "A guide from Shivani — tap to read.",
+      desc: h.desc || "A guide from your coach — tap to read.",
       body: `${h.desc ? `${h.desc}\n\n` : ""}Tap Open for the full guide — you can print it or share it from there.`,
       url: h.url,
     });
@@ -6240,15 +6265,15 @@ export async function loadClientAppData(
     },
     {
       q: "Can I swap a meal?",
-      a: "Yes. Keep the shape of the plate — vegetables, a protein and a millet — and you can swap the specific dish. Your plan's same-slot dishes are always safe swaps. When unsure, message Shivani a photo.",
+      a: "Yes. Keep the shape of the plate — vegetables, a protein and a millet — and you can swap the specific dish. Your plan's same-slot dishes are always safe swaps. When unsure, message your coach a photo.",
     },
     {
       q: "Do I need to be online?",
-      a: "Your plan loads from the coach's records, so opening the app needs a connection — but your daily ticks are saved on your phone either way. Messaging Shivani happens on WhatsApp.",
+      a: "Your plan loads from the coach's records, so opening the app needs a connection — but your daily ticks are saved on your phone either way. Messaging your coach happens on WhatsApp.",
     },
     {
       q: "Who sees what I log?",
-      a: "Your weekly check-in goes to Shivani. Daily ticks (supplements, practices, movement) stay on your phone to keep you on rhythm — share anything you like at check-in.",
+      a: "Your weekly check-in goes to your coach. Daily ticks (supplements, practices, movement) stay on your phone to keep you on rhythm — share anything you like at check-in.",
     },
   ];
 
@@ -6297,13 +6322,12 @@ export async function loadClientAppData(
     .toLowerCase()
     .replace(/\s*\+\s*/g, " and ");
   const patternArticle = /^[aeiou]/.test(patternShort) ? "an" : "a";
-  const coachFirst = coachName.split(" ")[0];
   const focusList = focusConditions.slice(0, 3).map(softLower);
   const focusWhy =
     (focusList.length
       ? `This plan focuses on what's on your file — ${joinAnd(focusList)}. `
       : "") +
-    `You'll work through ${patternArticle} ${patternShort} way of eating, the supplements ${coachFirst} chose for you, and a few daily practices — each piece picked for your body, not a generic template.`;
+    `You'll work through ${patternArticle} ${patternShort} way of eating, the supplements your coach chose for you, and a few daily practices — each piece picked for your body, not a generic template.`;
 
   // Ayurvedic assessment (only clients on the Ayurveda track have one) + a
   // short client-friendly line on how the plan works with it. Pulled straight
