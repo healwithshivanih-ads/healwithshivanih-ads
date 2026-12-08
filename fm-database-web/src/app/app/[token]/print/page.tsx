@@ -11,6 +11,7 @@
 import { cookies } from "next/headers";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
 import { buildPrintPack, parseSections, parseWeek, type PrintSection } from "@/lib/fmdb/print-pack";
+import { shows } from "@/lib/fmdb/app-surfaces";
 import { KitchenSheetPrintButton } from "../kitchen-sheet/kitchen-sheet-controls";
 import { PrintFrameRelease } from "../print-frame";
 
@@ -54,10 +55,26 @@ export default async function PrintPage({
     return null;
   });
 
-  if (!data || data.weekMenus.length === 0) {
+  if (!data) {
     return (
       <main style={{ fontFamily: "Georgia, serif", maxWidth: 640, margin: "60px auto", padding: 24, color: INK, textAlign: "center" }}>
         <p>There is no menu to print yet. It will be here as soon as your coach has set it up.</p>
+      </main>
+    );
+  }
+  // The stage decides whether there is a week to print (app-surfaces.ts):
+  // maintenance has no menu and no shopping list (coach, 8 Dec 2026).
+  if (!shows(data.mode, "printWeek") || data.weekMenus.length === 0) {
+    return (
+      <main style={{ fontFamily: "Georgia, serif", maxWidth: 640, margin: "60px auto", padding: 24, color: INK, textAlign: "center" }}>
+        <p>
+          {shows(data.mode, "printWeek")
+            ? "There is no menu to print yet. It will be here as soon as your coach has set it up."
+            : "Your plan has no weekly menu to print. Your plate guide and your recipes are in your app."}
+        </p>
+        <a href={`/app/${token}`} style={{ color: FOREST, fontSize: 15, textDecoration: "none" }}>
+          ← Back to your app
+        </a>
       </main>
     );
   }
