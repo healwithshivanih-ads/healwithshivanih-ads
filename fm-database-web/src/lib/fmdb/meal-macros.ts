@@ -60,6 +60,8 @@ export interface MacroHit {
   portion: Portion | null;
   /** the recipe the figures are from (for the plain-food guard below) */
   title?: string;
+  /** the recipe's kcal per serving, scaled by the same portion factor */
+  kcal?: number;
 }
 export type MacroLookup = (component: string) => MacroHit | null;
 
@@ -84,7 +86,7 @@ export function buildMacroLookup(
     if (r.kcal && r.kcal / (r.portion?.qty ?? 1) > MAX_PORTION_KCAL) continue;
     for (const n of [r.title, ...(r.aliases ?? [])]) {
       const name = norm(n || "");
-      if (name.length >= 5) idx.push({ name, hit: { m: r.macros, portion: r.portion ?? null, title: r.title } });
+      if (name.length >= 5) idx.push({ name, hit: { m: r.macros, portion: r.portion ?? null, title: r.title, kcal: r.kcal } });
     }
   }
   idx.sort((a, b) => b.name.length - a.name.length);
@@ -176,6 +178,44 @@ export function mealMacros(
   }
   if (!found) return null;
   return { ...roundMacros(sum), complete: unsure === 0 };
+}
+
+/** One meal's calories, matched and scaled EXACTLY as its grams are
+ *  (mealMacros): a recipe's kcal per serving times the menu's portion of it,
+ *  a plain food's kcal per 100 g times its weight. Only a component the grams
+ *  engine can't place falls back to `fallback` (calorie-estimate.ts's
+ *  typical-portion table), so a day is never under-counted.
+ *
+ *  Before this the app took a matched recipe's calories for ONE WHOLE
+ *  SERVING whatever the menu asked for, and plain foods from a fixed table:
+ *  cl-911's lunch read 981 kcal while its grams added up to ~755, and the
+ *  banana in "Banana (1 medium) + walnuts" was not counted (8 Dec 2026). */
+export function mealKcal(
+  components: { title: string; portion?: string }[],
+  lookup: MacroLookup,
+  plain: ((title: string, portion: string | undefined) => (Macros & { kcal?: number }) | null) | undefined,
+  fallback: (raw: string) => number,
+): number {
+  let sum = 0;
+  for (const comp of components.flatMap(splitSpoonAddOn)) {
+    const c = (comp.title || "").trim();
+    if (!c) continue;
+    const found0 = lookup(c);
+    const hit = plainMismatch(c, comp.portion, found0) ? null : found0;
+    if (hit?.kcal && hit.kcal > 0) {
+      const f = portionFactor(hit.portion, menuPortion(comp.portion));
+      sum += hit.kcal * (f ?? 1);
+      continue;
+    }
+    if (isNothing(c)) continue;
+    const pm = plain?.(c, comp.portion);
+    if (pm && typeof pm.kcal === "number" && pm.kcal > 0) {
+      sum += pm.kcal;
+      continue;
+    }
+    sum += fallback(comp.portion ? `${c} (${comp.portion})` : c);
+  }
+  return Math.round(sum);
 }
 
 export function roundMacros(m: Macros): Macros {

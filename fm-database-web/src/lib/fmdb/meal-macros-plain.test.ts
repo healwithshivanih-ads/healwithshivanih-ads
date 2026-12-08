@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMacroLookup, mealMacros } from "./meal-macros";
+import { buildMacroLookup, mealKcal, mealMacros } from "./meal-macros";
 import { buildPlainFoodLookup } from "./plain-foods";
 
 // cl-911, 8 Dec 2026: "plain dry-roasted chana (a small handful)" matched the
@@ -105,5 +105,41 @@ describe("the food is what comes before 'with'", () => {
       "sesame-seeds": { category: "nut_seed", aliases: ["sesame seeds"], per_100g: { protein_g: 18, carbs_g: 23, fat_g: 50, fibre_g: 12 } },
     });
     expect(mealMacros([{ title: "palak raita with sesame seeds", portion: "1/2 cup" }], buildMacroLookup([]), p5)).toBeNull();
+  });
+});
+
+describe("meal calories are scaled like its grams (cl-911, 8 Dec 2026)", () => {
+  const p6 = buildPlainFoodLookup({
+    banana: { category: "fruit", aliases: ["banana"], per_100g: { kcal: 89, protein_g: 1.1, carbs_g: 23, fat_g: 0.3, fibre_g: 2.6 } },
+  });
+  const lk = buildMacroLookup([
+    { title: "Dal fry", macros: { protein_g: 9, carbs_g: 25, fat_g: 6, fibre_g: 6 }, kcal: 200, portion: { qty: 1, unit: "bowl" } },
+  ]);
+  const table = () => 70;
+  it("a recipe's kcal follows the menu's portion", () => {
+    expect(mealKcal([{ title: "Dal fry", portion: "1 small bowl" }], lk, p6, table)).toBe(140);
+  });
+  it("a plain food counts its own weight", () => {
+    expect(mealKcal([{ title: "Banana", portion: "1 medium" }], lk, p6, table)).toBe(89);
+  });
+  it("only what can't be placed falls back to the table", () => {
+    expect(mealKcal([{ title: "Mystery curry", portion: "1 bowl" }], lk, p6, table)).toBe(70);
+    expect(mealKcal([{ title: "turmeric", portion: "1 pinch" }], lk, p6, table)).toBe(0);
+  });
+});
+
+describe("outliers the calorie sweep found (8 Dec 2026)", () => {
+  const p7 = buildPlainFoodLookup({
+    almonds: { category: "nut_seed", aliases: ["almond", "almonds"], density: { g_per_cup: 143 }, per_100g: { kcal: 579, protein_g: 21, carbs_g: 22, fat_g: 50, fibre_g: 12 } },
+    "coconut-fresh": { category: "nut_seed", aliases: ["coconut"], per_100g: { kcal: 354, protein_g: 3.3, carbs_g: 15, fat_g: 33, fibre_g: 9 } },
+  });
+  it("almond milk is a drink, not a cup of almonds", () => {
+    expect(p7("Soaked fresh almond milk warm", "1 cup")).toBeNull();
+    expect(p7("Almonds", "1 cup")?.kcal).toBeGreaterThan(700);
+  });
+  it("a piece of coconut is a piece of the flesh", () => {
+    const k = p7("fresh coconut piece", "1 small piece")?.kcal ?? 0;
+    expect(k).toBeGreaterThan(40);
+    expect(k).toBeLessThan(100);
   });
 });

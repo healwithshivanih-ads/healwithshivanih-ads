@@ -119,6 +119,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `food.eat_out` | high-BP client: the eating-out guide's picks carry no hidden salt (FAIL; "very little soy sauce" = LOOK) and street food (bhel, chaat) says "no chaat masala" (LOOK) | plan `eating_out[].situations[].choose` | Auto |
 | `food.oxalate_stack` | kidneys being watched (eGFR < 75, kidney disease, kidney stones): no meal pairs two high-oxalate foods (palak/spinach, beetroot, amaranth, arbi leaves, chard). cl-911: palak sabzi beside a beetroot salad, eGFR 65 | menu slots | LOOK |
 | `food.grams_audit` | every meal's grams add up: no recipe matched to a plain food ("no salt or chaat masala" counted as the masala recipe), no portion misread ("small bowl, ~4 tbsp" as 4 bowls; "150 g tofu + 1 cup" as 150 cups), no impossible meal (a snack over 60 g carbs, one food over 90 g carbs). cl-911 8 Dec: 111 g carbs on a snack. Same check runs in the menu drafter (`grams_audit` on the pending menu, shown at review) and `test_menu_grams_catalogue.py` gates the catalogue | `weekMenus` via `scripts/menu_grams_audit.py` | FAIL (high) / LOOK (medium) |
+| `food.kcal_vs_grams` | a meal's calories agree with its own grams (within 25% of 4P+4C+9F). cl-911 8 Dec: lunch 981 kcal vs ~755 from its grams — calories took a whole recipe serving. Both now come from `mealKcal` / `mealMacros` | today's `meals[].kcal` vs `meals[].macros` | LOOK |
 
 ### 5. Exercise
 

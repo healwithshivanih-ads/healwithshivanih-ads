@@ -2549,6 +2549,19 @@ def check_app_followups(ctx: Ctx) -> list[Result]:
             if re.search(r"snack|mid", str(m.get("slot") or ""), re.I) and isinstance(mm, dict) and (mm.get("carbs_g") or 0) > 60:
                 r.append(look("food.snack_macros", f"{m.get('slot')}: {mm.get('carbs_g')} g carbs on a snack — a whole "
                               "recipe serving counted for a small portion?", "meal-macros.ts / plain-foods.ts"))
+        # 4b. a meal's calories against its own grams (cl-911, 8 Dec 2026: lunch
+        # 981 kcal while its grams added up to ~755 — calories took a whole recipe
+        # serving, grams the menu's portion). Both now come from one matcher
+        # (meal-macros.ts mealKcal); this keeps them from drifting apart again.
+        for m in app.get("meals") or []:
+            mm = m.get("macros") or {}
+            k = m.get("kcal")
+            if not (isinstance(mm, dict) and mm.get("complete") and isinstance(k, (int, float)) and k >= 120):
+                continue
+            est = 4 * (mm.get("protein_g") or 0) + 4 * (mm.get("carbs_g") or 0) + 9 * (mm.get("fat_g") or 0)
+            if est and abs(k - est) / est > 0.25:
+                r.append(look("food.kcal_vs_grams", f"{m.get('slot')}: {round(k)} kcal shown, but its grams add up to about "
+                              f"{round(est)} kcal", "meal-macros.ts mealKcal / the recipe's nutrients_per_serving"))
         # 5. nothing internal in the lab orders the phone receives
         leaked = sorted({k for o in app.get("labOrders") or [] if isinstance(o, dict) for k in _PRIVATE_ORDER_KEYS if k in o})
         r.append(fail("app.payload_private", f"labOrders on the phone carry {', '.join(leaked)}", "lab-orders.ts clientLabOrderView")

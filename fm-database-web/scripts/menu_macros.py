@@ -214,7 +214,8 @@ def macros_from_serving(per: Any, coverage: Any) -> dict | None:
 # ── plain-foods.ts ──────────────────────────────────────────────────────────
 COUNTED = {"dairy", "nut_seed", "dried_fruit", "fruit", "protein", "vegetable", "leafy", "grain", "dal_legume"}
 PIECE_G = {"almonds": 1.2, "walnuts": 2.5, "cashews": 1.5, "pistachios": 0.7, "peanuts": 0.6, "dates": 8, "figs-dried": 8,
-           "raisins": 0.5, "egg": 50, "banana": 100, "apple": 150, "orange": 130, "kiwi": 75, "guava": 100, "pear": 150, "amla": 30}
+           "raisins": 0.5, "egg": 50, "banana": 100, "apple": 150, "orange": 130, "kiwi": 75, "guava": 100, "pear": 150, "amla": 30,
+           "coconut-fresh": 25}  # a piece of coconut flesh, not a nut's 1.5 g
 PIECE_BY_CATEGORY = {"fruit": 100, "nut_seed": 1.5, "dried_fruit": 5}
 BOWL_G = {"dairy": 150, "leafy": 40, "vegetable": 100, "fruit": 120, "nut_seed": 120, "grain": 150, "dal_legume": 150}
 PLAIN_GLASS_G = 200
@@ -341,8 +342,10 @@ class MenuMacros:
         hit = next((x for x in self._plain if f" {x[0]} " in f" {t} "), None)
         if not hit:
             return None
-        _, key, e = hit
+        alias, key, e = hit
         cat = e.get("category") or ""
+        if cat != "dairy" and re.search(rf"\b{re.escape(alias)}\s+milk\b", t):
+            return None  # "almond milk" is a drink, not a cup of almonds
         hand = _HANDFUL.search((portion or "").lower())
         if hand and cat in PLAIN_HANDFUL_G:
             g = (float(hand.group(1)) if hand.group(1) else 1) * (0.7 if hand.group(2) == "small" else 1.3 if hand.group(2) else 1) * PLAIN_HANDFUL_G[cat]
