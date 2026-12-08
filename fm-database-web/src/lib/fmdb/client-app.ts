@@ -1670,9 +1670,12 @@ export interface ClientAppData {
     label: string;
     time: string;
     on: boolean;
-    cadence: "daily" | "weekly";
+    cadence: "daily" | "weekly" | "every";
     /** 0=Sun … 6=Sat — only meaningful when cadence === "weekly". */
     weekday?: number;
+    weekdays?: number[];
+    /** "every": the gap in days (a supplement taken on non-consecutive days) */
+    everyDays?: number;
     /** client has pinned their own time (survives plan regeneration) */
     timeCustom: boolean;
   }[];

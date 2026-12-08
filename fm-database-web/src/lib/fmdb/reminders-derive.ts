@@ -14,7 +14,7 @@
  */
 
 import { timingSlot } from "@/lib/fmdb/client-app-format";
-import { supplementCadence } from "@/lib/fmdb/practice-kind";
+import { supplementCadence, type NotDaily } from "@/lib/fmdb/practice-kind";
 import { remedySlots, REMEDY_SLOT_LABEL, type RemedySlot } from "@/lib/fmdb/remedy-slots";
 import { isGrowingTreeEnabled } from "@/app/app/[token]/growing-tree-flag";
 import { DIARY_REMINDERS, diaryPhase, parseDiaryConfig } from "@/lib/fmdb/food-diary";
@@ -25,9 +25,23 @@ export interface DerivedReminder {
   label: string;
   /** 24h IST "HH:MM" */
   time: string;
-  cadence: "daily" | "weekly";
+  /** "every" = once every `everyDays` days, counted from `anchor` — a
+   *  supplement taken on non-consecutive days (alternate, weekly, fortnightly,
+   *  monthly). */
+  cadence: "daily" | "weekly" | "every";
   /** 0=Sun … 6=Sat — weekly only */
   weekday?: number;
+  /** weekly on several named days ("Mon/Wed/Fri"); wins over `weekday` */
+  weekdays?: number[];
+  /** every: the gap in days */
+  everyDays?: number;
+  /** every: a YYYY-MM-DD on the rhythm (the last dose, or one gap before the
+   *  first) */
+  anchor?: string;
+  /** first and last-plus-one YYYY-MM-DD the reminder may fire (a supplement
+   *  that starts in week 3 or runs for 8 weeks) */
+  from?: string;
+  until?: string;
   /** When false the reminder starts OFF (opt-in). Undefined = on by default. */
   defaultOn?: boolean;
 }
@@ -43,6 +57,50 @@ export interface EffectiveReminder extends DerivedReminder {
   on: boolean;
   /** client has pinned their own time — survives plan regeneration */
   timeCustom: boolean;
+}
+
+/** Gap in days for each non-daily cadence. A month is 30 days: "once a
+ *  month" is a rhythm, not a calendar date. */
+const EVERY_DAYS: Record<NotDaily, number> = { alternate: 2, weekly: 7, fortnightly: 14, monthly: 30 };
+
+/** How many supplement-day reminders at most (one per non-daily supplement). */
+export const SUPP_DAY_REMINDER_MAX = 3;
+
+function addDaysYmd(ymd: string, n: number): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function daysBetween(a: string, b: string): number {
+  return Math.round((new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86_400_000);
+}
+
+function firstYmd(...vals: unknown[]): string | null {
+  for (const v of vals) {
+    const s = asStr(v).slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  }
+  return null;
+}
+
+/** Is this reminder due on the client's day `todayIso`? Daily ones always;
+ *  weekly ones on their weekday(s); "every" ones when a whole number of gaps
+ *  has passed since the anchor. The cron asks this before every push. */
+export function reminderDueOn(
+  r: Pick<DerivedReminder, "cadence" | "weekday" | "weekdays" | "everyDays" | "anchor" | "from" | "until">,
+  todayIso: string,
+): boolean {
+  if (r.from && todayIso < r.from) return false;
+  if (r.until && todayIso >= r.until) return false;
+  if (r.cadence === "daily") return true;
+  if (r.cadence === "weekly") {
+    const wd = new Date(`${todayIso}T00:00:00Z`).getUTCDay();
+    return (r.weekdays?.length ? r.weekdays : [r.weekday ?? 0]).includes(wd);
+  }
+  if (!r.anchor || !r.everyDays) return false;
+  const gap = daysBetween(r.anchor, todayIso);
+  return gap > 0 && gap % r.everyDays === 0;
 }
 
 /** Default IST clock time per slot index. */
@@ -110,6 +168,14 @@ export function deriveReminders(
      * the divergence this module already exists to prevent for supplements.
      */
     remedies?: { slug: string; name?: string; timing?: string }[];
+    /**
+     * Last day the client ticked each supplement in the app, keyed by the
+     * app's item id (`s-<slug>`). A non-daily supplement's rhythm counts from
+     * here, so a dose taken a day late moves the next one with it. Only the
+     * anchor changes, never which reminders exist, so the app (which does not
+     * pass it) and the cron (which does) offer the same set.
+     */
+    lastTaken?: Record<string, string>;
   },
 ): DerivedReminder[] {
   const protocol = Array.isArray(plan.supplement_protocol)
@@ -120,11 +186,44 @@ export function deriveReminders(
   // earliest occupied slot in its bucket so it lands when the first dose is due.
   let amSlot: number | null = null;
   let pmSlot: number | null = null;
-  for (const s of protocol) {
+  // Supplements taken on non-consecutive days get their own reminder on the
+  // days they are due (below). Until 8 Dec 2026 they had none: a fortnightly
+  // D3 earned no push at all, and an every-other-day zinc rode the daily one.
+  const suppDays: DerivedReminder[] = [];
+  const planStart = firstYmd(plan.supplements_started_on, plan.meal_plan_started_on, plan.plan_period_start);
+  for (const [i, s] of protocol.entries()) {
     // A weekly / fortnightly / monthly capsule never earns a DAILY push: cl-911
     // got an 08:00 "Morning supplements" every day for a fortnightly D3.
-    const every = supplementCadence(asStr(s.dose), asStr(s.timing))?.cadence;
-    if (every === "weekly" || every === "fortnightly" || every === "monthly") continue;
+    const cad = /as.?needed|prn\b/i.test(asStr(s.timing)) ? null : supplementCadence(asStr(s.dose), asStr(s.timing));
+    if (cad) {
+      const begins = planStart ? addDaysYmd(planStart, ((Number(s.start_week) || 1) - 1) * 7) : null;
+      if (!begins) continue; // no start date: no rhythm to count from, so no push rather than a wrong one
+      const weeks = Number(s.duration_weeks) || 0;
+      const key = asStr(s.supplement_slug) || String(i);
+      const name = (asStr(s.display_name) || key).replace(/\s*\([^)]*\)\s*/g, " ").trim();
+      const r: DerivedReminder = {
+        id: `supp-day-${key}`,
+        label: `${name} is due today`,
+        time: floorTime(SLOT_TIME[timingSlot(asStr(s.timing)).slot]),
+        cadence: "every",
+        from: begins,
+        ...(weeks ? { until: addDaysYmd(begins, weeks * 7) } : {}),
+      };
+      if (cad.days?.length) {
+        r.cadence = "weekly";
+        r.weekdays = cad.days;
+        r.weekday = cad.days[0];
+      } else {
+        const every = EVERY_DAYS[cad.cadence];
+        const last = opts?.lastTaken?.[`s-${key}`];
+        r.everyDays = every;
+        // Never ticked: the first dose is on the start day, so the rhythm sits
+        // one gap before it.
+        r.anchor = last && last >= begins ? last : addDaysYmd(begins, -every);
+      }
+      suppDays.push(r);
+      continue;
+    }
     const slot = timingSlot(asStr(s.timing)).slot;
     if (slot <= 3) amSlot = amSlot === null ? slot : Math.min(amSlot, slot);
     else pmSlot = pmSlot === null ? slot : Math.min(pmSlot, slot);
@@ -159,6 +258,9 @@ export function deriveReminders(
   }
 
   const capped = out.slice(0, treeOn ? 4 : 3);
+  // A dose day is not a nudge: it rides above the standing cap, on by default,
+  // and it fires only on the days the dose is due.
+  capped.push(...suppDays.slice(0, SUPP_DAY_REMINDER_MAX));
 
   // ── Per-remedy reminders ────────────────────────────────────────────────
   // A remedy is the easiest thing on a plan to forget: it has no packet on the

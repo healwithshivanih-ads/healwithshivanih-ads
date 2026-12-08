@@ -2290,6 +2290,149 @@ def check_bp_gate(ctx: Ctx) -> list[Result]:
 
 
 
+
+# ── 8 Dec 2026 coach answers on cl-911 ───────────────────────────────────────
+
+_PLAN_START_KEYS = ("supplements_started_on", "meal_plan_started_on", "plan_period_start")
+
+
+def check_dose_day_reminders(ctx: Ctx) -> list[Result]:
+    """A supplement taken on non-consecutive days (every other day, weekly,
+    fortnightly, monthly) gets its own push on the days it is due. Until 8 Dec
+    2026 there was none: cl-911's fortnightly D3 had no reminder at all once
+    the wrong daily one was removed. The app derives one per supplement
+    (`supp-day-<slug>`, reminders-derive.ts) but only when the plan has a start
+    date to count from, and at most three."""
+    if ctx.app is None:
+        return [na("supp.dose_day_reminder", "app not loaded")]
+    nd = [s for s in ctx.app.get("allSupplements") or [] if isinstance(s, dict) and s.get("notDaily")]
+    if not nd:
+        return [na("supp.dose_day_reminder", "no supplement taken on non-consecutive days")]
+    rem = {str(x.get("id")) for x in ctx.app.get("reminders") or [] if isinstance(x, dict)}
+    start = next((str((ctx.plan or {}).get(k))[:10] for k in _PLAN_START_KEYS if (ctx.plan or {}).get(k)), None)
+    r: list[Result] = []
+    for s in nd:
+        sid = str(s.get("id") or "")
+        name = str(s.get("name") or sid)
+        if f"supp-day-{sid[2:] if sid.startswith('s-') else sid}" in rem:
+            r.append(ok("supp.dose_day_reminder", f"{name} ({s.get('notDaily')}): its own reminder on the days it is due"))
+        elif not start:
+            r.append(fail("supp.dose_day_reminder", f"{name} is {s.get('notDaily')} but the plan has no start date, "
+                          "so the app cannot tell which days it is due and sends no reminder",
+                          "set supplements_started_on (Plan start dates)"))
+        elif len(nd) > 3:
+            r.append(look("supp.dose_day_reminder", f"{name} is {s.get('notDaily')} and has no reminder of its own "
+                          "(the app offers three at most) — tell the client which days, or trim the non-daily list"))
+        else:
+            r.append(fail("supp.dose_day_reminder", f"{name} is {s.get('notDaily')} but the app sends no reminder on "
+                          "the days it is due", "reminders-derive.ts (supp-day-*); is the coach app on the current build?"))
+    return r
+
+
+# High-oxalate foods. Two in one meal for a client whose kidneys are being
+# watched is worth a look (cl-911, 8 Dec 2026: palak sabzi beside a beetroot
+# salad four lunches a week, eGFR 65, father on dialysis).
+_OXALATE = (
+    ("spinach", re.compile(r"\bpalak\b|spinach", re.I)),
+    ("beetroot", re.compile(r"beet(?:root)?s?\b|chukandar", re.I)),
+    ("amaranth", re.compile(r"amaranth|chaulai|rajgira|thotakura", re.I)),
+    ("colocasia leaves", re.compile(r"arbi (?:ke )?patt|colocasia leaves|patra\b|alu ?vadi", re.I)),
+    ("chard", re.compile(r"\bchard\b", re.I)),
+    ("rhubarb", re.compile(r"rhubarb", re.I)),
+)
+_STONE = re.compile(r"kidney stones?|renal (?:stones?|calcul)|nephrolith|urolith|oxalate stones?", re.I)
+
+
+def _kidney_watch(ctx: Ctx) -> list[str]:
+    why: list[str] = []
+    for m in _as_list(ctx.client.get("lab_markers")):
+        if not isinstance(m, dict):
+            continue
+        n = _fold(m.get("marker_name") or "")
+        try:
+            v = float(m.get("value"))
+        except (TypeError, ValueError):
+            continue
+        if n.startswith("egfr") and v < 75:
+            why.append(f"eGFR {v:g}")
+    if has_record_concept(ctx, "kidney-disease"):
+        why.append("kidney disease on the record")
+    rec = " ".join(str(ctx.client.get(k) or "") for k in ("medical_history", "active_conditions", "notes", "chief_complaint"))
+    if _STONE.search(rec):
+        why.append("kidney stones on the record")
+    return why
+
+
+def check_oxalate_stack(ctx: Ctx) -> list[Result]:
+    why = _kidney_watch(ctx)
+    if not why:
+        return [na("food.oxalate_stack", "kidneys not being watched")]
+    hits = []
+    for where, text in menu_strings(ctx):
+        found = [name for name, rx in _OXALATE if rx.search(text)]
+        if len(found) >= 2:
+            hits.append((where, found))
+    if not hits:
+        return [ok("food.oxalate_stack", f"{'; '.join(why)}: no meal pairs two high-oxalate foods")]
+    return [look("food.oxalate_stack", f"{'; '.join(why)}: {len(hits)} meal(s) pair {' + '.join(hits[0][1])}, "
+                 f"e.g. {hits[0][0]} — both high in oxalate; swap one (cabbage, beans, lauki)")]
+
+
+# A client-facing line that promises a test (cl-911, 8 Dec 2026: the coach took
+# the week-2 cystatin C off the timeline but the education card still said
+# "one more blood marker, cystatin C, will confirm…").
+_LAB_TERMS = ("cystatin", "creatinine", "egfr", "hba1c", "ferritin", "vitamin d", "b12", "tsh", "thyroid panel",
+              "lipid", "homocysteine", "crp", "uric acid", "zinc", "insulin", "blood count", "cbc", "urine albumin",
+              "uacr", "apob", "lp(a)", "folate", "magnesium", "calcium", "potassium")
+_FUTURE_TEST = re.compile(r"\bwill (?:confirm|tell|show|check|settle|measure)\b|\bnext (?:blood )?test\b|\bretest"
+                          r"|\brecheck|\bwe(?:'ll| will) (?:test|check|measure)\b|\bone more (?:blood )?(?:test|marker)\b", re.I)
+
+
+def check_promised_tests(ctx: Ctx) -> list[Result]:
+    ordered = " ".join(_fold(o.get("test") or "") for o in (ctx.plan or {}).get("lab_orders") or [] if isinstance(o, dict))
+    r: list[Result] = []
+    for where, text in plan_client_text(ctx):
+        if where.startswith("status_history"):
+            continue
+        for sent in re.split(r"(?<=[.!?])\s+", text):
+            if not _FUTURE_TEST.search(sent):
+                continue
+            f = _fold(sent)
+            missing = [t for t in _LAB_TERMS if _has_phrase(f, t) and not _has_phrase(ordered, t)]
+            if missing:
+                r.append(look("labs.promised_test", f"{where} promises {', '.join(missing)} but no such test is on the "
+                              f"plan's lab orders: {_short(sent, 110)!r}", "drop the line, or add the test"))
+    return r or [ok("labs.promised_test", "no client text promises a test the plan does not order")]
+
+
+# A supplement the client has stopped, still named as something to take.
+_STOPPED = re.compile(r"\b(?:stopped|paused|discontinued|no longer taking|off it)\b", re.I)
+_STOP_CONTEXT = re.compile(r"\b(?:stop(?:ped)?|paus\w*|off|without|back on|restart\w*|instead of|no longer)\b", re.I)
+
+
+def check_stopped_supplements(ctx: Ctx) -> list[Result]:
+    names = []
+    for row in _as_list(ctx.client.get("current_supplements")):
+        s = str(row)
+        if _STOPPED.search(s):
+            label = re.split(r"\s+[—–-]\s+|\s*\(", s, maxsplit=1)[0].strip()
+            word = label.split()[0] if label else ""
+            if len(word) >= 4:
+                names.append((label, word))
+    if not names:
+        return [na("supp.stopped", "no stopped supplement on the record")]
+    texts = plan_client_text(ctx) + (app_strings(ctx.app) if ctx.app is not None else [])
+    r: list[Result] = []
+    for label, word in names:
+        for where, text in texts:
+            for sent in re.split(r"(?<=[.!?])\s+|\n+", text):
+                if re.search(rf"\b{re.escape(word)}\b", sent, re.I) and not _STOP_CONTEXT.search(sent):
+                    r.append(look("supp.stopped", f"{label} is stopped on the record but {where} still names it: "
+                                  f"{_short(sent, 100)!r}"))
+                    break
+    return r or [ok("supp.stopped", f"stopped on the record and not named as current: {', '.join(l for l, _ in names)}")]
+
+
 # (check, moments it runs at)
 CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_lifecycle, MOMENTS),
@@ -2324,6 +2467,10 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_breath_length, MOMENTS),
     (check_food_learnings, ("launch",)),
     (check_bp_gate, ("launch",)),
+    (check_dose_day_reminders, MOMENTS),
+    (check_oxalate_stack, ("launch", "expiry")),
+    (check_promised_tests, MOMENTS),
+    (check_stopped_supplements, MOMENTS),
 ]
 
 

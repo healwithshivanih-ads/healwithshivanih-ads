@@ -85,6 +85,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `text.status_history` | every `status_history[].reason` reads right to the client: it renders verbatim as "Plan updated". Lab values, slugs, stock politics = FAIL; every other non-activation reason = LOOK (still true? client voice?) | `plan.status_history` | Auto + LOOK |
 | `text.status_reason` | a "Plan updated" note never names a product the plan no longer prescribes (FAIL when the note says what the plan IS now: "X is now …" or a Quick edit; LOOK on older history), and the latest note on a supplement states the cadence its dose now has. cl-911: "zinc is now VitaOne Gastro Zinc Carnosine" after the swap to Opti-Zinc | `status_history` vs `supplement_protocol` names + `supplement_links.yaml` product names | Auto |
 | `text.note_safety` | the phone shows a practice's `client_note` INSTEAD of `details`, so a BP threshold (FAIL) or a stop / same-day / see-your-doctor line (LOOK) written only in `details` never reaches the client (cl-911: "180/110 … contact your doctor the same day") | plan `lifestyle_practices[].details` vs `client_note` | Auto |
+| `labs.promised_test` | no client text promises a test the plan does not order ("one more blood marker, cystatin C, will confirm…" after the coach took the week-2 cystatin C off the timeline, cl-911 8 Dec) | plan client text (sentences with will confirm / next test / retest / one more marker) vs `lab_orders[].test` | LOOK |
 
 ### 4. Menu and food
 
@@ -111,6 +112,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `food.recipe_dal` | a dish named "dal" opens a recipe with a lentil in it (the catalogue Palak dal is spinach only) | App: slot `dish` vs `recipe.ingredients` | Auto |
 | `food.grocery_for` | after a menu swap the list no longer buys for the dish that left (eggs for "Bhurji", cucumber for "Kachumber") | grocery `for` labels vs `app_menu` slots' `original:` | LOOK |
 | `food.eat_out` | high-BP client: the eating-out guide's picks carry no hidden salt (FAIL; "very little soy sauce" = LOOK) and street food (bhel, chaat) says "no chaat masala" (LOOK) | plan `eating_out[].situations[].choose` | Auto |
+| `food.oxalate_stack` | kidneys being watched (eGFR < 75, kidney disease, kidney stones): no meal pairs two high-oxalate foods (palak/spinach, beetroot, amaranth, arbi leaves, chard). cl-911: palak sabzi beside a beetroot salad, eGFR 65 | menu slots | LOOK |
 
 ### 5. Exercise
 
@@ -144,6 +146,8 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 |---|---|---|---|
 | `supp.buy_link` | every supplement has a buy link, or `no_buy_link: true` | plan | Auto |
 | `supp.vitaone_first` | not FM Nutrition when VitaOne covers the slug | `~/fm-plans/supplement_links.yaml` `source: vitaone` `covers` | LOOK |
+| `supp.dose_day_reminder` | every supplement taken on non-consecutive days (alternate, weekly, fortnightly, monthly) has its own push on the days it is due; the plan needs a start date for the app to count from (cl-911: a fortnightly D3 had no reminder at all, coach 8 Dec: "build for all clients") | App: `allSupplements[].notDaily` vs `reminders[]` id `supp-day-<slug>`; plan start dates | Auto |
+| `supp.stopped` | a supplement marked STOPPED / PAUSED in `current_supplements` is not named in client text as something to take | `client.yaml#current_supplements` vs plan client text + app strings | LOOK |
 | `supp.dose_vs_product` | the product at the link sells the prescribed strength and form | plan dose vs link | LOOK |
 | `supp.app` | every plan supplement is in the app | App: `allSupplements` | Auto |
 | `supp.cadence` | weekly / fortnightly / alternate-day supplements are not daily ticks (cl-911's D-Rise "once a fortnight" showed daily: `supplementCadence` does not read "fortnight") | plan dose + timing vs App: `allSupplements[].notDaily` | Auto |

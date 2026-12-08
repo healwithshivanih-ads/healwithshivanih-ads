@@ -652,3 +652,65 @@ def test_phase_two_movement_practice_is_not_missing_from_the_app(tmp_path):
     pr["phase"] = None
     r = lc.check_exercise(make_ctx(tmp_path, plan={"lifestyle_practices": [pr]}, app=app_with()))
     assert "FAIL" in statuses(r, "exercise.app")
+
+
+# ── 8 Dec 2026: the coach's answers on cl-911 ────────────────────────────────
+
+
+def test_dose_day_reminder_fails_without_one_and_passes_with_one(tmp_path):
+    supps = [{"id": "s-vitamin-d3", "name": "D-Rise 60K", "notDaily": "fortnightly"},
+             {"id": "s-zinc", "name": "Opti-Zinc", "notDaily": "alternate"},
+             {"id": "s-magnesium", "name": "Magnesium"}]
+    plan = {"supplements_started_on": "2026-12-14"}
+    none = lc.check_dose_day_reminders(make_ctx(tmp_path, plan=plan, app=app_with(allSupplements=supps, reminders=[])))
+    assert statuses(none, "supp.dose_day_reminder") == ["FAIL", "FAIL"]
+    both = lc.check_dose_day_reminders(make_ctx(tmp_path, plan=plan, app=app_with(
+        allSupplements=supps, reminders=[{"id": "supp-day-vitamin-d3"}, {"id": "supp-day-zinc"}])))
+    assert statuses(both, "supp.dose_day_reminder") == ["PASS", "PASS"]
+
+
+def test_dose_day_reminder_needs_a_start_date(tmp_path):
+    app = app_with(allSupplements=[{"id": "s-d3", "name": "D3", "notDaily": "weekly"}], reminders=[])
+    res = lc.check_dose_day_reminders(make_ctx(tmp_path, app=app))
+    assert statuses(res, "supp.dose_day_reminder") == ["FAIL"]
+    assert "start date" in res[0].message
+
+
+def test_oxalate_stack_looks_for_a_kidney_watch_client_only(tmp_path):
+    menu = {"weeks": [{"week": 1, "days": [{"slots": [
+        {"slot": "Lunch", "dish": "Dal fry + Palak sabzi (1 cup) + Beetroot salad (small bowl)"},
+        {"slot": "Dinner", "dish": "Fish + Cabbage sabzi + Beetroot salad"}]}]}]}
+    watched = {"lab_markers": [{"marker_name": "eGFR", "value": 65}]}
+    res = lc.check_oxalate_stack(make_ctx(tmp_path, client=watched, plan={"app_menu": menu}))
+    assert statuses(res, "food.oxalate_stack") == ["LOOK"]
+    assert "spinach + beetroot" in res[0].message
+    fine = lc.check_oxalate_stack(make_ctx(tmp_path, client={"lab_markers": [{"marker_name": "eGFR", "value": 98}]},
+                                           plan={"app_menu": menu}))
+    assert statuses(fine, "food.oxalate_stack") == ["N/A"]
+    stones = lc.check_oxalate_stack(make_ctx(tmp_path, client={"medical_history": ["Kidney stones 2019"]},
+                                             plan={"app_menu": menu}))
+    assert statuses(stones, "food.oxalate_stack") == ["LOOK"]
+
+
+def test_promised_test_looks_when_the_test_is_not_ordered(tmp_path):
+    edu = [{"client_facing_summary": "Your urine test is clean. One more blood marker, cystatin C, will confirm "
+                                     "how well your kidneys are filtering."}]
+    res = lc.check_promised_tests(make_ctx(tmp_path, plan={"education": edu, "lab_orders": []}))
+    assert statuses(res, "labs.promised_test") == ["LOOK"]
+    ordered = lc.check_promised_tests(make_ctx(tmp_path, plan={"education": edu, "lab_orders": [
+        {"test": "Cystatin C (serum)", "due_in_weeks": 2}]}))
+    assert statuses(ordered, "labs.promised_test") == ["PASS"]
+    # a past result is not a promise
+    past = [{"client_facing_summary": "Your cystatin C was normal in December."}]
+    assert statuses(lc.check_promised_tests(make_ctx(tmp_path, plan={"education": past})), "labs.promised_test") == ["PASS"]
+
+
+def test_stopped_supplement_still_named_as_current(tmp_path):
+    client = {"current_supplements": ["Meganeuron OD Plus — STOPPED about 3 Dec 2026; headaches stopped with it",
+                                      "D-Rise (vitamin D) — once a fortnight"]}
+    named = [{"name": "Morning", "cadence": "Daily", "client_note": "Take your Meganeuron with breakfast."}]
+    res = lc.check_stopped_supplements(make_ctx(tmp_path, client=client, plan={"lifestyle_practices": named}))
+    assert statuses(res, "supp.stopped") == ["LOOK"]
+    ok_note = [{"name": "Morning", "cadence": "Daily", "client_note": "Stay off Meganeuron for now."}]
+    res = lc.check_stopped_supplements(make_ctx(tmp_path, client=client, plan={"lifestyle_practices": ok_note}))
+    assert statuses(res, "supp.stopped") == ["PASS"]
