@@ -360,3 +360,83 @@ describe("loadClientAppData — malformed records", () => {
     expect(d!.clientId).toBe("cl-t");
   });
 });
+
+// ── dairy on the plate and the diet chips (dairy-reaction.ts) ────────────────
+
+describe("loadClientAppData — dairy copy follows the client's dairy reaction", () => {
+  const setClient = (extra: Record<string, unknown>) =>
+    writeClient("cl-t", {
+      client_id: "cl-t",
+      display_name: "Test Person",
+      app_token: TOKEN,
+      sex: "M",
+      dietary_preference: "Vegetarian",
+      ...extra,
+    });
+
+  it("a milk-protein allergy: no ghee, curd or paneer anywhere on the plate or the chip", async () => {
+    await setClient({ dairy_reaction_type: "milk_protein_allergy", tolerates_ghee: "no" });
+    const ref = (await loadClientAppData(TOKEN))!.planRef;
+    const fats = ref.accents.find((a) => a.key === "fats")!;
+    const ferments = ref.accents.find((a) => a.key === "ferments")!;
+    expect(fats.note).not.toMatch(/ghee/i);
+    expect(fats.examples.join(" ")).not.toMatch(/ghee/i);
+    expect(ferments.note).not.toMatch(/curd|buttermilk/i);
+    expect(ferments.examples.join(" ")).not.toMatch(/curd|buttermilk/i);
+    expect(ref.oils.use).not.toContain("Ghee");
+    expect(ref.oils.note).not.toMatch(/ghee/i);
+    const veg = ref.flags.find((f) => f.label === "Vegetarian")!;
+    expect(veg.detail).not.toMatch(/paneer|curd/i);
+    expect(ref.flags.map((f) => f.label)).toContain("Dairy-free");
+  });
+
+  it("a milk-protein allergy that tolerates ghee keeps ghee but drops curd", async () => {
+    await setClient({ dairy_reaction_type: "milk_protein_allergy", tolerates_ghee: "yes" });
+    const ref = (await loadClientAppData(TOKEN))!.planRef;
+    expect(ref.oils.use).toContain("Ghee");
+    expect(ref.accents.find((a) => a.key === "ferments")!.note).not.toMatch(/curd/i);
+  });
+
+  it("lactose intolerance keeps curd, paneer and ghee", async () => {
+    await setClient({ dairy_reaction_type: "lactose_intolerance" });
+    const ref = (await loadClientAppData(TOKEN))!.planRef;
+    expect(ref.oils.use).toContain("Ghee");
+    expect(ref.accents.find((a) => a.key === "ferments")!.note).toMatch(/curd/i);
+    expect(ref.flags.find((f) => f.label === "Vegetarian")!.detail).toMatch(/paneer/i);
+  });
+
+  it("no dairy issue: the usual copy", async () => {
+    await setClient({});
+    const ref = (await loadClientAppData(TOKEN))!.planRef;
+    expect(ref.accents.find((a) => a.key === "fats")!.note).toMatch(/ghee/i);
+    expect(ref.flags.map((f) => f.label)).not.toContain("Dairy-free");
+  });
+});
+
+// ── maintenance has started, whatever the plan's meal date says ──────────────
+
+describe("loadClientAppData — a maintenance client never sees the programme's getting-ready view", () => {
+  const inDays = (n: number) => daysAgo(-n);
+
+  it("MAINTENANCE with a future meal start: not 'not started', no countdown", async () => {
+    await writeClient("cl-t", {
+      client_id: "cl-t",
+      display_name: "Test Person",
+      app_token: TOKEN,
+      maintenance_status: "active",
+      maintenance_paid_through: inDays(150),
+    });
+    await writePlan("test-plan-v1.yaml", plan({ meal_plan_started_on: inDays(6), plan_period_start: inDays(6) }));
+    const d = await loadClientAppData(TOKEN);
+    expect(d!.mode).toBe("MAINTENANCE");
+    expect(d!.client.notStarted).toBe(false);
+    expect(d!.client.startsInDays).toBe(0);
+  });
+
+  it("a programme client with a future start still gets the getting-ready view", async () => {
+    await writePlan("test-plan-v1.yaml", plan({ meal_plan_started_on: inDays(6), plan_period_start: inDays(6) }));
+    const d = await loadClientAppData(TOKEN);
+    expect(d!.client.notStarted).toBe(true);
+    expect(d!.client.startsInDays).toBe(6);
+  });
+});

@@ -276,6 +276,9 @@ class HomeRemedy(BaseModel):
     # field; suitable_sex handles sex. This covers the diet + condition gates the
     # model has no other structured home for.)
     ritual_avoid: list[str] = Field(default_factory=list)
+    # Coach-only: why a safety field was set, in the coach's terms. Never shown
+    # to a client.
+    notes_for_coach: str = ""
     sources: list[SourceCitation] = Field(default_factory=list)
     evidence_tier: EvidenceTier
     version: int = 1

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyPracticeKind, NOT_DAILY_EVERY, notDailyLabel, parseAppKind, partOfDay, supplementCadence, weeklyDueToday } from "./practice-kind";
+import { classifyPracticeKind, currentPhaseCadence, NOT_DAILY_EVERY, notDailyLabel, parseAppKind, partOfDay, supplementCadence, weeklyDueToday } from "./practice-kind";
 
 // Phrasings modelled on the live roster (2026-10-22, 124 distinct practices:
 // 64 daily · 42 guideline · 13 weekly · 5 as-needed). Real client text stays
@@ -171,5 +171,29 @@ describe("supplementCadence: fortnightly and monthly (7 Dec 2026, D-Rise 60K sho
     expect(notDailyLabel("fortnightly")).toBe("Once a fortnight");
     expect(notDailyLabel("alternate", true)).toBe("Alternate days");
     expect(NOT_DAILY_EVERY.fortnightly).toBe(14);
+  });
+});
+
+describe("phased cadence — 'twice a day for 21 days, then twice a week'", () => {
+  const bp = "Twice a day for 21 days, then twice a week";
+  it("is the first phase up to the last day of it, then the second", () => {
+    expect(currentPhaseCadence(bp, 0)).toBe("Twice a day");
+    expect(currentPhaseCadence(bp, 1)).toBe("Twice a day");
+    expect(currentPhaseCadence(bp, 21)).toBe("Twice a day");
+    expect(currentPhaseCadence(bp, 22)).toBe("twice a week");
+  });
+  it("reads weeks and number words", () => {
+    expect(currentPhaseCadence("Daily for two weeks, then 3 times a week", 14)).toBe("Daily");
+    expect(currentPhaseCadence("Daily for two weeks, then 3 times a week", 15)).toBe("3 times a week");
+  });
+  it("leaves a one-phase cadence alone", () => {
+    expect(currentPhaseCadence("3 times a week, on non-consecutive days", 30)).toBe("3 times a week, on non-consecutive days");
+  });
+  it("classifies the BP log as DAILY in its first three weeks, weekly ×2 after", () => {
+    const name = "Check your blood pressure at home for three weeks";
+    expect(classifyPracticeKind(name, bp, { dayOfPlan: 5 }).kind).toBe("daily");
+    const later = classifyPracticeKind(name, bp, { dayOfPlan: 30 });
+    expect(later.kind).toBe("weekly");
+    expect(later.perWeek).toBe(2);
   });
 });

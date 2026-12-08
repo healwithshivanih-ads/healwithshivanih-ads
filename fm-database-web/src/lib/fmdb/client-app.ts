@@ -937,6 +937,55 @@ export function deriveSleep(
 }
 
 /** The short name of the breath a practice prescribes, for its resource card. */
+export type LabCheckpoint = { label: string; sub: string; value: string; state: "done" | "next" | "todo" };
+
+/** The Progress tab's lab timeline. Each plan lab order lands at ITS OWN
+ *  `due_in_weeks` (a kidney repeat in 2 weeks, a CBC at 8); an order with no
+ *  due week lands at the recheck week. Before 8 Dec 2026 every order was
+ *  folded into one "first retest" at the recheck date, so a client told to
+ *  repeat creatinine in 2 weeks saw "Week 11" (cl-t02 agent run). Weeks at or
+ *  past the plan's end join the closing full-panel row. */
+export function buildLabCheckpoints(a: {
+  orders: { name: string; dueWeek: number | null }[];
+  recheckWeek: number;
+  totalWeeks: number;
+  week: number;
+  baselineVal: string;
+}): LabCheckpoint[] {
+  const byWeek = new Map<number, string[]>();
+  const finalNames: string[] = [];
+  for (const o of a.orders) {
+    const w = o.dueWeek && o.dueWeek > 0 ? o.dueWeek : a.recheckWeek;
+    if (w >= a.totalWeeks) {
+      finalNames.push(o.name);
+      continue;
+    }
+    byWeek.set(w, [...(byWeek.get(w) ?? []), o.name]);
+  }
+  const short = (names: string[]) => names.slice(0, 3).map((n) => n.split(/[ (]/)[0]).join(" · ") + (names.length > 3 ? " …" : "");
+  const weeks = [...byWeek.keys()].sort((x, y) => x - y);
+  const nextIdx = weeks.findIndex((w) => w >= a.week);
+  const mid: LabCheckpoint[] = weeks.map((w, i) => ({
+    label: `Week ${w}`,
+    sub: i === 0 ? "First retest" : "Retest",
+    value: short(byWeek.get(w)!),
+    state: nextIdx === -1 || i <= nextIdx ? "next" : "todo",
+  }));
+  if (!weeks.length) {
+    mid.push({ label: `Week ${a.recheckWeek}`, sub: "First retest", value: "Key markers", state: "next" });
+  }
+  return [
+    { label: "Week 0", sub: "Baseline", value: a.baselineVal || "On file", state: "done" },
+    ...mid,
+    {
+      label: `Week ${a.totalWeeks}`,
+      sub: "Full panel",
+      value: finalNames.length ? `${short(finalNames)} · full review with your coach` : "Full review with your coach",
+      state: "todo",
+    },
+  ];
+}
+
 export function breathTitle(text: string): string {
   if (/\b4\s*[-–]\s*7\s*[-–]\s*8\b/.test(text)) return "4-7-8 breathing";
   if (/\bbox breath/i.test(text)) return "Box breathing";
@@ -5604,6 +5653,9 @@ export async function loadClientAppData(
   // only, so an as-needed EFT practice keeps its player in the Practices tab.
   const rawById = new Map(practices.map((p, i) => [p.id, practiceRaw[i]] as const));
   const todayDowNum = refUTC.getUTCDay();
+  // Day of the plan for a phased cadence ("twice a day for 21 days, then twice
+  // a week"): 1 on the start day; before the start it reads as the first phase.
+  const practiceDayOfPlan = startDate ? Math.floor((todayUTC.getTime() - startDate.getTime()) / 86_400_000) + 1 : 0;
   const practicesVisible: AppPractice[] = [];
   const guidelines: AppGuideline[] = [];
   for (const p of practicesOpen) {
@@ -5616,6 +5668,7 @@ export async function loadClientAppData(
     const kind = classifyPracticeKind(asStr(raw.name) || p.name, asStr(raw.cadence), {
       override: raw.app_kind,
       guided,
+      dayOfPlan: practiceDayOfPlan,
     });
     if (kind.kind === "daily" || kind.kind === "weekly") {
       practicesVisible.push({
@@ -5652,7 +5705,10 @@ export async function loadClientAppData(
     let name = asStr(l.test);
     name = name.split(/ \(|\+ |, /)[0].trim();
     if (name.length > 30) name = name.slice(0, 28) + "…";
-    return { name, meta: `Retest around ${recheckLabel}`, tone: i % 3 === 0 ? "ochre" : "forest" };
+    const due = Number(l.due_in_weeks);
+    const dueWeek = Number.isFinite(due) && due > 0 ? Math.round(due) : null;
+    const meta = dueWeek ? `Retest in week ${dueWeek}` : `Retest around ${recheckLabel}`;
+    return { name, meta, dueWeek, tone: i % 3 === 0 ? "ochre" : "forest" };
   });
 
   // ---- journey ----------------------------------------------------------------
@@ -5871,22 +5927,18 @@ export async function loadClientAppData(
     .filter(Boolean)
     .map((m) => `${asStr(m!.marker_name).split(" ")[0]} ${m!.value}`)
     .join(" · ");
-  const labShort = labs.slice(0, 3).map((l) => l.name.split(" ")[0]).join(" · ");
   const recheckWeek = startDate && recheck
     ? Math.max(Math.round((new Date(`${recheck}T00:00:00Z`).getTime() - startDate.getTime()) / 86_400_000 / 7), 1)
     : 8;
   const labCheckpoints = {
     note: "Bloods are only occasional — we confirm the picture at these points.",
-    list: [
-      { label: "Week 0", sub: "Baseline", value: baselineVal || "On file", state: "done" as const },
-      {
-        label: `Week ${recheckWeek}`,
-        sub: "First retest",
-        value: labShort || "Key markers",
-        state: week >= recheckWeek ? ("next" as const) : ("next" as const),
-      },
-      { label: `Week ${totalWeeks}`, sub: "Full panel", value: "Full review with your coach", state: "todo" as const },
-    ],
+    list: buildLabCheckpoints({
+      orders: labs.map((l) => ({ name: l.name, dueWeek: l.dueWeek })),
+      recheckWeek,
+      totalWeeks,
+      week,
+      baselineVal,
+    }),
   };
 
   // ---- plan reference (plate, tiers, oils, cooking) ----------------------------
@@ -5926,8 +5978,18 @@ export async function loadClientAppData(
   const vegExamples = pickAdds(/greens|palak|methi|amaranth|gourd|lauki|bhindi|veget/i, 6);
   const proteinExamples = pickAdds(/egg|dal|moong|curd|paneer|seed|legume/i, 6);
   const carbExamples = pickAdds(/ragi|millet|jowar|bajra/i, 5);
-  const fatExamples = pickAdds(/ghee|coconut|walnut|flax|sesame|seed/i, 6);
-  const fermentExamples = pickAdds(/curd|dahi|buttermilk|ferment/i, 4);
+  // The plate's fats and ferments follow the client's dairy reaction
+  // (dairy-reaction.ts), never a fixed "curd and ghee": a milk-protein-allergic
+  // client was told to "cook in ghee" and eat curd daily (cl-t03, 7 Dec 2026).
+  // Lactose intolerance keeps curd and ghee; an allergy or `unsure` drops curd,
+  // and ghee goes unless the record says it is tolerated.
+  const plateDairy = resolveDairy(client as DairyClient);
+  const plateNoDairy = treatsAsAllergy(plateDairy);
+  const plateGheeOk = !plateDairy || plateDairy.gheeOk;
+  const fatExamples = pickAdds(/ghee|coconut|walnut|flax|sesame|seed/i, 6).filter((s) => plateGheeOk || !/ghee/i.test(s));
+  const fermentExamples = pickAdds(/curd|dahi|buttermilk|ferment/i, 4).filter(
+    (s) => !plateNoDairy || !/curd|dahi|buttermilk|yogh?urt|lassi|chaas/i.test(s),
+  );
 
   const plate: PlateItem[] = [
     {
@@ -5966,8 +6028,8 @@ export async function loadClientAppData(
       pct: 0,
       tone: "gold",
       icon: "droplet",
-      examples: fatExamples.length ? fatExamples : ["Ghee", "Nuts", "Seeds"],
-      note: "About a thumb-sized amount per meal — cook in ghee or cold-pressed oil. Fats help you absorb vitamins and stay full.",
+      examples: fatExamples.length ? fatExamples : plateGheeOk ? ["Ghee", "Nuts", "Seeds"] : ["Cold-pressed oil", "Nuts", "Seeds"],
+      note: `About a thumb-sized amount per meal — cook in ${plateGheeOk ? "ghee or cold-pressed oil" : "cold-pressed oil"}. Fats help you absorb vitamins and stay full.`,
     },
     {
       key: "ferments",
@@ -5976,18 +6038,20 @@ export async function loadClientAppData(
       pct: 0,
       tone: "clay",
       icon: "leaf",
-      examples: fermentExamples.length ? fermentExamples : ["Curd / dahi", "Buttermilk"],
-      note: "A small katori of curd or a glass of buttermilk most days feeds the good bacteria in your gut.",
+      examples: fermentExamples.length ? fermentExamples : plateNoDairy ? ["Idli / dosa", "Kanji"] : ["Curd / dahi", "Buttermilk"],
+      note: plateNoDairy
+        ? "A fermented food most days, like idli, dosa or a little kanji, feeds the good bacteria in your gut."
+        : "A small katori of curd or a glass of buttermilk most days feeds the good bacteria in your gut.",
     },
   ];
 
   const seedOilItem = reduceList.find((r) => /seed oils|sunflower|soybean|canola/i.test(r));
   const oils = {
-    use: ["Ghee", "Cold-pressed coconut", "Cold-pressed groundnut", "Mustard oil"],
+    use: ["Ghee", "Cold-pressed coconut", "Cold-pressed groundnut", "Mustard oil"].filter((o) => plateGheeOk || o !== "Ghee"),
     avoid: ["Refined sunflower", "Refined soybean", "Canola", "Vanaspati / margarine"],
     note: seedOilItem
       ? seedOilItem.split(":").slice(1).join(":").trim() || firstSentence(seedOilItem)
-      : "Cook in ghee or cold-pressed oils, which hold up to heat. Refined seed oils oxidise when heated and quietly nudge inflammation.",
+      : `Cook in ${plateGheeOk ? "ghee or cold-pressed oils" : "cold-pressed oils"}, which hold up to heat. Refined seed oils oxidise when heated and quietly nudge inflammation.`,
   };
 
   const sometimes: string[] = [];
@@ -6368,10 +6432,28 @@ export async function loadClientAppData(
     resources.find((res) => kw.some((k) => `${res.title} ${res.desc}`.toLowerCase().includes(k)))?.id;
   const flags: { label: string; detail: string; resourceId?: string }[] = [];
   const isVegan = /vegan/.test(dietPrefLc);
+  // Milk-protein allergy vs lactose intolerance (dairy-reaction.ts). A
+  // lactose-intolerant client is NOT dairy-free — curd, paneer and ghee stay —
+  // so they get their own chip, and a "milk" in their allergies doesn't flip
+  // the dairy-free one. Only the plan eliminating dairy still does.
+  const dairyStatus = resolveDairy(client as DairyClient);
+  const lactoseOnly = dairyStatus?.kind === "lactose_intolerance";
+  const dairyFree =
+    !isVegan &&
+    (/dairy.?free/.test(dietPrefLc) ||
+      (!lactoseOnly && /dairy|lactose|casein|\bmilk\b/.test(allergiesLc)) ||
+      (!lactoseOnly && /\bdairy\b|lactose|casein/.test(curatedAvoidLc)) ||
+      treatsAsAllergy(dairyStatus) ||
+      /\bdairy\b|lactose|casein|\bmilk\b|paneer|curd/.test(eliminatedText));
   if (isVegan) {
     flags.push({ label: "Vegan", detail: "Fully plant-based — your plan keeps B12, iron and omega-3 covered so nothing slips.", resourceId: findRes("vegan", "b12", "iron") });
   } else if (isVegetarianPref(dietPrefLc)) {
-    flags.push({ label: "Vegetarian", detail: "Plant protein at every meal — dals, paneer, curd and seeds keep it complete." });
+    flags.push({
+      label: "Vegetarian",
+      detail: dairyFree
+        ? "Plant protein at every meal — dals, legumes, tofu and seeds keep it complete."
+        : "Plant protein at every meal — dals, paneer, curd and seeds keep it complete.",
+    });
   } else if (isNonVegPref(dietPrefLc)) {
     flags.push({ label: "Non-vegetarian", detail: "Lean fish, eggs and poultry are in — paired with plenty of plants and fibre." });
   }
@@ -6394,19 +6476,6 @@ export async function loadClientAppData(
       resourceId: findRes("gluten"),
     });
   }
-  // Milk-protein allergy vs lactose intolerance (dairy-reaction.ts). A
-  // lactose-intolerant client is NOT dairy-free — curd, paneer and ghee stay —
-  // so they get their own chip, and a "milk" in their allergies doesn't flip
-  // the dairy-free one. Only the plan eliminating dairy still does.
-  const dairyStatus = resolveDairy(client as DairyClient);
-  const lactoseOnly = dairyStatus?.kind === "lactose_intolerance";
-  const dairyFree =
-    !isVegan &&
-    (/dairy.?free/.test(dietPrefLc) ||
-      (!lactoseOnly && /dairy|lactose|casein|\bmilk\b/.test(allergiesLc)) ||
-      (!lactoseOnly && /\bdairy\b|lactose|casein/.test(curatedAvoidLc)) ||
-      treatsAsAllergy(dairyStatus) ||
-      /\bdairy\b|lactose|casein|\bmilk\b|paneer|curd/.test(eliminatedText));
   if (!isVegan && !dairyFree && lactoseOnly) {
     flags.push({ label: "Lactose-free", detail: "Swap ordinary milk for lactose-free milk — curd, paneer, buttermilk and ghee are all fine.", resourceId: findRes("dairy", "lactose") });
   }
@@ -6708,6 +6777,14 @@ export async function loadClientAppData(
     active: subActive,
   }, { overrides: travelOverrides, weightLossEnabled });
 
+  // A maintenance client has started: their (paid) maintenance runs now, even
+  // when the plan behind it carries a future meal start. Without this the app
+  // showed the programme's "Your plan starts Monday 14 December" getting-ready
+  // view and the first-day start card to a maintenance client (cl-t06, 7 Dec 2026).
+  const inMaintenance = appMode === "MAINTENANCE" || appMode === "GRACE";
+  const shownNotStarted = notStarted && !inMaintenance;
+  const shownStartsInDays = inMaintenance ? 0 : startsInDays;
+
   // Maintenance is a deliberately lighter tier — the movement/exercise module is
   // retired (coach decision 2026-09-07: maintenance must not feel like the full
   // plan at a lower price). Zero the sessions so the Practices tab drops its
@@ -6761,8 +6838,8 @@ export async function loadClientAppData(
       phaseNumber: tenure.phaseNumber,
       continued: tenure.continued,
       startDateLabel: startLabel,
-      notStarted,
-      startsInDays,
+      notStarted: shownNotStarted,
+      startsInDays: shownStartsInDays,
       dosha,
       doshaLabel,
       coachLine,

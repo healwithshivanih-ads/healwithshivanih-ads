@@ -7,22 +7,22 @@ aliases:
 - pregnancy-swelling-ayurvedic-tea
 category: herbal_tea
 summary: Lad prescribes punarnava (Boerhavia diffusa — Indian hogweed) and gokshura (Tribulus
-  terrestris — small caltrops) as a gentle, pregnancy-safe herbal diuretic tea for the ankle
+  terrestris — small caltrops) as a herbal diuretic tea for the ankle
   and lower limb swelling commonly seen in the second and third trimester. Physiological oedema
   of pregnancy reflects elevated progesterone-driven fluid retention, increased venous pressure,
   and RAAS activation compressing the inferior vena cava. Punarnava is an Ayurvedic kapha-pacifying
   herb with a long classical record as a safe mild diuretic and renal tonic; gokshura (the
   main herb in GokshurAdi guggulu but here used without the guggulu resin) is a cooling urinary
   tonic that reduces dysuria and supports healthy renal clearance. Together they reduce kapha
-  accumulation in the lower extremities without depleting electrolytes or stressing the developing
-  foetus — in contrast to pharmaceutical diuretics. Always use alongside adequate water intake
-  and leg elevation.
+  accumulation in the lower extremities. Not for use in pregnancy or breastfeeding in this app, because
+  the WHO monograph does not recommend gokshura (Tribulus) in either (see notes_for_coach).
 indications:
 - physiological ankle and lower leg oedema in second and third trimester pregnancy
 - mild gestational pitting oedema without pre-eclampsia
 - kapha-type fluid retention in pregnancy
 - associated discomfort of heavy legs and tight footwear in late pregnancy
 contraindications:
+- pregnancy and breastfeeding — gokshura (Tribulus) is not recommended (WHO Monographs Vol 4)
 - do NOT use if there is any sign of pre-eclampsia (hypertension, protein in urine, severe
   headache, visual changes) — seek immediate medical care
 - do NOT use without GP or obstetrician awareness
@@ -49,6 +49,15 @@ aggravates_dosha:
 suitable_sex: female
 suitable_stages:
 - pregnancy
+avoid_in:
+- pregnancy
+- lactation
+notes_for_coach: 'Blocked in pregnancy and breastfeeding on 8 Dec 2026 (coach approved, launch-check
+  agent run). The only source for this tea is Lad (1998), which calls it pregnancy-safe. The catalogue''s
+  own WHO Monographs Vol 4 (Fructus Tribuli, pp. 331-332) says gokshura is not recommended in pregnancy
+  or breastfeeding, and supplements/tribulus-terrestris.yaml rates it pregnancy_safety: contraindicated.
+  A herbal diuretic for pregnancy swelling can also mask pre-eclampsia. Punarnava alone was not
+  re-assessed: no source in the catalogue rates its pregnancy safety either way.'
 rasa:
 - sweet
 - bitter
@@ -69,8 +78,12 @@ linked_to_mechanisms:
 sources:
 - id: lad-complete-book-ayurvedic-home-remedies-1998
   location: Swelling (Edema) During Pregnancy — Herbal Remedies
+- id: who-monographs-selected-medicinal-plants
+  location: Vol 4 (2009) — Fructus Tribuli, Contraindications / Warnings / Precautions (pp.
+    331–332)
+  quote: Not recommended in pregnancy, breastfeeding or children under 12.
 evidence_tier: fm_specific_thin
-version: 1
+version: 2
 status: active
-updated_at: 2026-06-09
+updated_at: 2026-12-08
 updated_by: Shivani
