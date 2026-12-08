@@ -48,6 +48,7 @@ interface PlanDocLite {
   meal_plan_started_on?: unknown;
   plan_period_start?: unknown;
   app_menu?: { weeks?: RawMenuWeek[] | null } | null;
+  is_maintenance?: unknown;
 }
 
 async function readPlanDoc(planSlug: string): Promise<PlanDocLite | null> {
@@ -132,6 +133,11 @@ export async function generateGroceryListAction(
     return { ok: false, error: lapsedRefusal(clientId) };
   }
   const plan = await readPlanDoc(planSlug);
+  // Maintenance has no shopping list (coach, 8 Dec 2026), so no Haiku call
+  // either — not overridable by force. The app ignores any old file too.
+  if (plan?.is_maintenance === true) {
+    return { ok: false, error: "Maintenance plans have no shopping list." };
+  }
   // Resolve the plan's letter token so we can reuse the app's own loader —
   // guarantees the grocery list is built from EXACTLY the menu the app shows.
   // Client-level token FIRST — see app-token.ts. Reading only the plan's

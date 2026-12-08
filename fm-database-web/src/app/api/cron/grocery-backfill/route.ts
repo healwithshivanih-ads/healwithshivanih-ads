@@ -51,6 +51,7 @@ interface PlanLite {
   client_id?: string;
   updated_at?: string;
   app_menu?: { weeks?: { week?: number }[]; is_sample?: boolean; synced_at?: string } | null;
+  is_maintenance?: boolean;
 }
 
 function ms(v: unknown): number {
@@ -118,6 +119,9 @@ export async function POST(req: NextRequest) {
     }
     const weeks = p.app_menu?.weeks ?? [];
     if (!Array.isArray(weeks) || weeks.length === 0) continue; // no live menu → nothing to shop for / cook
+    // Maintenance has no menu and no shopping list (coach, 8 Dec 2026): its
+    // recipes are the ones her past menus already made, so nothing here is owed.
+    if (p.is_maintenance === true) continue;
     active.push({
       clientId: cid,
       slug,

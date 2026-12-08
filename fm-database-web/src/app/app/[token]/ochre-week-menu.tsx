@@ -182,7 +182,7 @@ export function WeekMenuSection({
         ))}
       </div>
 
-      {data.travel?.active ? (
+      {data.travel?.active && data.grocery ? (
         <div className="card-quiet soon" style={{ marginTop: 10 }}>
           <Icon name="bag" size={16} style={{ color: "var(--ochre)" }} />
           <span>

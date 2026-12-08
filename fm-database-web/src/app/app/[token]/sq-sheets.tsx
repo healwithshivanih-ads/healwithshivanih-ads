@@ -487,3 +487,72 @@ export function SqEatingOutSheet({ guide, where, open }: { guide: AppEatingOut; 
     </>
   );
 }
+
+// ── Maintenance food: the plate guide and her recipes (coach, 8 Dec 2026) ──
+//
+// Maintenance has no daily menu: it must not look like the full plan. In its
+// place, the plate her plan builds (planRef.plate, the same data the classic
+// app draws) and the recipes from her own menus as a list she can open.
+
+export function SqPlateSheet({ data, open }: { data: ClientAppData; open: (s: SqSheet) => void }) {
+  const ref = data.planRef;
+  const plate = ref?.plate ?? [];
+  return (
+    <>
+      {ref?.pattern && ref.pattern !== "your plan" && (
+        <SqCard>
+          <p className="sq-sub">{ref.pattern}</p>
+        </SqCard>
+      )}
+      {plate.map((p) => (
+        <SqCard key={p.key} title={`${p.label} · ${p.portion}`}>
+          {p.note && <p className="sq-sub">{p.note}</p>}
+          {p.examples.length > 0 && <p className="sq-sub">{p.examples.join(", ")}</p>}
+        </SqCard>
+      ))}
+      {data.recipePack.length > 0 && (
+        <SqCard>
+          <div className="sq-list">
+            <SqNavRow title="Your recipes" note="From your own menus" onOpen={() => open({ k: "recipes" })} />
+          </div>
+        </SqCard>
+      )}
+    </>
+  );
+}
+
+/** Her recipes, one row each, A to Z; duplicates by title shown once. */
+export function recipeTitles(data: Pick<ClientAppData, "recipePack">): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of data.recipePack) {
+    const t = r.title.trim();
+    const k = t.toLowerCase();
+    if (!t || seen.has(k)) continue;
+    seen.add(k);
+    out.push(t);
+  }
+  return out.sort((a, b) => a.localeCompare(b));
+}
+
+export function SqRecipeListSheet({ data, open }: { data: ClientAppData; open: (s: SqSheet) => void }) {
+  const titles = recipeTitles(data);
+  if (titles.length === 0) return <section className="sq-soft">No recipes here yet.</section>;
+  return (
+    <SqCard>
+      <div className="sq-list">
+        {titles.map((t) => (
+          <SqNavRow key={t} title={t} onOpen={() => open({ k: "librecipe", title: t })} />
+        ))}
+      </div>
+    </SqCard>
+  );
+}
+
+export function SqLibRecipeSheet({ data, title }: { data: ClientAppData; title: string }) {
+  const r = data.recipePack.find((x) => x.title.trim().toLowerCase() === title.trim().toLowerCase());
+  const slot: SlotRecipe | undefined = r
+    ? { title: r.title, imageUrl: r.imageUrl, mins: r.time, serves: r.serves, ingredients: r.ingredients, method: r.method }
+    : undefined;
+  return <SqRecipeView r={slot} dish={title} swap={null} />;
+}

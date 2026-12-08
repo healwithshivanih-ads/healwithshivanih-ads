@@ -81,6 +81,11 @@ export type SqSheet =
    *  the monthly check-in, renewing */
   | { k: "month" }
   | { k: "reset" }
+  /** maintenance food (coach, 8 Dec 2026): the plate guide in place of a
+   *  daily menu, and the recipes from her own menus */
+  | { k: "plate" }
+  | { k: "recipes" }
+  | { k: "librecipe"; title: string }
   | { k: "mcheckin" }
   | { k: "renew" }
   | { k: "soon"; title: string };

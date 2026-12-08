@@ -5,7 +5,7 @@
  *
  * Maintenance is LIGHT-TOUCH, not hands-free: messages to the coach, one
  * results read in each six months (the coach's note on Your results), and a
- * monthly check-in. Everything else runs by itself: the menus, the month's
+ * monthly check-in. Everything else runs by itself: the month's
  * card, the back on track plan and the test reminders.
  *
  * What this file draws:
@@ -116,7 +116,7 @@ export function SqMaintTop({ data, open }: { data: ClientAppData; open: (s: SqSh
           <b>Your coach on your latest results:</b> {note}
         </p>
       ) : (
-        <p className="sq-sub">To keep your menus, the monthly card and your test reminders going, renew before then.</p>
+        <p className="sq-sub">To keep your plate guide, the monthly card and your test reminders going, renew before then.</p>
       )}
       <div className="sq-row-btns">
         <button type="button" className="sq-btn sq-btn-solid sq-btn-small" onClick={() => open({ k: "renew" })}>
@@ -142,10 +142,14 @@ export function SqMaintRows({
   const eg = data.endgame;
   const card = eg?.monthlyCard ?? null;
   const bot = eg?.backOnTrack ?? null;
-  if (!card && !bot && checkinSent) return null;
+  // Maintenance has no daily menu (coach, 8 Dec 2026): Today leads with the
+  // plate her plan builds, then the month's card.
+  const plate = (data.planRef?.plate?.length ?? 0) > 0;
+  if (!plate && !card && !bot && checkinSent) return null;
   return (
     <SqCard>
       <div className="sq-list">
+        {plate && <SqNavRow title="Your plate" note="How to build each meal" onOpen={() => open({ k: "plate" })} />}
         {card && <SqNavRow title={`${monthName(card.month)}'s card`} note="What to lean into, and ease off, this month" onOpen={() => open({ k: "month" })} />}
         {bot && <SqNavRow title="Having a wobble?" note="Your back on track plan" onOpen={() => open({ k: "reset" })} />}
         {!checkinSent && monthYm && (
@@ -422,7 +426,7 @@ export function SqRenewSheet({ data, onCoach }: { data: ClientAppData; onCoach: 
           <p className="sq-big-num">
             {offer.termMonths} months <span className="sq-sub">· {inr(offer.inr)}</span>
           </p>
-          <p className="sq-sub">Paid once. Your menus, the monthly card, the back on track plan, your next test and your coach&apos;s note on it, and messages to your coach.</p>
+          <p className="sq-sub">Paid once. Your plate guide and recipes, the monthly card, the back on track plan, your next test and your coach&apos;s note on it, and messages to your coach.</p>
           {error && (
             <p className="sq-hint" role="status">
               {error}
