@@ -36,13 +36,25 @@ export interface PrintGroceryGroup {
   items: { item: string; qty?: string }[];
 }
 
-export interface PrintPack {
-  days: PrintDay[];
-  recipes: PrintRecipe[];
+/** One menu week's shopping. The stored list is written per menu week, a
+ *  week's worth of food; printed days that run across two weeks get two shops,
+ *  each headed with its days, never one blended list (a blend kept the first
+ *  week's amount for a food both weeks need, and listed "Ande" and "Eggs"). */
+export interface PrintShop {
+  week: number;
+  /** "Mon 7 Dec to Sun 13 Dec": the days this shop is for */
+  span: string;
   /** to buy, grouped the way the app groups them */
   grocery: PrintGroceryGroup[];
   /** pantry staples the household probably has: listed apart, to check */
   staples: { item: string; qty?: string }[];
+}
+
+export interface PrintPack {
+  days: PrintDay[];
+  recipes: PrintRecipe[];
+  /** one per menu week the printed days touch, in order */
+  shops: PrintShop[];
   weeks: number[];
   /** meals the client swapped on the printed days, with what each needs */
   swaps: SwappedMeal[];
@@ -105,6 +117,7 @@ export function printDays(weekMenus: AppWeekMenu[], week?: number | null): { wi:
 }
 
 const key = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+const dayLabel = (d: { dow: string; dateLabel?: string }) => (d.dateLabel ? `${d.dow} ${d.dateLabel}` : d.dow);
 
 export function buildPrintPack(
   weekMenus: AppWeekMenu[],
@@ -142,11 +155,13 @@ export function buildPrintPack(
   }
 
   const weeks = [...new Set(days.map((d) => d.week))];
-  const groups = new Map<string, { item: string; qty?: string }[]>();
-  const staples: { item: string; qty?: string }[] = [];
-  const have = new Set<string>();
-  for (const w of grocery?.weeks ?? []) {
-    if (!weeks.includes(w.week)) continue;
+  const shops: PrintShop[] = [];
+  for (const wk of weeks) {
+    const w = grocery?.weeks.find((g) => g.week === wk);
+    if (!w || w.items.length === 0) continue;
+    const groups = new Map<string, { item: string; qty?: string }[]>();
+    const staples: { item: string; qty?: string }[] = [];
+    const have = new Set<string>();
     for (const it of w.items as GroceryItem[]) {
       const k = key(it.item);
       if (!k || have.has(k)) continue;
@@ -160,13 +175,17 @@ export function buildPrintPack(
       if (!groups.has(cat)) groups.set(cat, []);
       groups.get(cat)!.push(line);
     }
+    const wm = weekMenus.find((m) => m.week === wk);
+    const first = wm?.days[0];
+    const last = wm?.days[wm.days.length - 1];
+    const span = first && last ? `${dayLabel(first)} to ${dayLabel(last)}` : "";
+    shops.push({ week: wk, span, grocery: [...groups.entries()].map(([category, items]) => ({ category, items })), staples });
   }
 
   return {
     days,
     recipes,
-    grocery: [...groups.entries()].map(([category, items]) => ({ category, items })),
-    staples,
+    shops,
     weeks,
     swaps: swappedMeals(weekMenus, weeks).filter((m) => picked.some(({ wi, di }) => weekMenus[wi].week === m.week && weekMenus[wi].days[di].dow === m.dow)),
   };
