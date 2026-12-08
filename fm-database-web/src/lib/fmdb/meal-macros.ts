@@ -114,12 +114,30 @@ export function isNothing(component: string): boolean {
  *  skipped and the plain food's own figures are used (plain-foods.ts). */
 const SAYS_PLAIN = /\b(plain|unsalted|no[- ]salt|salt[- ]free|without salt)\b/i;
 const SEASONED = /\b(masala|spiced|spicy|salted|chaat|tadka|tempered|seasoned|namkeen|fried|tikka|bhel)\b/i;
+/** "no salt or chaat masala" names what to leave OUT: its words must not
+ *  count as asking for a masala dish (cl-911, 8 Dec 2026 — the guard above
+ *  missed his snack because "masala" sat inside the "no …"). */
+const NEGATED = /\b(?:no|without|avoid|skip|minus)\b[^,;()+]*/gi;
 export function plainMismatch(component: string, portion: string | undefined, hit: MacroHit | null): boolean {
   if (!hit?.title) return false;
   const said = `${component} ${portion ?? ""}`;
   if (!SAYS_PLAIN.test(said)) return false;
   const m = hit.title.match(SEASONED);
-  return !!m && !new RegExp(`\\b${m[1]}\\b`, "i").test(said);
+  const asked = said.replace(NEGATED, " ");
+  return !!m && !new RegExp(`\\b${m[1]}\\b`, "i").test(asked);
+}
+
+/** "plain curd with 2 tbsp ground flaxseed" is two foods: the curd at the
+ *  menu's portion and the spoonfuls added to it. Read whole, the plain-food
+ *  lookup took the longest name in it (flaxseed) at the bowl portion — a
+ *  120 g bowl of flaxseed, 63 g of fat on cl-911's lunch (8 Dec 2026). */
+const WITH_SPOONS = /^(.*\S)\s+with\s+(\d+(?:\.\d+)?|\d+\s*\/\s*\d+|a|one|two|three)\s+(tbsp|tablespoons?|tsp|teaspoons?)\s+(?:of\s+)?(.+)$/i;
+const WORD_NUM: Record<string, string> = { a: "1", one: "1", two: "2", three: "3" };
+export function splitSpoonAddOn(comp: { title: string; portion?: string }): { title: string; portion?: string }[] {
+  const m = (comp.title || "").match(WITH_SPOONS);
+  if (!m) return [comp];
+  const n = WORD_NUM[m[2].toLowerCase()] ?? m[2];
+  return [{ title: m[1], portion: comp.portion }, { title: m[4], portion: `${n} ${m[3]}` }];
 }
 
 /** One meal's components (title + the menu's portion) → its grams, each
@@ -134,7 +152,7 @@ export function mealMacros(
   const sum: Macros = { protein_g: 0, carbs_g: 0, fat_g: 0, fibre_g: 0 };
   let found = 0;
   let unsure = 0;
-  for (const comp of components) {
+  for (const comp of components.flatMap(splitSpoonAddOn)) {
     const c = (comp.title || "").trim();
     if (!c) continue;
     const found0 = lookup(c);

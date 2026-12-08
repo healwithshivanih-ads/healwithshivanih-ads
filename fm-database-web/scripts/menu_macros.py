@@ -104,6 +104,12 @@ def recipe_portion(name: str, lines: list | None, servings: float | None, table:
 
 
 def menu_portion(portion: str | None) -> dict | None:
+    # recipe-portion.ts menuPortion: the portion is the part before "~".
+    tilde = (portion or "").find("~")
+    if tilde > 0:
+        head = menu_portion(re.sub(r"[\s,;]+$", "", portion[:tilde]))
+        if head:
+            return head
     t = (portion or "").lower().replace("½", "0.5").replace("¼", "0.25").strip()
     if not t:
         return None
@@ -196,6 +202,43 @@ BOWL_G = {"dairy": 150, "leafy": 40, "vegetable": 100, "fruit": 120, "nut_seed":
 PLAIN_GLASS_G = 200
 PLAIN_TBSP_G = {"nut_seed": 9, "dairy": 15, "dried_fruit": 10}
 DILUTED = re.compile(r"\b(tea|chai|coffee|kahwa|kadha|water|infusion|decoction)\b")
+# One handful of a dry snack food; "a small handful" is 0.7 of it (plain-foods.ts HANDFUL_G).
+PLAIN_HANDFUL_G = {"nut_seed": 30, "dried_fruit": 30, "dal_legume": 30}
+_HANDFUL = re.compile(r"\b(?:(\d+(?:\.\d+)?)\s*)?(?:(small|large|big)\s+)?handfuls?\b")
+
+# meal-macros.ts plainMismatch: the menu asks for the food plain but the recipe
+# that matched is a seasoned dish. Words inside "no …" / "without …" are what
+# to leave out, never what was asked for.
+SAYS_PLAIN = re.compile(r"\b(plain|unsalted|no[- ]salt|salt[- ]free|without salt)\b", re.I)
+SEASONED = re.compile(r"\b(masala|spiced|spicy|salted|chaat|tadka|tempered|seasoned|namkeen|fried|tikka|bhel)\b", re.I)
+NEGATED = re.compile(r"\b(?:no|without|avoid|skip|minus)\b[^,;()+]*", re.I)
+
+
+def plain_mismatch(component: str, portion: str | None, hit: dict | None) -> bool:
+    if not hit or not hit.get("title"):
+        return False
+    said = f"{component} {portion or ''}"
+    if not SAYS_PLAIN.search(said):
+        return False
+    m = SEASONED.search(str(hit["title"]))
+    asked = NEGATED.sub(" ", said)
+    return bool(m) and not re.search(rf"\b{m.group(1)}\b", asked, re.I)
+
+
+# meal-macros.ts splitSpoonAddOn: "plain curd with 2 tbsp ground flaxseed" is
+# the curd at the menu's portion plus the spoonfuls added to it.
+WITH_SPOONS = re.compile(
+    r"^(.*\S)\s+with\s+(\d+(?:\.\d+)?|\d+\s*/\s*\d+|a|one|two|three)\s+(tbsp|tablespoons?|tsp|teaspoons?)\s+(?:of\s+)?(.+)$", re.I
+)
+_WORD_NUM = {"a": "1", "one": "1", "two": "2", "three": "3"}
+
+
+def split_spoon_add_on(comp: dict) -> list[dict]:
+    m = WITH_SPOONS.match(comp.get("title") or "")
+    if not m:
+        return [comp]
+    n = _WORD_NUM.get(m.group(2).lower(), m.group(2))
+    return [{"title": m.group(1), "portion": comp.get("portion")}, {"title": m.group(4), "portion": f"{n} {m.group(3)}"}]
 
 
 def _norm_plain(s: str) -> str:
@@ -269,11 +312,16 @@ class MenuMacros:
         hit = next((x for x in self._plain if f" {x[0]} " in f" {t} "), None)
         if not hit:
             return None
+        _, key, e = hit
+        cat = e.get("category") or ""
+        hand = _HANDFUL.search((portion or "").lower())
+        if hand and cat in PLAIN_HANDFUL_G:
+            g = (float(hand.group(1)) if hand.group(1) else 1) * (0.7 if hand.group(2) == "small" else 1.3 if hand.group(2) else 1) * PLAIN_HANDFUL_G[cat]
+            per = e["per_100g"]
+            return {k: (float(per[k]) * g / 100 if isinstance(per.get(k), (int, float)) else 0.0) for k in KEYS}
         p = menu_portion(portion)
         if not p:
             return None
-        _, key, e = hit
-        cat = e.get("category") or ""
         grams = None
         if p["unit"] == "piece":
             grams = p["qty"] * PIECE_G.get(key, PIECE_BY_CATEGORY.get(cat, float("nan")))
@@ -293,11 +341,13 @@ class MenuMacros:
         """components: [{"title", "portion"}] — mealMacros."""
         s = dict.fromkeys(KEYS, 0.0)
         found = unsure = 0
-        for comp in components:
+        for comp in [x for c0 in components for x in split_spoon_add_on(c0)]:
             c = (comp.get("title") or "").strip()
             if not c:
                 continue
             hit = self.recipe(c)
+            if plain_mismatch(c, comp.get("portion"), hit):
+                hit = None
             if hit:
                 found += 1
                 fct = portion_factor(hit["portion"], menu_portion(comp.get("portion")))

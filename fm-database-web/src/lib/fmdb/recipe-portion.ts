@@ -129,6 +129,15 @@ export function recipePortion(
  * "1 glass", "2 tbsp") in the same units. null when it names none we read.
  */
 export function menuPortion(portion: string | undefined): Portion | null {
+  // "small bowl, ~4 tbsp": the portion is the part before "~"; the number
+  // after it belongs to the gloss. Read whole, it was 4 small bowls — 336 g
+  // of pomegranate on cl-911's snack (8 Dec 2026). The gloss is used only
+  // when the part before it names no portion ("1 medium fillet, ~120 g").
+  const tilde = (portion || "").indexOf("~");
+  if (tilde > 0) {
+    const head = menuPortion(portion!.slice(0, tilde).replace(/[\s,;]+$/, ""));
+    if (head) return head;
+  }
   const t = (portion || "").toLowerCase().replace(/½/g, "0.5").replace(/¼/g, "0.25").trim();
   if (!t) return null;
   const num = (() => {
