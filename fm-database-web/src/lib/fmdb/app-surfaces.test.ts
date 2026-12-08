@@ -7,12 +7,12 @@ import { shows, STAGE_SURFACES } from "./app-surfaces";
 // these lines on purpose, not a screen quietly defaulting to the programme.
 
 describe("what each stage shows", () => {
-  it("maintenance is light-touch (6 Dec 2026 screens; 8 Dec: no shopping list)", () => {
+  it("maintenance is light-touch (6 Dec 2026 screens; 8 Dec: no menu, no shopping list)", () => {
     for (const mode of ["MAINTENANCE", "GRACE"] as const) {
-      for (const s of ["shoppingList", "printWeek", "dayRow", "cookAhead", "weekCount", "weeklyCheckin", "movement", "startCard"] as const) {
+      for (const s of ["menu", "shoppingList", "printWeek", "dayRow", "cookAhead", "weekCount", "weeklyCheckin", "movement", "startCard"] as const) {
         expect(shows(mode, s), `${mode} must not show ${s}`).toBe(false);
       }
-      for (const s of ["monthlyCheckin", "monthCard", "backOnTrack", "renew"] as const) {
+      for (const s of ["plateGuide", "recipeLibrary", "monthlyCheckin", "monthCard", "backOnTrack", "renew"] as const) {
         expect(shows(mode, s), `${mode} shows ${s}`).toBe(true);
       }
     }
@@ -24,11 +24,12 @@ describe("what each stage shows", () => {
         expect(shows(mode, s)).toBe(true);
       }
       expect(shows(mode, "monthlyCheckin")).toBe(false);
+      expect(shows(mode, "plateGuide")).toBe(false);
     }
   });
 
-  it("maintenance keeps the menu (recipes and swaps), results, tests and supplements", () => {
-    for (const s of ["menu", "results", "labs", "supplements", "orderSupplements", "planRules", "vitals", "progress"] as const) {
+  it("maintenance keeps its recipes, results, tests and supplements", () => {
+    for (const s of ["recipeLibrary", "results", "labs", "supplements", "orderSupplements", "planRules", "vitals", "progress"] as const) {
       expect(shows("MAINTENANCE", s)).toBe(true);
     }
   });

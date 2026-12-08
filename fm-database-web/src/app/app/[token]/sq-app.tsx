@@ -53,6 +53,9 @@ import {
   SQ_MENU_CHANGED,
   SqDaySheet,
   SqEatingOutSheet,
+  SqLibRecipeSheet,
+  SqPlateSheet,
+  SqRecipeListSheet,
   SqRecipeSheet,
   SqRecordDaySheet,
   SqRecordSheet,
@@ -500,6 +503,15 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
     } else if (sheet.k === "renew") {
       sheetTitle = "Renew your maintenance";
       sheetBody = <SqRenewSheet data={data} onCoach={() => toCoach("I would like to talk about a new programme.")} />;
+    } else if (sheet.k === "plate") {
+      sheetTitle = "Your plate";
+      sheetBody = <SqPlateSheet data={data} open={open} />;
+    } else if (sheet.k === "recipes") {
+      sheetTitle = "Your recipes";
+      sheetBody = <SqRecipeListSheet data={data} open={open} />;
+    } else if (sheet.k === "librecipe") {
+      sheetTitle = sheet.title;
+      sheetBody = <SqLibRecipeSheet data={data} title={sheet.title} />;
     } else if (sheet.k === "start") {
       sheetTitle = "How this app works";
       sheetBody = <SqStartSheet data={data} />;
@@ -727,14 +739,22 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                       onOpen={() => window.location.assign(`/app/${data.token}/print`)}
                     />
                   ) : null;
+                  const plateRow = on("plateGuide") && (data.planRef?.plate?.length ?? 0) > 0 ? (
+                    <SqNavRow title="Your plate" note="How to build each meal" onOpen={() => open({ k: "plate" })} />
+                  ) : null;
+                  const recipesRow = on("recipeLibrary") && data.recipePack.length > 0 ? (
+                    <SqNavRow title="Your recipes" note="From your own menus" onOpen={() => open({ k: "recipes" })} />
+                  ) : null;
                   return (
                     <>
-                      {(menuRow || listRow || printRow) && (
+                      {(menuRow || listRow || printRow || plateRow || recipesRow) && (
                         <SqCard title="Food">
                           <div className="sq-list">
+                            {plateRow}
                             {menuRow}
                             {listRow}
                             {printRow}
+                            {recipesRow}
                           </div>
                         </SqCard>
                       )}

@@ -6892,9 +6892,10 @@ export async function loadClientAppData(
       idx: todayDow,
     },
     weekStrip,
-    meals,
-    mealExtra,
-    weekMenus,
+    // No daily menu for maintenance (coach, 8 Dec 2026): stage table.
+    meals: shows(appMode, "menu") ? meals : [],
+    mealExtra: shows(appMode, "menu") ? mealExtra : {},
+    weekMenus: shows(appMode, "menu") ? weekMenus : [],
     menuIsSample,
     recipePack,
     // Maintenance has no shopping list (coach, 8 Dec 2026): stage table.

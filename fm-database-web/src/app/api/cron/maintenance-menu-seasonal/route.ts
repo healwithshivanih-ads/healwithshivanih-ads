@@ -10,6 +10,12 @@
  * deterministic hygiene passes still gate a broken menu, so only a clean menu
  * reaches the client.
  *
+ * STOPPED 8 Dec 2026 (coach): maintenance has no daily menu at all — a plate
+ * guide and the recipes from her own past menus instead (app-surfaces.ts,
+ * "plateGuide" / "recipeLibrary"). The route answers and does nothing, so the
+ * cron runner needs no change and no paid generation runs. It asks the stage
+ * table, so putting "menu" back in maintenance's list turns it on again.
+ *
  * Idempotent within a day: once refreshed, seasonal_refreshed_at is today and
  * the plan drops out of "due". Auth: x-cron-secret must match CRON_SECRET.
  */
@@ -22,8 +28,10 @@ import { clientIsLapsed } from "@/lib/fmdb/engagement";
 import { runShim } from "@/lib/fmdb/shim";
 import { seasonalRefreshDue } from "@/lib/fmdb/maintenance-season";
 import { seasonForYmd } from "@/lib/fmdb/season";
+import { shows } from "@/lib/fmdb/app-surfaces";
 
 export const dynamic = "force-dynamic";
+
 
 interface PlanDoc {
   slug?: string;
@@ -41,6 +49,10 @@ export async function POST(req: NextRequest) {
   const secret = process.env.CRON_SECRET || "";
   if (!secret || req.headers.get("x-cron-secret") !== secret) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  }
+
+  if (!shows("MAINTENANCE", "menu")) {
+    return NextResponse.json({ ok: true, refreshed: 0, scanned: 0, failed: [], stopped: "maintenance has no menu (8 Dec 2026)" });
   }
 
   const todayYmd = new Date().toISOString().slice(0, 10);

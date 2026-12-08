@@ -512,12 +512,25 @@ def test_maintenance_app_serving_a_weekly_menu_fails(tmp_path):
     assert FAIL_IN(lc.check_maintenance_app(ctx), "maintenance.app")
 
 
-def test_maintenance_seasonal_menu_is_not_a_weekly_menu(tmp_path):
-    # 8 Dec 2026, cl-019: the seasonal job's menu is the maintenance menu, not a leftover weekly one.
+def test_maintenance_seasonal_menu_also_fails(tmp_path):
+    # 8 Dec 2026 (coach): maintenance has no menu at all, seasonal included —
+    # a plate guide and her own recipes instead. Reverses the #281 exemption.
     plan = {"is_maintenance": True, "app_menu": {"synced_from": "seasonal_auto", "season": "winter", "weeks": []}}
     ctx = make_ctx(tmp_path, plan=plan, moment="maintenance",
                    app=app_with(mode="MAINTENANCE", weekMenus=[{"week": 1, "days": [{"slots": [{"dish": "x"}]}]}]))
+    assert FAIL_IN(lc.check_maintenance_app(ctx), "maintenance.app")
+
+
+def test_maintenance_with_a_plate_guide_and_no_menu_passes(tmp_path):
+    ctx = make_ctx(tmp_path, plan={"is_maintenance": True}, moment="maintenance",
+                   app=app_with(mode="MAINTENANCE", planRef={"plate": [{"key": "veg", "label": "Vegetables"}]},
+                                recipePack=[{"title": "Moong chilla"}]))
     assert statuses(lc.check_maintenance_app(ctx), "maintenance.app") == ["PASS"]
+
+
+def test_maintenance_with_no_plate_guide_is_a_look(tmp_path):
+    ctx = make_ctx(tmp_path, plan={"is_maintenance": True}, moment="maintenance", app=app_with(mode="MAINTENANCE"))
+    assert statuses(lc.check_maintenance_app(ctx), "maintenance.app") == ["LOOK"]
 
 
 def test_maintenance_app_serving_a_shopping_list_fails(tmp_path):

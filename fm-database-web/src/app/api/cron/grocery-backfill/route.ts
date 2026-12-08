@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
 
   // Newest published plan per client (matches how the app resolves the active plan).
   const seen = new Set<string>();
-  const active: { clientId: string; slug: string; menuChangedAt: number; maintenance: boolean }[] = [];
+  const active: { clientId: string; slug: string; menuChangedAt: number }[] = [];
   const skippedLapsed: string[] = [];
   for (const n of names.sort().reverse()) {
     if (!n.endsWith(".yaml")) continue;
@@ -119,13 +119,13 @@ export async function POST(req: NextRequest) {
     }
     const weeks = p.app_menu?.weeks ?? [];
     if (!Array.isArray(weeks) || weeks.length === 0) continue; // no live menu → nothing to shop for / cook
+    // Maintenance has no menu and no shopping list (coach, 8 Dec 2026): its
+    // recipes are the ones her past menus already made, so nothing here is owed.
+    if (p.is_maintenance === true) continue;
     active.push({
       clientId: cid,
       slug,
       menuChangedAt: ms(p.app_menu?.synced_at) || ms(p.updated_at),
-      // Maintenance keeps its recipes (the seasonal menu opens them) but has no
-      // shopping list (coach, 8 Dec 2026).
-      maintenance: p.is_maintenance === true,
     });
   }
 
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
     const mealDir = path.join(root, "clients", a.clientId, "meal-plans");
 
     // ── grocery ──────────────────────────────────────────────────────────────
-    if (!a.maintenance && grocery.regenerated < MAX_REGEN_PER_KIND) {
+    if (grocery.regenerated < MAX_REGEN_PER_KIND) {
       let reason: string | null = null;
       try {
         const need = await groceryRefreshNeededAction(a.clientId, a.slug);

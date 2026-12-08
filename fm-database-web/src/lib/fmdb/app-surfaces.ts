@@ -48,6 +48,10 @@ export type Surface =
   | "shoppingList"
   /** "Print your week": menu, recipes and shopping list */
   | "printWeek"
+  /** "Your plate": how to build each meal, from the plan (no daily menu) */
+  | "plateGuide"
+  /** "Your recipes": the recipes from the client's own menus, as a list */
+  | "recipeLibrary"
   // ── Each week / each month ─────────────────────────────────────────────
   | "weeklyCheckin"
   | "monthlyCheckin"
@@ -75,7 +79,6 @@ export type Surface =
 const COMMON: readonly Surface[] = [
   "howItWorks", "largerText",
   "planRules", "eatingOut",
-  "menu",
   "results", "labs",
   "supplements", "orderSupplements",
   "vitals", "travel", "progress", "record", "reminders", "homeScreen", "trackToggle",
@@ -85,24 +88,26 @@ const COMMON: readonly Surface[] = [
 const PROGRAMME: readonly Surface[] = [
   ...COMMON,
   "dayRow", "cookAhead", "startCard", "weekCount",
-  "shoppingList", "printWeek",
+  "menu", "shoppingList", "printWeek",
   "weeklyCheckin", "movement",
 ];
 
-/** Maintenance, as the coach approved it on 6 Dec 2026 (canvas "Maintenance
- *  clients: new app mock-ups"): light-touch — a seasonal menu with recipes and
- *  swaps, a shorter day, the month's card, the back on track plan, a monthly
- *  check-in, tests, renewal. No week count, no movement module (7 Sep 2026),
- *  no shopping list, no print, no cook-ahead, no day row (8 Dec 2026). */
+/** Maintenance, as the coach decided it: light-touch (6 Dec 2026 canvas
+ *  "Maintenance clients: new app mock-ups") — a shorter day, the month's card,
+ *  the back on track plan, a monthly check-in, tests, renewal. It must not
+ *  feel like the full plan at a lower price (7 Sep 2026: no movement module).
+ *  8 Dec 2026: no daily menu at all — a plate guide and her own recipes
+ *  instead — and so no shopping list, print, cook-ahead, day row or week count. */
 const MAINTENANCE: readonly Surface[] = [
   ...COMMON,
+  "plateGuide", "recipeLibrary",
   "monthlyCheckin", "monthCard", "backOnTrack", "renew",
 ];
 
 /** After it all runs out: the programme-complete screen — recipes, supplement
  *  links, test booking (6 Dec 2026 canvas note). Nothing that keeps running. */
 const LIBRARY: readonly Surface[] = [
-  "howItWorks", "largerText", "results", "labs", "supplements", "orderSupplements", "homeScreen",
+  "recipeLibrary", "howItWorks", "largerText", "results", "labs", "supplements", "orderSupplements", "homeScreen",
 ];
 
 export const STAGE_SURFACES: Readonly<Record<AppMode, ReadonlySet<Surface>>> = {

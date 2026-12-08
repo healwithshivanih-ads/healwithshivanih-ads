@@ -2006,21 +2006,19 @@ def check_plan_coverage(ctx: Ctx) -> list[Result]:
 
 
 def check_maintenance_app(ctx: Ctx) -> list[Result]:
-    """Maintenance: the maintenance front, and no weekly menu (the coach's rule).
+    """Maintenance: the maintenance front, no menu and no shopping list.
 
-    The SEASONAL menu is not a weekly menu: maintenance promises "your menus"
-    (sq-maint.tsx) and the maintenance-menu-seasonal job writes one into
-    app_menu (`synced_from: seasonal_auto`). Only a leftover programme menu
-    fails (8 Dec 2026, cl-019 read as a false FAIL)."""
+    Coach, 8 Dec 2026: maintenance has no daily menu at all (not even the
+    seasonal one) so it never looks like the full plan. Food is the plate guide
+    (planRef.plate) and the recipes from her own past menus. What each stage
+    shows lives in fm-database-web/src/lib/fmdb/app-surfaces.ts."""
     if ctx.app is None:
-        return [look("maintenance.app", "app not loaded: check it shows the maintenance front, with no weekly menu")]
+        return [look("maintenance.app", "app not loaded: check it shows the maintenance front, a plate guide, and no menu")]
     r: list[Result] = []
-    menu = (ctx.plan or {}).get("app_menu") or {}
-    seasonal = isinstance(menu, dict) and (menu.get("synced_from") == "seasonal_auto" or bool(menu.get("season")))
     weeks = [w for w in ctx.app.get("weekMenus") or [] if any((d.get("slots") or []) for d in w.get("days") or [])]
-    if weeks and not seasonal:
-        r.append(fail("maintenance.app", f"the maintenance app still serves a weekly menu ({len(weeks)} week(s))",
-                      "maintenance has no weekly menu: clear app_menu / set no_weekly_menu on the maintenance plan"))
+    if weeks or (ctx.app.get("meals") or []):
+        r.append(fail("maintenance.app", f"the maintenance app still serves a menu ({len(weeks)} week(s)): maintenance has none (coach, 8 Dec 2026)",
+                      "app-surfaces.ts decides what each stage shows; the loader must gate the menu on shows(mode, 'menu')"))
     g = ctx.app.get("grocery") or {}
     if isinstance(g, dict) and any((w.get("items") or []) for w in g.get("weeks") or [] if isinstance(w, dict)):
         r.append(fail("maintenance.app", "the maintenance app serves a shopping list: maintenance has none (coach, 8 Dec 2026)",
@@ -2028,7 +2026,13 @@ def check_maintenance_app(ctx: Ctx) -> list[Result]:
     mode = str(ctx.app.get("mode") or "")
     if mode and mode.upper() != "MAINTENANCE":
         r.append(fail("maintenance.app", f"app mode is {mode}, not MAINTENANCE", "lifecycle / maintenance_status"))
-    return r or [ok("maintenance.app", "maintenance front, seasonal menu" if weeks else "maintenance front, no weekly menu")]
+    if r:
+        return r
+    plate = ((ctx.app.get("planRef") or {}).get("plate") or [])
+    if not plate:
+        return [look("maintenance.app", "maintenance front, no menu, but no plate guide: food has nothing to show — check the plan's eating pattern")]
+    n = len(ctx.app.get("recipePack") or [])
+    return [ok("maintenance.app", f"maintenance front, plate guide, {n} recipe(s), no menu")]
 
 
 _HYPO_MED = re.compile(r"glimepiride|gliclazide|glipizide|glibenclamide|glyburide|insulin|sulfonylurea|repaglinide", re.I)
