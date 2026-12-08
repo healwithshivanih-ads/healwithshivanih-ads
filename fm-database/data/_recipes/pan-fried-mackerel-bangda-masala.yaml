@@ -104,7 +104,7 @@ nutrients_per_serving:
   fat_g: 16.8
   fibre_g: 2.9
   iron_mg: 1.5
-  calcium_mg: 50.9
+  calcium_mg: 50.3
   magnesium_mg: 18.9
   zinc_mg: 0.3
   potassium_mg: 215
@@ -113,11 +113,11 @@ nutrients_per_serving:
   vit_d_ug: 0.0
   vit_c_mg: 45.7
   omega3_mg: 25.1
-nutrient_coverage_pct: 73.8
+nutrient_coverage_pct: 73.3
 rich_in:
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-12-08'
