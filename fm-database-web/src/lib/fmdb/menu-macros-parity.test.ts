@@ -25,6 +25,9 @@ const MEALS: { title: string; portion?: string }[][] = [
   [{ title: "Tea with milk", portion: "1 cup" }, { title: "banana", portion: "1" }],
   [{ title: "Palak sabzi", portion: "1 cup" }, { title: "Phulka", portion: "2" }, { title: "Paneer", portion: "1/2 cup" }],
   [{ title: "Sautéed mustard greens", portion: "1 cup" }, { title: "Tomato rice", portion: "1 bowl" }],
+  // cl-911, 8 Dec 2026: a "no … masala" plain snack and a spoonful add-on.
+  [{ title: "Pomegranate seeds", portion: "small bowl, ~4 tbsp" }, { title: "plain dry-roasted chana, no salt or chaat masala", portion: "small handful" }],
+  [{ title: "Dal fry", portion: "1 bowl" }, { title: "plain curd with 2 tbsp ground flaxseed (alsi)", portion: "1 bowl, no salt" }],
 ];
 
 describe("menu grams: app and drafter agree", () => {
