@@ -43,6 +43,7 @@ steps:
   butter as desired. Sprinkle generously with Sweet Spice Mix or cinnamon.
 - Eat directly from the skin with a steak knife and fork.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 5
 cook_time_min: 35
 approx_kcal_per_serving: 153

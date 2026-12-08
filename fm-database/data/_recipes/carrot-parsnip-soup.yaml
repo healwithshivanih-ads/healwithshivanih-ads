@@ -75,6 +75,7 @@ steps:
 - Finish with the reserved thyme leaves, freshly ground pepper and a splash of balsamic.
   Serve hot, or chill and serve cold in summer.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 30
 approx_kcal_per_serving: 216

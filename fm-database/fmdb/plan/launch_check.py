@@ -2378,6 +2378,39 @@ def check_oxalate_stack(ctx: Ctx) -> list[Result]:
                  f"e.g. {hits[0][0]} — both high in oxalate; swap one (cabbage, beans, lauki)")]
 
 
+# Every meal on the client's menu through the grams check (cl-911, 8 Dec 2026:
+# 111 g carbs on a snack, a bowl of flaxseed at lunch, 336 g of pomegranate —
+# fm-database-web/scripts/menu_grams_audit.py). A HIGH finding is a meal the app
+# shows (and the drafter fits) with impossible grams: FAIL. MEDIUM: LOOK.
+def check_grams_audit(ctx: Ctx) -> list[Result]:
+    weeks = (ctx.app or {}).get("weekMenus") if ctx.app is not None else None
+    if not weeks:
+        return [na("food.grams_audit", "no menu in the app to check")]
+    _scripts_on_path()
+    try:
+        from menu_grams_audit import audit_components  # noqa: PLC0415
+        from menu_macros import MenuMacros  # noqa: PLC0415
+    except Exception as exc:  # noqa: BLE001
+        return [look("food.grams_audit", f"grams check could not load: {exc}")]
+    mm = MenuMacros()
+    seen: dict[tuple, dict] = {}
+    for w in weeks:
+        for day in w.get("days") or []:
+            for s in day.get("slots") or []:
+                comps = s.get("components") or MenuMacros.split(s.get("dish") or "")
+                for f in audit_components(mm, comps, str(s.get("slot") or "")):
+                    if f["severity"] in ("high", "medium"):
+                        seen.setdefault((f["rule"], f["line"], f["detail"]), {**f, "where": f"week {w.get('week')} {day.get('dow')} {s.get('slot')}"})
+    if not seen:
+        return [ok("food.grams_audit", "every meal's grams add up (no misread portion, no wrong recipe match)")]
+    r: list[Result] = []
+    for f in list(seen.values())[:12]:
+        mk = fail if f["severity"] == "high" else look
+        r.append(mk("food.grams_audit", f"{f['where']}: {_short(f['line'], 70)} — {f['detail']}",
+                    "fix the recipe/ingredient entry or the portion reader (menu_grams_audit.py), or reword the menu line"))
+    return r
+
+
 # A client-facing line that promises a test (cl-911, 8 Dec 2026: the coach took
 # the week-2 cystatin C off the timeline but the education card still said
 # "one more blood marker, cystatin C, will confirm…").
@@ -2619,6 +2652,7 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_bp_gate, ("launch",)),
     (check_dose_day_reminders, MOMENTS),
     (check_oxalate_stack, ("launch", "expiry")),
+    (check_grams_audit, ("launch", "expiry")),
     (check_promised_tests, MOMENTS),
     (check_stopped_supplements, MOMENTS),
     (check_app_followups, ("launch", "maintenance")),

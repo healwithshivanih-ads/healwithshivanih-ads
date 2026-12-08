@@ -59,6 +59,7 @@ steps:
 - Store in an airtight glass jar. Offer as a 1-teaspoon after-meal digestive or a
   small snack pinch.
 servings: about 20 teaspoon-size servings
+serving_portion: {qty: 0.33, unit: tbsp}
 prep_time_min: 5
 cook_time_min: 10
 good_for:

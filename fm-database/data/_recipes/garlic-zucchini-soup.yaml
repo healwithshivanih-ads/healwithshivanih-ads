@@ -65,6 +65,7 @@ steps:
 - Discard the bay leaf and blend the soup smooth in the pot. Serve with fresh chives
   and a swirl of olive oil.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 214

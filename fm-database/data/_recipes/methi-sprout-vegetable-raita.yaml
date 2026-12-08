@@ -53,6 +53,7 @@ steps:
 - Stir in most of the methi sprouts.
 - Serve chilled, topped with the coriander and the remaining sprouts.
 servings: '4'
+serving_portion: {qty: 0.5, unit: bowl}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 80

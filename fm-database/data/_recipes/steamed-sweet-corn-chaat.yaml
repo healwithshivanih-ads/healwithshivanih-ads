@@ -58,6 +58,7 @@ steps:
 - Add the chopped coriander leaves and green chilli, toss once more, taste and adjust
   lemon or salt, and serve immediately in small bowls or paper cones.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 12
 good_for:

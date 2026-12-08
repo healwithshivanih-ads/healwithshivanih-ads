@@ -57,6 +57,7 @@ steps:
   potato wedges, or lettuce leaves. Optionally top with reserved salsa and a sprig
   of parsley.
 servings: '4'
+serving_portion: {qty: 4, unit: tbsp}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 71

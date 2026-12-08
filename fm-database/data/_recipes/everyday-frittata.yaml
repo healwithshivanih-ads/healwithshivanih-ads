@@ -63,6 +63,7 @@ steps:
 - Cover the skillet and cook 5–7 minutes more until the eggs are completely set.
 - Cut into wedges directly in the pan or turn out onto a plate for serving.
 servings: '4'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 15
 cook_time_min: 20
 approx_kcal_per_serving: 197

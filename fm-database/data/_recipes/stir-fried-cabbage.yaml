@@ -65,6 +65,7 @@ steps:
 - Do not cover for long or the cabbage will turn soggy; serve hot with dal-rice or
   roti.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 12
 protein_g: 3.7

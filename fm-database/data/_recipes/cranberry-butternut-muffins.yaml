@@ -81,6 +81,7 @@ steps:
 - 'Flax egg alternative: blend 2 tbsp ground flaxseeds with 6 tbsp water for 2 minutes;
   use in place of eggs.'
 servings: '6'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 25
 approx_kcal_per_serving: 255

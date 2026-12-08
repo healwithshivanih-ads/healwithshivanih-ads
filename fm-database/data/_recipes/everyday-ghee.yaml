@@ -38,6 +38,7 @@ steps:
 - Store at room temperature with the lid on for up to 1 month, or refrigerate for
   longer storage. Always use a clean utensil when scooping.
 servings: '12'
+serving_portion: {qty: 1, unit: tbsp}
 prep_time_min: 5
 cook_time_min: 20
 approx_kcal_per_serving: 136

@@ -49,6 +49,7 @@ steps:
 - Pour into 2 tall glasses or 4 tumblers over 2 ice cubes per glass; garnish with
   lime wedges.
 servings: 2-4
+serving_portion: {qty: 1, unit: glass}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 59

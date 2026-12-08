@@ -1,5 +1,6 @@
 slug: golden-turmeric-vegetable-soup
 name: Golden Turmeric Vegetable & Lentil Soup
+serving_portion: {qty: 4, unit: bowl}
 meal_type:
 - lunch
 - dinner

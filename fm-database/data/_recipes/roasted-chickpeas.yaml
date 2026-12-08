@@ -55,6 +55,7 @@ steps:
   — watch them carefully so they do not burn.
 - Allow to cool completely before storing in an airtight container at room temperature.
 servings: '8'
+serving_portion: {qty: 0.25, unit: bowl}
 prep_time_min: 10
 cook_time_min: 40
 approx_kcal_per_serving: 82

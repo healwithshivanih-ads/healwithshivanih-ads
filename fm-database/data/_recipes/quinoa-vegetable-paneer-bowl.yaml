@@ -62,6 +62,7 @@ steps:
 - Return the paneer, add lemon juice and herbs, and toss gently.
 - Serve warm as a balanced bowl with a side salad.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 12
 cook_time_min: 12
 approx_kcal_per_serving: 365

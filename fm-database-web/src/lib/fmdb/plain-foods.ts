@@ -8,13 +8,29 @@
  * portion the menu names. Only when BOTH the food and its portion are known:
  * "Curd (1/2 cup)" counts, "Curd" with no portion does not.
  */
-import { menuPortion } from "./recipe-portion";
+import { DAL_PER_BOWL_G, GRAIN_PER_BOWL_G, menuPortion } from "./recipe-portion";
 import type { Macros } from "./meal-macros";
 
 interface Entry {
   category?: string;
+  basis?: string;
   aliases?: string[];
   per_100g?: Record<string, number>;
+  density?: { g_per_cup?: number };
+}
+
+/** Grams of the food in one cup / bowl AS SERVED. A dry or raw grain or dal
+ *  on a menu is cooked ("foxtail millet cooked soft (1 cup)"): its per-100 g
+ *  figures are for the dry food, so the bowl holds the dry weight that cooks
+ *  into it (the same figures recipe-portion.ts uses). Otherwise the table's
+ *  own cup weight, if it has one (makhana: a cup is ~14 g, not 120), else the
+ *  category's. menu-grams sweep, 8 Dec 2026. */
+const DRY_PER_COOKED_BOWL_G: Record<string, number> = { grain: GRAIN_PER_BOWL_G, dal_legume: DAL_PER_BOWL_G };
+function bowlGrams(e: Entry, cat: string): number {
+  if (DRY_PER_COOKED_BOWL_G[cat] && /^(dry|raw|dried)$/.test(e.basis ?? "")) return DRY_PER_COOKED_BOWL_G[cat];
+  const cup = e.density?.g_per_cup;
+  if (typeof cup === "number" && cup > 0) return cup;
+  return BOWL_G[cat] ?? NaN;
 }
 
 /** Categories a menu serves as a food of its own. Spices, herbs, oils as a
@@ -74,7 +90,10 @@ export function buildPlainFoodLookup(entries: Record<string, Entry> | null | und
   }
   idx.sort((a, b) => b.alias.length - a.alias.length);
   return (title, portion) => {
-    const t = norm(title);
+    // "palak raita with sesame seeds": the food is what comes before "with";
+    // what follows is a garnish (read whole, it was 72 g of sesame — the
+    // menu-grams sweep, 8 Dec 2026). "X with 2 tbsp Y" is split upstream.
+    const t = norm(title).split(" with ")[0];
     if (!t || DILUTED.test(t)) return null;
     const hit = idx.find((x) => ` ${t} `.includes(` ${x.alias} `));
     if (!hit) return null;
@@ -90,7 +109,7 @@ export function buildPlainFoodLookup(entries: Record<string, Entry> | null | und
     if (!p) return null;
     let grams: number | null = null;
     if (p.unit === "piece") grams = p.qty * (PIECE_G[hit.key] ?? PIECE_BY_CATEGORY[cat] ?? NaN);
-    else if (p.unit === "bowl") grams = p.qty * (BOWL_G[cat] ?? NaN);
+    else if (p.unit === "bowl") grams = p.qty * bowlGrams(hit.e, cat);
     else if (p.unit === "glass") grams = p.qty * GLASS_G;
     else if (p.unit === "tbsp") grams = p.qty * (TBSP_G[cat] ?? NaN);
     if (!grams || !Number.isFinite(grams)) return null;

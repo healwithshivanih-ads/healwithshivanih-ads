@@ -96,6 +96,7 @@ steps:
 - Stir in the thick coconut milk and remaining black pepper; cook on low for 2 minutes
   without boiling. Garnish with fresh coriander and serve with rice or appam.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 25
 good_for:

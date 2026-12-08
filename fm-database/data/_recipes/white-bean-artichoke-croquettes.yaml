@@ -64,6 +64,7 @@ steps:
   medium heat for about 5 minutes per side until browned.
 - Serve with stone-ground mustard.
 servings: '6'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 20
 approx_kcal_per_serving: 71

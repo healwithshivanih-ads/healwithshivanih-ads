@@ -50,6 +50,7 @@ steps:
 - Cool and store in a pint-size mason jar. Spread on muffins, stir into cooked oats,
   or use as a topping for grain porridge.
 servings: '6'
+serving_portion: {qty: 4, unit: tbsp}
 prep_time_min: 10
 cook_time_min: 35
 approx_kcal_per_serving: 108

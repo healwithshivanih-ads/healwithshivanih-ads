@@ -58,6 +58,7 @@ steps:
   until the mixture is smooth and creamy.
 - Transfer to a 16-ounce glass jar and refrigerate.
 servings: '32'
+serving_portion: {qty: 1, unit: tbsp}
 prep_time_min: 10
 cook_time_min: 10
 approx_kcal_per_serving: 58

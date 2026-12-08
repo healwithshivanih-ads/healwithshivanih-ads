@@ -87,6 +87,7 @@ steps:
 - Serve garnished with avocado slices, diced tomato, yogurt, or chopped cilantro as
   desired.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 30
 approx_kcal_per_serving: 296

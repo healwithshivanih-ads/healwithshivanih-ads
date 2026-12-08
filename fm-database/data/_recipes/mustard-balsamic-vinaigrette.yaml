@@ -47,6 +47,7 @@ steps:
 - Store in the jar in the refrigerator and shake well before each use.
 - Drizzle over seasonal vegetables or a steamed salad bowl.
 servings: '3'
+serving_portion: {qty: 2, unit: tbsp}
 prep_time_min: 3
 cook_time_min: 0
 approx_kcal_per_serving: 114

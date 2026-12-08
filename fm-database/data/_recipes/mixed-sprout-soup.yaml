@@ -58,6 +58,7 @@ steps:
 - Add the ragi sprouts and carrot and cook until tender.
 - Season well with salt and pepper, add the lemon juice and serve hot.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 100

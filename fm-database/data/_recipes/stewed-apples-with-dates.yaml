@@ -54,6 +54,7 @@ steps:
   or puree about one-third of the mixture in a blender and stir back in.
 - Divide between 2 breakfast bowls and serve warm.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 10
 approx_kcal_per_serving: 236

@@ -73,6 +73,7 @@ steps:
 - Pour or spoon over steamed vegetables, cooked millets, or use as a dip. Dust with
   smoked paprika before serving.
 servings: '4'
+serving_portion: {qty: 4, unit: tbsp}
 prep_time_min: 15
 cook_time_min: 5
 good_for:

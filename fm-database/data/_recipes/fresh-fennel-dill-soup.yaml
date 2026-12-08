@@ -60,6 +60,7 @@ steps:
   cover and simmer for 20 minutes.
 - Remove from the heat and stir in the fresh dill before serving.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 8
 cook_time_min: 25
 approx_kcal_per_serving: 110

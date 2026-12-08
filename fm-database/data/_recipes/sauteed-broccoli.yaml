@@ -58,6 +58,7 @@ steps:
 - Keep the florets bright green with a little bite; do not overcook.
 - Squeeze over the lemon juice, toss once and serve hot.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 8
 cook_time_min: 10
 protein_g: 4.3

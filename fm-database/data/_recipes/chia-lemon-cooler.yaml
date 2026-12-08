@@ -50,6 +50,7 @@ steps:
 - Drop in the mint leaves, give one last stir, pour into two glasses over ice if available,
   and serve immediately.
 servings: 2 glasses
+serving_portion: {qty: 1, unit: glass}
 prep_time_min: 25
 cook_time_min: 15
 good_for:

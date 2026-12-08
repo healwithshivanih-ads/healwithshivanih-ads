@@ -53,6 +53,7 @@ steps:
 - Use an immersion blender to process until smooth and creamy.
 - Divide between 2 bowls and finish with freshly ground pepper.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 74

@@ -54,6 +54,7 @@ steps:
 - Toss with cucumber, lemon juice, roasted cumin, and rock salt.
 - Fold through fresh herbs and a touch of oil if using. Serve fresh.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 48

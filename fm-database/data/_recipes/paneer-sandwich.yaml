@@ -60,6 +60,7 @@ steps:
   is.
 - Cut in half and serve warm.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 8
 cook_time_min: 4
 protein_g: 13.6

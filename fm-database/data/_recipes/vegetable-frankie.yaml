@@ -60,6 +60,7 @@ steps:
   with sliced onion.
 - Sprinkle the remaining frankie masala and lemon juice, roll up tightly and serve.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 10
 cook_time_min: 5
 protein_g: 2.4

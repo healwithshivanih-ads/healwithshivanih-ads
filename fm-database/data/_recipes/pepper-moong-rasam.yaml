@@ -98,6 +98,7 @@ steps:
 - Pour the tempering over the rasam, stir, and simmer together for 1 minute. Garnish
   with coriander and serve immediately.
 servings: 3–4
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 25
 good_for:

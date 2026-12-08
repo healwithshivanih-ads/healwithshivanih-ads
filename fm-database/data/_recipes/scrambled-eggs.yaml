@@ -52,6 +52,7 @@ steps:
   on cooking in their own heat.
 - Serve immediately; scrambled eggs go tough if they sit.
 servings: '2'
+serving_portion: {qty: 1.5, unit: piece}
 prep_time_min: 5
 cook_time_min: 5
 approx_kcal_per_serving: 133

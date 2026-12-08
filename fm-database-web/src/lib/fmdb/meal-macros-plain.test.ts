@@ -62,3 +62,48 @@ describe("'small bowl, ~4 tbsp' is one small bowl (cl-911, 8 Dec 2026)", () => {
     expect(m?.carbs_g).toBe(16);
   });
 });
+
+describe("portions the menu-grams sweep found read wrong (8 Dec 2026)", () => {
+  const p4 = buildPlainFoodLookup({
+    "millet-foxtail": { category: "grain", basis: "dry", aliases: ["foxtail millet"], per_100g: { protein_g: 12, carbs_g: 60, fat_g: 4, fibre_g: 8 } },
+    makhana: { category: "nut_seed", basis: "dry", aliases: ["makhana"], per_100g: { protein_g: 9.7, carbs_g: 76.9, fat_g: 0.1, fibre_g: 14.5 }, density: { g_per_cup: 14 } },
+    banana: { category: "fruit", aliases: ["banana"], per_100g: { protein_g: 1.1, carbs_g: 23, fat_g: 0.3, fibre_g: 2.6 } },
+    milk: { category: "dairy", aliases: ["milk"], per_100g: { protein_g: 3.2, carbs_g: 4.8, fat_g: 3.5, fibre_g: 0 } },
+  });
+  const none = buildMacroLookup([]);
+  it("a cooked cup of a dry grain is 45 g of the grain, not 150 g", () => {
+    expect(mealMacros([{ title: "foxtail millet cooked soft", portion: "1 cup" }], none, p4)?.carbs_g).toBe(27);
+  });
+  it("a cup of makhana is the table's 14 g", () => {
+    expect(mealMacros([{ title: "Roasted makhana", portion: "1 cup" }], none, p4)?.carbs_g).toBe(11);
+  });
+  it("'1 medium' banana is one banana", () => {
+    expect(mealMacros([{ title: "Banana", portion: "1 medium" }], none, p4)?.carbs_g).toBe(23);
+  });
+  it("'250 ml' milk is a glass and a quarter", () => {
+    expect(mealMacros([{ title: "milk", portion: "250 ml" }], none, p4)?.protein_g).toBe(8);
+  });
+  it("'150 g tofu + 1 cup' is the cup, not 150 cups", () => {
+    const lk = buildMacroLookup([{ title: "Tofu & capsicum sabzi", macros: { protein_g: 15, carbs_g: 8, fat_g: 10, fibre_g: 3 }, portion: { qty: 1, unit: "bowl" } }]);
+    expect(mealMacros([{ title: "Tofu & capsicum sabzi", portion: "150 g tofu + 1 cup" }], lk, p4)?.carbs_g).toBe(8);
+  });
+});
+
+describe("'2 eggs' is a count; '120 g' is not", () => {
+  it("reads counts of a named food as pieces", async () => {
+    const { menuPortion } = await import("./recipe-portion");
+    expect(menuPortion("2 eggs")).toEqual({ qty: 2, unit: "piece" });
+    expect(menuPortion("3 rotis")).toEqual({ qty: 3, unit: "piece" });
+    expect(menuPortion("120 g")).toBeNull();
+    expect(menuPortion("60 gm paneer")).toBeNull();
+  });
+});
+
+describe("the food is what comes before 'with'", () => {
+  it("palak raita with sesame seeds is not 72 g of sesame", () => {
+    const p5 = buildPlainFoodLookup({
+      "sesame-seeds": { category: "nut_seed", aliases: ["sesame seeds"], per_100g: { protein_g: 18, carbs_g: 23, fat_g: 50, fibre_g: 12 } },
+    });
+    expect(mealMacros([{ title: "palak raita with sesame seeds", portion: "1/2 cup" }], buildMacroLookup([]), p5)).toBeNull();
+  });
+});

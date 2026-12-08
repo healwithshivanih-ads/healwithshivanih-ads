@@ -86,6 +86,7 @@ steps:
 - Remove from the heat, stir in the lime juice, and serve in bowls garnished with
   fresh cilantro.
 servings: 4-6
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 40
 approx_kcal_per_serving: 179

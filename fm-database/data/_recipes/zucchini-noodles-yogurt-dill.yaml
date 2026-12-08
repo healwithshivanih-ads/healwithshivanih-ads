@@ -66,6 +66,7 @@ steps:
 - Divide the warm noodles between 2 bowls and spoon the yogurt-dill sauce over each
   portion.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 5
 approx_kcal_per_serving: 113

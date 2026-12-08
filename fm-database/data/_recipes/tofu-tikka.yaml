@@ -70,6 +70,7 @@ steps:
 - Cook in a single layer in a hot heavy pan, turning once, until the edges char.
 - Finish with lemon juice.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 12
 approx_kcal_per_serving: 225

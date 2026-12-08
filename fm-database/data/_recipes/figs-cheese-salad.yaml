@@ -61,6 +61,7 @@ steps:
 - Divide the figs, crumbled cheese, lettuce and candied nuts among four plates.
 - Whisk the olive oil and vinegar together, drizzle over each plate and serve.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 5
 approx_kcal_per_serving: 99

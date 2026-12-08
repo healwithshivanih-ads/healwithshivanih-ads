@@ -70,6 +70,7 @@ steps:
   come together.
 - Finish with fresh coriander and serve hot with roti or bajra rotla.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 25
 protein_g: 3.0

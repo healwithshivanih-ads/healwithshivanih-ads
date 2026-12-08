@@ -96,6 +96,7 @@ steps:
 - Ladle the hot soup and mushrooms over the noodles in each bowl. Top with radishes
   and scallions. Drizzle with sesame oil if desired and serve.
 servings: '4'
+serving_portion: {qty: 1.5, unit: bowl}
 prep_time_min: 15
 cook_time_min: 75
 good_for:

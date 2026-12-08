@@ -63,6 +63,7 @@ steps:
 - Finish each bowl with a scatter of chopped almonds or sunflower seeds and dried
   cranberries.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 395

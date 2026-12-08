@@ -73,6 +73,7 @@ steps:
   Flip each paniyaram with a skewer or thin spoon and cook uncovered for 2 more minutes.
 - Remove and serve hot with coconut chutney or tomato chutney.
 servings: 3 (makes ~18 paniyarams)
+serving_portion: {qty: 6, unit: piece}
 prep_time_min: 15
 cook_time_min: 20
 good_for:

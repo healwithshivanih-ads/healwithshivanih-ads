@@ -40,6 +40,7 @@ steps:
 - Toast the bread if you like, then spread with the sauce.
 - Cover with the cheese and pile the broccoli sprouts on top. Eat straight away.
 servings: '1'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 331

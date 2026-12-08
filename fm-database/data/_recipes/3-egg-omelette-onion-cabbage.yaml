@@ -1,5 +1,6 @@
 slug: 3-egg-omelette-onion-cabbage
 name: 3-Egg Omelette (Onion & Cabbage)
+serving_portion: {qty: 3, unit: piece}
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption

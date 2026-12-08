@@ -60,6 +60,7 @@ steps:
 - Add the remaining oil, pour in the egg mixture and tilt to spread.
 - Cook on low until the base sets, fold over, and give it one more minute.
 servings: '2'
+serving_portion: {qty: 1.5, unit: piece}
 prep_time_min: 12
 cook_time_min: 8
 approx_kcal_per_serving: 226

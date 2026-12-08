@@ -46,6 +46,7 @@ steps:
   until completely smooth.
 - Ladle into bowls and serve alongside Avocado and Cucumber Salad.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 12
 approx_kcal_per_serving: 54

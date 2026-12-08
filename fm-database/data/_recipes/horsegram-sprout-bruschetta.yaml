@@ -57,6 +57,7 @@ steps:
 - Toast the bread slices on a pan and pile the sprout mixture on top. Garnish with
   a few sprouts and chopped peppers.
 servings: '3'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 10
 cook_time_min: 10
 approx_kcal_per_serving: 400

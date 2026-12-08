@@ -1,5 +1,6 @@
 slug: chicken-sukka-dry-spiced
 name: Chicken Sukka (Dry-Spiced)
+serving_portion: {qty: 1, unit: bowl}
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption

@@ -67,6 +67,7 @@ steps:
 - Cover and chill 10-15 minutes to marinate, then finish with the toasted sesame,
   red pepper flakes and coriander. Serve cold.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 1
 approx_kcal_per_serving: 119

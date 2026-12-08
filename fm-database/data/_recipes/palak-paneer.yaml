@@ -1,5 +1,6 @@
 slug: palak-paneer
 name: Palak paneer
+serving_portion: {qty: 1, unit: bowl}
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption

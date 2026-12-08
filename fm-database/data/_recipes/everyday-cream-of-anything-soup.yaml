@@ -60,6 +60,7 @@ steps:
 - Alternatively, use an immersion hand blender directly in the saucepan.
 - The soup should be warm enough to serve immediately; ladle into bowls.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 104

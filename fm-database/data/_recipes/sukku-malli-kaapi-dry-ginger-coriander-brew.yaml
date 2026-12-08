@@ -53,6 +53,7 @@ steps:
   the liquid.
 - Stir in jaggery while still hot if using. Serve as is — no milk, no cream. Sip slowly.
 servings: '2'
+serving_portion: {qty: 1, unit: glass}
 prep_time_min: 2
 cook_time_min: 12
 good_for:

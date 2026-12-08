@@ -69,6 +69,7 @@ steps:
   and the chaat masala.
 - Fold into the curd and top with the coriander.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 3
 approx_kcal_per_serving: 199

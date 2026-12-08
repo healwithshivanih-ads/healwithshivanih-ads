@@ -75,6 +75,7 @@ steps:
 - Ladle into bowls, scatter the spring onion greens and fresh coriander on top, and
   serve immediately.
 servings: 2–3
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 25
 cook_time_min: 20
 good_for:

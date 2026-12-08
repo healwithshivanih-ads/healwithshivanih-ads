@@ -58,6 +58,7 @@ steps:
   in a closed jar.
 - Pour the dressing over and toss until everything is coated. Serve straight away.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 296

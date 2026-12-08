@@ -57,6 +57,7 @@ steps:
   pepper and salt.
 - Roll up tightly, cut in half and serve.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 10
 cook_time_min: 0
 protein_g: 1.6

@@ -41,6 +41,7 @@ import {
   type WeeklyMenuStatus,
 } from "@/lib/server-actions/weekly-menu";
 import type { MenuNutrition } from "@/lib/fmdb/menu-nutrients";
+import { gramsToReview } from "@/lib/fmdb/menu-grams";
 import type { MenuStapleFlag } from "@/lib/fmdb/food-cautions";
 
 const btn: React.CSSProperties = {
@@ -527,6 +528,20 @@ export function AppPreviewPanel({
                 )}
                 {weekly.pendingCautionFlags.length > 0 && (
                   <MenuCautionStrip flags={weekly.pendingCautionFlags} />
+                )}
+                {gramsToReview(weekly.pending).length > 0 && (
+                  <div style={{ fontSize: 12, margin: "8px 0", color: "#b3402a" }}>
+                    <strong>Grams that don&apos;t add up</strong> — fix the line or the recipe before approving:
+                    <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
+                      {gramsToReview(weekly.pending).slice(0, 8).map((f, i) => (
+                        <li key={i}>
+                          {f.day ? `Day ${f.day} ` : ""}
+                          {f.slot ? `${f.slot}: ` : ""}
+                          {f.line} — {f.detail}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 <div style={{ display: "grid", gap: 3, fontSize: 12, marginBottom: 10 }}>
                   {weekly.pending.days.map((d, di) => {

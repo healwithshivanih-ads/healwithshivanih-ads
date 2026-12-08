@@ -71,6 +71,7 @@ steps:
 - Fold in the cooked jowar with salt, cumin powder and lemon juice, and warm through.
 - Serve the hot jowar khichdi with the chilled cucumber raita.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 30
 good_for:

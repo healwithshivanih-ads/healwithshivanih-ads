@@ -65,6 +65,7 @@ steps:
 - Tip in the roasted squash and garlic with all their juices, add the stock, bring
   to a boil and simmer about 5 minutes. Serve hot.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 approx_kcal_per_serving: 208

@@ -83,6 +83,7 @@ steps:
 - Turn off the heat, stir in the lime juice, and taste — adjust salt and lime as needed.
   Pour into bowls and finish with fresh coriander leaves.
 servings: 3–4
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 25
 good_for:

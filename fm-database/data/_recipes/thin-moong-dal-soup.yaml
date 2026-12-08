@@ -62,6 +62,7 @@ steps:
 - Blend smooth (or leave brothy). Season with salt and pepper.
 - Finish with lemon juice and coriander. Serve warm.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 133

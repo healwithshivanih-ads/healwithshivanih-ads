@@ -110,9 +110,19 @@ def menu_portion(portion: str | None) -> dict | None:
         head = menu_portion(re.sub(r"[\s,;]+$", "", portion[:tilde]))
         if head:
             return head
+    # recipe-portion.ts: "150 g tofu + 1 cup" → the first part with a unit.
+    if "+" in (portion or ""):
+        for part in portion.split("+"):
+            p = menu_portion(part)
+            if p:
+                return p
+        return None
     t = (portion or "").lower().replace("½", "0.5").replace("¼", "0.25").strip()
     if not t:
         return None
+    ml = re.match(r"^(\d+(?:\.\d+)?)\s*ml\b", t)
+    if ml:
+        return {"qty": float(ml.group(1)) / 200, "unit": "glass"}
     num = None
     f = re.search(r"(\d+)\s*/\s*(\d+)", t)
     if f:
@@ -133,12 +143,18 @@ def menu_portion(portion: str | None) -> dict | None:
         return {"qty": q * size, "unit": "bowl"}
     if re.search(r"\b(glass|glasses|mugs?)\b", t):
         return {"qty": q * size, "unit": "glass"}
+    if re.search(r"\bhandfuls?\b", t):
+        return {"qty": q * size * 0.25, "unit": "bowl"}  # recipe-portion.ts: a handful ≈ ¼ cup
     if re.search(r"\b(tbsp|tablespoons?)\b", t):
         return {"qty": q, "unit": "tbsp"}
     if re.search(r"\b(tsp|teaspoons?)\b", t):
         return {"qty": q / 3, "unit": "tbsp"}
     if re.fullmatch(r"\d+(?:\.\d+)?", t) or re.search(r"\b(pieces?|pcs?|nos?)\b", t):
         return {"qty": num, "unit": "piece"} if num else None
+    if num and re.match(r"^\d+(?:\.\d+)?\s+(small|medium|large|big)\b", t):
+        return {"qty": num * size, "unit": "piece"}
+    if num and re.match(r"^\d+(?:\.\d+)?\s+(?!(?:g|gm|gms|grams?|kg|mg|ml|l|litres?|liters?|oz|kcal|cal)\b)[a-z]", t):
+        return {"qty": num, "unit": "piece"}
     return None
 
 
@@ -149,6 +165,8 @@ def portion_factor(serving: dict | None, menu: dict | None) -> float | None:
         qty = menu["qty"]
     elif serving["unit"] == "glass" and menu.get("asGlass"):
         qty = menu["asGlass"]
+    elif serving["unit"] == "glass" and menu["unit"] == "bowl":
+        qty = menu["qty"] * 0.8  # recipe-portion.ts: a bowl is ~0.8 of a glass
     else:
         return None
     fct = qty / serving["qty"]
@@ -241,6 +259,17 @@ def split_spoon_add_on(comp: dict) -> list[dict]:
     return [{"title": m.group(1), "portion": comp.get("portion")}, {"title": m.group(4), "portion": f"{n} {m.group(3)}"}]
 
 
+def _bowl_grams(e: dict, cat: str) -> float:
+    """plain-foods.ts bowlGrams: a dry/raw grain or dal is served cooked."""
+    dry = {"grain": GRAIN_PER_BOWL_G, "dal_legume": DAL_PER_BOWL_G}
+    if cat in dry and str(e.get("basis") or "") in ("dry", "raw", "dried"):
+        return dry[cat]
+    cup = (e.get("density") or {}).get("g_per_cup")
+    if isinstance(cup, (int, float)) and cup > 0:
+        return float(cup)
+    return BOWL_G.get(cat, float("nan"))
+
+
 def _norm_plain(s: str) -> str:
     s = re.sub(r"\([^)]*\)", " ", s.lower())
     s = re.sub(r"[^a-z'\s]", " ", s)
@@ -306,7 +335,7 @@ class MenuMacros:
         return None
 
     def plain(self, title: str, portion: str | None) -> dict | None:
-        t = _norm_plain(title)
+        t = _norm_plain(title).split(" with ")[0]  # plain-foods.ts: what follows "with" is a garnish
         if not t or DILUTED.search(t):
             return None
         hit = next((x for x in self._plain if f" {x[0]} " in f" {t} "), None)
@@ -326,7 +355,7 @@ class MenuMacros:
         if p["unit"] == "piece":
             grams = p["qty"] * PIECE_G.get(key, PIECE_BY_CATEGORY.get(cat, float("nan")))
         elif p["unit"] == "bowl":
-            grams = p["qty"] * BOWL_G.get(cat, float("nan"))
+            grams = p["qty"] * _bowl_grams(e, cat)
         elif p["unit"] == "glass":
             grams = p["qty"] * PLAIN_GLASS_G
         elif p["unit"] == "tbsp":

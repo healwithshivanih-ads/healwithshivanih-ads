@@ -228,6 +228,11 @@ export function WeeklyMenuQueuePanel({ names }: { names: Record<string, string> 
                       “{r.changeNote}”
                     </span>
                   )}
+                  {r.gramsIssues ? (
+                    <span style={{ display: "block", color: "#b3402a", fontSize: 11.5, marginTop: 2 }}>
+                      ⚠ {r.gramsIssues} meal{r.gramsIssues === 1 ? "" : "s"} with grams that don&apos;t add up — open the client to check before approving
+                    </span>
+                  ) : null}
                 </span>
                 <a
                   href={`/clients-v2/${r.clientId}/plan`}

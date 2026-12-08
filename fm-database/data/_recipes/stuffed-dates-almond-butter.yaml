@@ -42,6 +42,7 @@ steps:
 - Press a whole almond or cashew into the almond butter of each date.
 - Arrange on a plate and dust lightly with spice mix or cinnamon before serving.
 servings: '2'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 189

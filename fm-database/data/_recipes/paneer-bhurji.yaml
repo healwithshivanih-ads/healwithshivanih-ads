@@ -65,6 +65,7 @@ steps:
 - Cook just 2–3 minutes — paneer turns rubbery if you keep going. Finish with garam
   masala and coriander.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 10
 approx_kcal_per_serving: 373

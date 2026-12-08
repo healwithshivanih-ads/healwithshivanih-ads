@@ -51,6 +51,7 @@ steps:
   2 minutes until the base is set.
 - Fold in half, give it another minute, and slide it out.
 servings: '2'
+serving_portion: {qty: 1.5, unit: piece}
 prep_time_min: 5
 cook_time_min: 6
 approx_kcal_per_serving: 141

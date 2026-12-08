@@ -80,6 +80,7 @@ steps:
 - Garnish with coriander leaves and turn off the heat just as the rasam starts to
   froth.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 12
 protein_g: 2.2

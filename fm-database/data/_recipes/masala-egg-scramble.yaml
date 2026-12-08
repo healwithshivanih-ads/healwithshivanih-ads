@@ -67,6 +67,7 @@ steps:
   just set and creamy.
 - Finish with coriander and serve with a small millet or jowar roti.
 servings: '1'
+serving_portion: {qty: 3, unit: piece}
 prep_time_min: 5
 cook_time_min: 8
 approx_kcal_per_serving: 306

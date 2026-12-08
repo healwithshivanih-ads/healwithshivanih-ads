@@ -49,6 +49,7 @@ steps:
 - Add the toasted sunflower seeds and salt to the beet mixture and stir to combine.
 - Serve a half-cup alongside a main dish or tucked into a collard leaf wrap.
 servings: '4'
+serving_portion: {qty: 0.5, unit: bowl}
 prep_time_min: 10
 cook_time_min: 5
 approx_kcal_per_serving: 22

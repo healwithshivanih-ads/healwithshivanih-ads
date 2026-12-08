@@ -76,6 +76,7 @@ steps:
 - Sprinkle garam masala, fold through, and garnish with fresh coriander. Serve hot
   with millet roti or as a filling.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 protein_g: 13.4

@@ -65,6 +65,7 @@ steps:
   over each, and gently press the tops smooth with the back of a spoon.
 - Bake for 20–25 minutes until firm and golden on top.
 servings: '6'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 25
 cook_time_min: 25
 approx_kcal_per_serving: 91

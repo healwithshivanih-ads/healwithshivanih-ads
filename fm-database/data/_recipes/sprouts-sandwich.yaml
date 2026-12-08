@@ -55,6 +55,7 @@ steps:
 - Spread the sprout filling on two bread slices and top with the other two.
 - Toast lightly if you like, then halve and serve.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 10
 cook_time_min: 3
 protein_g: 2.4

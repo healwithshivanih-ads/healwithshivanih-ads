@@ -58,6 +58,7 @@ steps:
   toasted seeds, and ume vinegar if using, in a small bowl or 8-ounce mason jar.
 - Refrigerate and use within a week; shake or stir well before each use.
 servings: '3'
+serving_portion: {qty: 3, unit: tbsp}
 prep_time_min: 5
 cook_time_min: 3
 approx_kcal_per_serving: 196

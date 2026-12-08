@@ -73,6 +73,7 @@ steps:
 - Scatter over the remaining pomegranate seeds and serve. (Steam or boil the sprouts
   first and cool them if you are unsure of their source.)
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 0
 approx_kcal_per_serving: 108

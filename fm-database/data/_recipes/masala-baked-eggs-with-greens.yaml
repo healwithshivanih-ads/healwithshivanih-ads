@@ -97,6 +97,7 @@ steps:
   but the yolks are still slightly soft. Scatter fresh coriander on top and serve
   straight from the pan with whole-wheat toast or roti.
 servings: 3–4
+serving_portion: {qty: 1.7, unit: piece}
 prep_time_min: 15
 cook_time_min: 25
 good_for:

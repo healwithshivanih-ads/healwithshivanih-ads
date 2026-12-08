@@ -72,6 +72,7 @@ steps:
 - Finish with chopped coriander and serve immediately while the beets are still slightly
   warm against the cool dressing.
 servings: 2–3
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 40
 good_for:

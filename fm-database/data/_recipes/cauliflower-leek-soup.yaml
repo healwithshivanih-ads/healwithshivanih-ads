@@ -52,6 +52,7 @@ steps:
   from low to high speed.
 - Ladle into 2 large bowls and serve.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 25
 approx_kcal_per_serving: 83
