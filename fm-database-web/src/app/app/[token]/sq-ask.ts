@@ -894,11 +894,12 @@ export function askChips(ctx: AskContext): string[] {
   return chips.slice(0, 4);
 }
 
-/** What a blood-pressure reading means for today. General, the same for
+/** What a blood-pressure reading means for today: 180 on top or 110 below is
+ *  very high (the line the plans use for a same-day doctor visit). General, the same for
  *  everyone: the coach sees the saved reading and answers the rest. */
 export function bpCard(top: number, bottom: number): AskCard {
   const save = { to: "vitals" as const, label: "Save this reading", solid: true };
-  if (top >= 180 || bottom >= 120) {
+  if (top >= 180 || bottom >= 110) {
     return {
       src: "Please act now",
       heading: `${top}/${bottom} is very high`,

@@ -268,7 +268,8 @@ export interface VitalsCheck {
 }
 
 /** The prototype's rules: weight 25–250 kg; BP as "118/76", top 70–260,
- *  bottom 40–160, top higher than bottom. 180/120 or more is a high reading. */
+ *  bottom 40–160, top higher than bottom. 180 on top or 110 below is a high
+ *  reading, the same line the plans give for a same-day doctor visit. */
 export function checkVitals(wRaw: string, pRaw: string): VitalsCheck {
   const w = wRaw.trim().replace(/\s*kgs?$/i, "");
   const p = pRaw.trim();
@@ -290,7 +291,7 @@ export function checkVitals(wRaw: string, pRaw: string): VitalsCheck {
     if (a < 70 || a > 260 || b < 40 || b > 160) return { error: "Those numbers do not look right. Check the reading, like 118/76." };
     out.sys = a;
     out.dia = b;
-    out.high = a >= 180 || b >= 120;
+    out.high = a >= 180 || b >= 110;
   }
   return out;
 }
