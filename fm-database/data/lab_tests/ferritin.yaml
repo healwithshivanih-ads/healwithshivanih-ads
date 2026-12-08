@@ -10,6 +10,17 @@ conventional_low: 30
 conventional_high: 300
 fm_optimal_low: 70
 fm_optimal_high: 150
+ranges_by_sex:
+  female:
+    conventional_low: 30
+    conventional_high: 300
+    fm_optimal_low: 70
+    fm_optimal_high: 150
+  male:
+    conventional_low: 31
+    conventional_high: 409
+    fm_optimal_low: 70
+    fm_optimal_high: 150
 interpretation_low: Iron-deficiency anemia; thyroid conversion impaired
 interpretation_high: Inflammation (acute phase reactant), iron overload, hemochromatosis
 when_to_order: Any fatigue / hair loss / thyroid / heavy menses workup
@@ -22,11 +33,15 @@ linked_to_mechanisms: []
 sources:
 - id: vitaone-skill-practice-guide
   location: Lab interpretation — Serum Ferritin
+- id: mayo-clinic-labs-reference-values-2026
+  location: FERR1 reference values (adult male)
 evidence_tier: strong
 notes_for_coach: FM optimal 70-150. Conventional 'normal' starts at 30 — but values
   30-70 still cause fatigue, hair loss, thyroid dysfunction. Order at every intake
-  for women.
+  for women. Men's usual range runs higher (Mayo FERR1, adults - men 31-409; women
+  18-50 y 6-175, 51+ y 11-328 mcg/L) - the male band uses Mayo's; the female band keeps 30-300 -
+  the deficiency line that matters here. FM optimal 70-150 is not split by sex in the source.
 version: 1
 status: active
-updated_at: '2026-05-10'
+updated_at: '2026-12-08'
 updated_by: shivani

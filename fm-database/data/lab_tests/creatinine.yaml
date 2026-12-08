@@ -1,0 +1,36 @@
+slug: creatinine
+display_name: Creatinine
+full_name: Serum Creatinine
+aliases:
+- serum creatinine
+- creatinine serum
+- s. creatinine
+- creatinine, serum
+units: mg/dL
+sample_type: blood
+ranges_by_sex:
+  female:
+    conventional_low: 0.59
+    conventional_high: 1.04
+  male:
+    conventional_low: 0.74
+    conventional_high: 1.35
+interpretation_low: Low muscle mass or low protein intake; rarely a kidney question on its own.
+interpretation_high: Reduced kidney filtration, or more muscle, a meat-heavy meal or hard exercise
+  before the draw; read with eGFR, and cystatin C when muscle or diet may be skewing it.
+when_to_order: Kidney function in any metabolic, blood-pressure or medication workup; with eGFR.
+fasting_required: false
+linked_to_topics: []
+linked_to_mechanisms: []
+sources:
+- id: mayo-clinic-labs-reference-values-2026
+  location: CRTS1 reference values (adult)
+evidence_tier: strong
+notes_for_coach: Usual adult range differs by sex (ranges_by_sex), Mayo CRTS1 - men 0.74-1.35,
+  women 0.59-1.04 mg/dL. Creatinine tracks muscle mass, meat and exercise, so a muscular man can
+  sit near the top with normal kidneys - cross-check with cystatin C. The lab's own printed range
+  wins. No FM-optimal band authored.
+version: 1
+status: active
+updated_at: '2026-12-08'
+updated_by: shivani
