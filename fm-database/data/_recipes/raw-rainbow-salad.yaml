@@ -79,7 +79,7 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 0
-approx_kcal_per_serving: 331
+approx_kcal_per_serving: 287
 kcal_is_estimate: true
 good_for:
 - agni-digestive-fire
@@ -110,33 +110,31 @@ updated_at: '2026-07-13'
 updated_by: Shivani
 provenance: ingested_my_weekend_kitchen_ebook
 nutrients_per_serving:
-  kcal: 342
-  protein_g: 8.3
-  carbs_g: 38.4
-  fat_g: 20.7
-  fibre_g: 11.4
-  iron_mg: 3.2
-  calcium_mg: 181
-  magnesium_mg: 113
-  zinc_mg: 1.8
-  potassium_mg: 1360
-  folate_ug: 165
+  kcal: 287
+  protein_g: 5.6
+  carbs_g: 26.1
+  fat_g: 20.2
+  fibre_g: 8.0
+  iron_mg: 2.2
+  calcium_mg: 145
+  magnesium_mg: 76.2
+  zinc_mg: 1.2
+  potassium_mg: 659
+  folate_ug: 122
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 84.8
-  omega3_mg: 1097
+  vit_c_mg: 47.3
+  omega3_mg: 1086
 nutrient_coverage_pct: 100.0
 rich_in:
 - fibre
-- iron
-- calcium
 - magnesium
 - potassium
 - folate
 - vitamin-c
 - omega-3
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: romaine
@@ -149,13 +147,13 @@ nutrient_lines:
   g: 89.0
 - i: 3
   key: tomato
-  g: 600.0
+  g: 90.0
 - i: 4
   key: cucumber
-  g: 200.0
+  g: 60.0
 - i: 5
   key: carrot
-  g: 60.0
+  g: 64.0
 - i: 6
   key: almonds
   g: 17.875

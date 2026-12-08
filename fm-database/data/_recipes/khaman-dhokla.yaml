@@ -116,32 +116,34 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for fermented B-vitamin breakfast-snack slot —
   coach to review fermentation rest time and eno quantity for desired texture.
-approx_kcal_per_serving: 134
+approx_kcal_per_serving: 247
 kcal_is_estimate: true
-protein_g: 5.9
-kcal_per_serving: 134
+protein_g: 10.1
+kcal_per_serving: 247
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 202
-  protein_g: 7.5
-  carbs_g: 19.4
-  fat_g: 10.7
-  fibre_g: 3.1
-  iron_mg: 1.6
-  calcium_mg: 111
-  magnesium_mg: 53.4
-  zinc_mg: 1.1
-  potassium_mg: 330
-  folate_ug: 112
+  kcal: 247
+  protein_g: 10.1
+  carbs_g: 26.1
+  fat_g: 11.5
+  fibre_g: 4.3
+  iron_mg: 2.1
+  calcium_mg: 117
+  magnesium_mg: 72.6
+  zinc_mg: 1.4
+  potassium_mg: 428
+  folate_ug: 162
   b12_ug: 0.2
   vit_d_ug: 0.0
-  vit_c_mg: 5.3
-  omega3_mg: 46.3
+  vit_c_mg: 5.5
+  omega3_mg: 57.8
 nutrient_coverage_pct: 100.0
 rich_in:
+- magnesium
 - folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -156,7 +158,7 @@ image:
 nutrient_lines:
 - i: 0
   key: besan
-  g: 92.0
+  g: 138.0
 - i: 1
   key: yogurt
   g: 183.75
@@ -165,7 +167,7 @@ nutrient_lines:
   g: 0.0
 - i: 3
   key: green-chilli
-  g: 1.5625
+  g: 2.34375
 - i: 4
   key: turmeric
   g: 0.78125

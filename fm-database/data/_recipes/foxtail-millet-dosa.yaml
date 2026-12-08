@@ -50,7 +50,7 @@ steps:
 servings: '5'
 prep_time_min: 20
 cook_time_min: 22
-approx_kcal_per_serving: 356
+approx_kcal_per_serving: 332
 kcal_is_estimate: true
 protein_g: 14.0
 good_for:
@@ -78,10 +78,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 356
-kcal_total: 500
+kcal_per_serving: 332
+kcal_total: 1660
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 332
   protein_g: 14.0

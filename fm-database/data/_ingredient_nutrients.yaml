@@ -367,6 +367,8 @@ artichoke:
     g_per_cup: 150
     g_per_piece: 120
     g_per_leaf: null
+    piece_g_by_alias:
+      artichoke heart: 35
 asafoetida:
   category: spice
   basis: dry
@@ -557,6 +559,8 @@ bajra-flour:
     g_per_cup: 120
     g_per_piece: null
     g_per_leaf: null
+    cup_g_by_alias:
+      whole bajra: 200
 baking-soda:
   category: other
   basis: dry
@@ -960,6 +964,7 @@ broth:
   - vegetable broth
   - broth
   - cooking liquid from beans
+  - vegetable stock
   per_100g:
     kcal: 5
     protein_g: 0.2
@@ -1037,6 +1042,8 @@ buckwheat:
   aliases:
   - dry buckwheat
   - buckwheat
+  - soba noodles
+  - soba
   per_100g:
     kcal: 343
     protein_g: 13.3
@@ -1686,6 +1693,8 @@ chicken:
   - chicken breast
   - g chicken, small pieces
   - leg
+  - chicken drumstick
+  - chicken liver
   per_100g:
     kcal: 120
     protein_g: 21.0
@@ -1738,6 +1747,8 @@ chickpeas-cooked:
   basis: cooked
   aliases:
   - cooked chickpeas
+  - boiled chickpeas
+  - canned chickpeas
   per_100g:
     kcal: 164
     protein_g: 8.9
@@ -2689,6 +2700,11 @@ fish:
   aliases:
   - fish
   - fillet fish
+  - mackerel
+  - whole mackerel
+  - bangda
+  - rohu
+  - hilsa
   per_100g:
     kcal: 100
     protein_g: 18.0
@@ -2709,6 +2725,8 @@ fish:
     g_per_cup: 140
     g_per_piece: null
     g_per_leaf: null
+    piece_g_by_alias:
+      mackerel: 100
 flaxseed:
   category: nut_seed
   basis: as_consumed
@@ -2743,6 +2761,7 @@ foxtail-flour:
   - kodo flour
   - millet flour
   - vegetable flour
+  - foxtail millet flour
   per_100g:
     kcal: 331
     protein_g: 12.3
@@ -3232,6 +3251,8 @@ jowar-flour:
     g_per_cup: 120
     g_per_piece: null
     g_per_leaf: null
+    cup_g_by_alias:
+      whole jowar: 190
 kale:
   category: leafy
   basis: raw
@@ -4221,6 +4242,7 @@ onion:
   - spring onions
   - scallions
   - scallion
+  - green onion
   per_100g:
     kcal: 40
     protein_g: 1.1
@@ -4241,6 +4263,11 @@ onion:
     g_per_cup: 115
     g_per_piece: 110
     g_per_leaf: null
+    piece_g_by_alias:
+      spring onion: 15
+      green onion: 15
+      scallion: 15
+      shallot: 25
 orange:
   category: fruit
   basis: raw
@@ -4405,6 +4432,8 @@ peanuts:
   aliases:
   - roasted peanuts
   - peanuts
+  - peanut butter
+  - natural peanut butter
   per_100g:
     kcal: 567
     protein_g: 25.8
@@ -4425,6 +4454,8 @@ peanuts:
     g_per_cup: 146
     g_per_piece: 0.8
     g_per_leaf: null
+    cup_g_by_alias:
+      peanut butter: 258
 peas:
   category: vegetable
   basis: raw
@@ -4643,6 +4674,7 @@ quinoa-cooked:
   basis: cooked
   aliases:
   - cooked quinoa
+  - cooked white quinoa
   per_100g:
     kcal: 120
     protein_g: 4.4
@@ -4757,6 +4789,7 @@ rice-cooked:
   - cooked white jasmine rice
   - cooked grain of choice
   - cooked white
+  - cooked brown rice
   per_100g:
     kcal: 130
     protein_g: 2.7
@@ -5689,6 +5722,8 @@ tomato:
     g_per_cup: 150
     g_per_piece: 100
     g_per_leaf: null
+    piece_g_by_alias:
+      cherry tomato: 15
 toor-dal:
   category: dal_legume
   basis: dry
@@ -6030,6 +6065,8 @@ white-rice:
   - basmati rice
   - raw basmati rice
   - rice
+  - sona masoori rice
+  - sona masoori
   per_100g:
     kcal: 356
     protein_g: 8.0
@@ -7018,3 +7055,169 @@ roasted-chana:
     omega3_mg: 100
   density:
     g_per_cup: 120
+watermelon:
+  category: fruit
+  basis: raw
+  note: USDA FDC SR Legacy 09326, watermelon, raw.
+  aliases:
+  - watermelon
+  - tarbooz
+  per_100g:
+    kcal: 30
+    protein_g: 0.6
+    carbs_g: 7.6
+    fat_g: 0.2
+    fibre_g: 0.4
+    iron_mg: 0.2
+    calcium_mg: 7
+    magnesium_mg: 10
+    zinc_mg: 0.1
+    potassium_mg: 112
+    folate_ug: 3
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 8.1
+    omega3_mg: 0
+  density:
+    g_per_cup: 152
+    g_per_piece: null
+    g_per_leaf: null
+fig-fresh:
+  category: fruit
+  basis: raw
+  note: USDA FDC SR Legacy 09089, figs, raw. Dried figs are their own entry (dried-figs).
+  aliases:
+  - fresh figs
+  - fresh fig
+  - figs
+  - fig
+  per_100g:
+    kcal: 74
+    protein_g: 0.8
+    carbs_g: 19.2
+    fat_g: 0.3
+    fibre_g: 2.9
+    iron_mg: 0.4
+    calcium_mg: 35
+    magnesium_mg: 17
+    zinc_mg: 0.2
+    potassium_mg: 232
+    folate_ug: 6
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 2
+    omega3_mg: 0
+  density:
+    g_per_cup: 150
+    g_per_piece: 50
+    g_per_leaf: null
+tempeh:
+  category: protein
+  basis: as_consumed
+  note: USDA FDC SR Legacy 16114, tempeh.
+  aliases:
+  - tempeh
+  per_100g:
+    kcal: 192
+    protein_g: 20.3
+    carbs_g: 7.6
+    fat_g: 10.8
+    fibre_g: 0
+    iron_mg: 2.7
+    calcium_mg: 111
+    magnesium_mg: 81
+    zinc_mg: 1.1
+    potassium_mg: 412
+    folate_ug: 24
+    b12_ug: 0.1
+    vit_d_ug: 0
+    vit_c_mg: 0
+    omega3_mg: 0
+  density:
+    g_per_cup: 166
+    g_per_piece: null
+    g_per_leaf: null
+sabudana:
+  category: grain
+  basis: dry
+  note: USDA FDC SR Legacy 20068, tapioca, pearl, dry. Almost all starch.
+  aliases:
+  - sabudana
+  - tapioca pearls
+  - tapioca
+  per_100g:
+    kcal: 358
+    protein_g: 0.2
+    carbs_g: 88.7
+    fat_g: 0
+    fibre_g: 0.9
+    iron_mg: 1.6
+    calcium_mg: 20
+    magnesium_mg: 1
+    zinc_mg: 0.1
+    potassium_mg: 11
+    folate_ug: 4
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 0
+    omega3_mg: 0
+  density:
+    g_per_cup: 152
+    g_per_piece: null
+    g_per_leaf: null
+parmesan-cheese:
+  category: dairy
+  basis: as_consumed
+  note: USDA FDC SR Legacy 01032, parmesan, hard. Shaved/grated is light — a cup is ~100 g.
+  aliases:
+  - parmesan cheese
+  - parmesan
+  per_100g:
+    kcal: 392
+    protein_g: 35.8
+    carbs_g: 3.2
+    fat_g: 25.8
+    fibre_g: 0
+    iron_mg: 0.8
+    calcium_mg: 1184
+    magnesium_mg: 44
+    zinc_mg: 2.8
+    potassium_mg: 92
+    folate_ug: 7
+    b12_ug: 1.2
+    vit_d_ug: 0.5
+    vit_c_mg: 0
+    omega3_mg: 0
+  density:
+    g_per_cup: 100
+    g_per_piece: null
+    g_per_leaf: null
+snow-peas:
+  category: vegetable
+  basis: raw
+  note: USDA FDC SR Legacy 11300, peas, edible-podded, raw. Not green peas (peas).
+  aliases:
+  - snow peas
+  - snow pea
+  - mangetout
+  - sugar snap peas
+  per_100g:
+    kcal: 42
+    protein_g: 2.8
+    carbs_g: 7.6
+    fat_g: 0.2
+    fibre_g: 2.6
+    iron_mg: 2.1
+    calcium_mg: 43
+    magnesium_mg: 24
+    zinc_mg: 0.3
+    potassium_mg: 200
+    folate_ug: 42
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 60
+    omega3_mg: 0
+  density:
+    g_per_cup: 63
+    g_per_piece: null
+    g_per_leaf: null

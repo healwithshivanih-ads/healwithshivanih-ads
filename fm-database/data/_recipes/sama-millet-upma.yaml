@@ -74,7 +74,7 @@ prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 414
 kcal_is_estimate: true
-protein_g: 7.8
+protein_g: 10.1
 good_for:
 - agni-digestive-fire
 - blood-sugar-regulation
@@ -100,7 +100,7 @@ status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
 kcal_per_serving: 414
-kcal_total: 580
+kcal_total: 828
 kcal_basis: ingredient_table_v1
 kcal_computed_at: '2026-06-13'
 nutrients_per_serving:

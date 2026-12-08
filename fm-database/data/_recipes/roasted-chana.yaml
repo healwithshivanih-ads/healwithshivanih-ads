@@ -48,9 +48,9 @@ servings: '1'
 serving_portion: {qty: 0.5, unit: bowl}
 prep_time_min: 5
 cook_time_min: 0
-approx_kcal_per_serving: 180
+approx_kcal_per_serving: 210
 kcal_is_estimate: true
-protein_g: 8
+protein_g: 10.4
 good_for:
 - blood-sugar-regulation
 - satiety-and-appetite-control
@@ -75,10 +75,10 @@ version: 1
 status: active
 updated_at: '2026-07-02'
 updated_by: Shivani
-kcal_per_serving: 180
-kcal_total: 180
-kcal_basis: ai_haiku
-kcal_computed_at: '2026-07-02'
+kcal_per_serving: 210
+kcal_total: 210
+kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 cycle_phases:
 - early_luteal
 - late_luteal
@@ -95,35 +95,31 @@ translations:
     - खाने से ठीक पहले भुना चना बीजों के साथ मिलाएँ — एक कुरकुरा, प्रोटीन से भरपूर
       नाश्ता।
 nutrients_per_serving:
-  kcal: 286
-  protein_g: 14.5
-  carbs_g: 34.1
-  fat_g: 11.5
-  fibre_g: 7.3
-  iron_mg: 3.3
-  calcium_mg: 39.1
-  magnesium_mg: 116
-  zinc_mg: 2.5
-  potassium_mg: 481
-  folate_ug: 303
+  kcal: 210
+  protein_g: 10.4
+  carbs_g: 21.5
+  fat_g: 10.3
+  fibre_g: 4.9
+  iron_mg: 2.5
+  calcium_mg: 27.7
+  magnesium_mg: 100
+  zinc_mg: 1.9
+  potassium_mg: 338
+  folate_ug: 192
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 2.3
-  omega3_mg: 65.0
+  vit_c_mg: 1.5
+  omega3_mg: 45.0
 nutrient_coverage_pct: 100.0
 rich_in:
-- protein
-- fibre
-- iron
 - magnesium
-- zinc
 - folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: chickpeas
-  g: 50.0
+  key: roasted-chana
+  g: 30.0
 - i: 1
   key: pumpkin-seeds
   g: 8.125

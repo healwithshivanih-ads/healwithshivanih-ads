@@ -23,7 +23,7 @@ main_ingredients:
 contains_allergens:
 - peanut
 ingredients:
-- item: jowar (sorghum millet)
+- item: whole jowar (sorghum millet)
   qty: '1'
   unit: cup
 - item: water
@@ -108,27 +108,28 @@ attribution:
   source_url: https://www.instagram.com/reel/Dah8AM6vm1N/?igsh=MThzNGN4dHI0M2s4
 parse_notes: Hand-parsed from forwarded Instagram reel caption (no API); steps paraphrased
   for copyright.
-approx_kcal_per_serving: 422
+approx_kcal_per_serving: 539
 kcal_is_estimate: true
-protein_g: 13.2
-kcal_per_serving: 422
+protein_g: 16.7
+kcal_per_serving: 539
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 422
-  protein_g: 13.2
-  carbs_g: 53.9
-  fat_g: 18.2
-  fibre_g: 10.2
-  iron_mg: 4.7
-  calcium_mg: 74.7
-  magnesium_mg: 142
-  zinc_mg: 2.3
-  potassium_mg: 611
-  folate_ug: 97.8
+  kcal: 539
+  protein_g: 16.7
+  carbs_g: 77.6
+  fat_g: 18.8
+  fibre_g: 13.8
+  iron_mg: 6.1
+  calcium_mg: 84.5
+  magnesium_mg: 189
+  zinc_mg: 3.0
+  potassium_mg: 725
+  folate_ug: 111
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 17.3
-  omega3_mg: 124
+  omega3_mg: 147
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
@@ -139,7 +140,7 @@ rich_in:
 - potassium
 - folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-12'
@@ -154,7 +155,7 @@ image:
 nutrient_lines:
 - i: 0
   key: jowar-flour
-  g: 120.0
+  g: 190.0
 - i: 1
   key: water
   g: 0.0

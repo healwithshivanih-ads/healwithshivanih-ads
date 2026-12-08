@@ -80,11 +80,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 side slot; coach to confirm greens
   preference and oil quantity.
-approx_kcal_per_serving: 135
+approx_kcal_per_serving: 132
 kcal_is_estimate: true
-protein_g: 6.8
-kcal_per_serving: 135
+protein_g: 4.2
+kcal_per_serving: 132
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 132
   protein_g: 4.2

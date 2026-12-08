@@ -48,7 +48,7 @@ servings: '2'
 serving_portion: {qty: 1, unit: piece}
 prep_time_min: 3
 cook_time_min: 3
-protein_g: 0.8
+protein_g: 8.8
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
@@ -75,32 +75,34 @@ status: active
 updated_at: '2026-07-13'
 updated_by: Shivani
 nutrients_per_serving:
-  kcal: 240
-  protein_g: 4.8
-  carbs_g: 27.7
-  fat_g: 13.3
-  fibre_g: 4.1
-  iron_mg: 1.1
-  calcium_mg: 69.0
-  magnesium_mg: 45.4
-  zinc_mg: 0.8
-  potassium_mg: 303
-  folate_ug: 25.9
+  kcal: 230
+  protein_g: 8.8
+  carbs_g: 30.3
+  fat_g: 9.7
+  fibre_g: 5.5
+  iron_mg: 1.8
+  calcium_mg: 80.4
+  magnesium_mg: 72.2
+  zinc_mg: 1.3
+  potassium_mg: 413
+  folate_ug: 64.1
   b12_ug: 0.0
-  vit_d_ug: 0.1
+  vit_d_ug: 0.0
   vit_c_mg: 5.3
-  omega3_mg: 394
+  omega3_mg: 352
 nutrient_coverage_pct: 100.0
-rich_in: []
+rich_in:
+- fibre
+- magnesium
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: bread-whole-wheat
   g: 60.0
 - i: 1
-  key: butter
-  g: 28.375
+  key: peanuts
+  g: 32.25
 - i: 2
   key: banana
   g: 120.0

@@ -95,11 +95,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler recipe for monsoon set — please review quantities,
   spice levels, and regional accuracy before publishing.
-approx_kcal_per_serving: 127
+approx_kcal_per_serving: 159
 kcal_is_estimate: true
-protein_g: 4.4
-kcal_per_serving: 127
+protein_g: 2.6
+kcal_per_serving: 159
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 159
   protein_g: 2.6

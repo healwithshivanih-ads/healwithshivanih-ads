@@ -27,7 +27,7 @@ main_ingredients:
 contains_allergens:
 - dairy
 ingredients:
-- item: short-grain or sona masoori rice
+- item: sona masoori or other short-grain rice
   qty: 3/4
   unit: cup
 - item: fresh full-fat curd (yogurt)
@@ -98,33 +98,37 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for coach review; proportions weighted toward curd
   for B12 and probiotic intent.
-approx_kcal_per_serving: 171
+approx_kcal_per_serving: 427
 kcal_is_estimate: true
-protein_g: 2.1
-kcal_per_serving: 171
+protein_g: 14.2
+kcal_per_serving: 427
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 181
-  protein_g: 8.7
-  carbs_g: 15.2
-  fat_g: 10.0
-  fibre_g: 1.6
-  iron_mg: 0.6
-  calcium_mg: 346
-  magnesium_mg: 37.3
-  zinc_mg: 1.4
-  potassium_mg: 475
-  folate_ug: 31.8
+  kcal: 427
+  protein_g: 14.2
+  carbs_g: 69.3
+  fat_g: 10.4
+  fibre_g: 3.5
+  iron_mg: 1.0
+  calcium_mg: 352
+  magnesium_mg: 54.6
+  zinc_mg: 2.2
+  potassium_mg: 552
+  folate_ug: 38.1
   b12_ug: 0.9
   vit_d_ug: 0.5
   vit_c_mg: 6.2
-  omega3_mg: 66.1
-nutrient_coverage_pct: 84.5
+  omega3_mg: 76.5
+nutrient_coverage_pct: 100.0
 rich_in:
+- protein
 - calcium
+- zinc
+- potassium
 - b12
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -138,8 +142,8 @@ image:
     use
 nutrient_lines:
 - i: 0
-  key: null
-  g: 90.0
+  key: white-rice
+  g: 138.75
 - i: 1
   key: yogurt
   g: 367.5

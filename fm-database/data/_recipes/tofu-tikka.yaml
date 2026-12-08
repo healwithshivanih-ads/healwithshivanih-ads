@@ -73,7 +73,7 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 12
-approx_kcal_per_serving: 225
+approx_kcal_per_serving: 265
 kcal_is_estimate: true
 protein_g: 14.1
 good_for:
@@ -99,10 +99,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 225
-kcal_total: 280
+kcal_per_serving: 265
+kcal_total: 530
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 265
   protein_g: 14.1

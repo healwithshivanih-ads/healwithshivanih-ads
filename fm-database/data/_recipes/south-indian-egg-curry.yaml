@@ -115,11 +115,12 @@ attribution:
 parse_notes: AI-drafted gap-filler for coach review — vitamin-D and B12 intent honoured
   via 6 whole eggs; yolks kept intact; coconut milk base authentic to South Indian
   egg curry style.
-approx_kcal_per_serving: 403
+approx_kcal_per_serving: 280
 kcal_is_estimate: true
-protein_g: 13.5
-kcal_per_serving: 403
+protein_g: 12.3
+kcal_per_serving: 280
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 280
   protein_g: 12.3

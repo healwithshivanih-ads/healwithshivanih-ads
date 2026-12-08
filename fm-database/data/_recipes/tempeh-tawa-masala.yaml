@@ -109,32 +109,37 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for vegan B12/fermented-protein lunch-dinner slot
   — coach to verify tempeh sourcing and spice tolerances.
-approx_kcal_per_serving: 186
+approx_kcal_per_serving: 350
 kcal_is_estimate: true
-protein_g: 2.4
-kcal_per_serving: 186
+protein_g: 19.4
+kcal_per_serving: 350
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 187
-  protein_g: 2.4
-  carbs_g: 14.9
-  fat_g: 14.3
-  fibre_g: 4.0
-  iron_mg: 1.6
-  calcium_mg: 45.0
-  magnesium_mg: 28.8
-  zinc_mg: 0.6
-  potassium_mg: 439
-  folate_ug: 51.4
-  b12_ug: 0.0
+  kcal: 350
+  protein_g: 19.4
+  carbs_g: 21.7
+  fat_g: 23.4
+  fibre_g: 4.2
+  iron_mg: 3.9
+  calcium_mg: 141
+  magnesium_mg: 98.0
+  zinc_mg: 1.5
+  potassium_mg: 791
+  folate_ug: 71.5
+  b12_ug: 0.1
   vit_d_ug: 0.0
-  vit_c_mg: 88.4
+  vit_c_mg: 88.6
   omega3_mg: 127
-nutrient_coverage_pct: 72.3
+nutrient_coverage_pct: 100.0
 rich_in:
+- protein
+- iron
+- magnesium
+- potassium
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -148,7 +153,7 @@ image:
     watermark
 nutrient_lines:
 - i: 0
-  key: null
+  key: tempeh
   g: 250.0
 - i: 1
   key: olive-oil
@@ -164,13 +169,13 @@ nutrient_lines:
   g: 200.0
 - i: 5
   key: ginger-garlic-paste
-  g: 5.0
+  g: 7.5
 - i: 6
   key: turmeric
   g: 0.78125
 - i: 7
   key: coriander-powder
-  g: 2.5
+  g: 3.75
 - i: 8
   key: cumin-powder
   g: 1.25

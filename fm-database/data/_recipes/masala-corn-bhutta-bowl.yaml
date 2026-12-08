@@ -86,11 +86,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for monsoon snack set — coach to verify chaat masala
   brand for any hidden allergens before publishing.
-approx_kcal_per_serving: 91
+approx_kcal_per_serving: 93
 kcal_is_estimate: true
-protein_g: 3.1
-kcal_per_serving: 91
+protein_g: 3.2
+kcal_per_serving: 93
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 92.8
   protein_g: 3.2

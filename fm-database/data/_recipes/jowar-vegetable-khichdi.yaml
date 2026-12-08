@@ -106,35 +106,37 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler recipe for monsoon khichdi slot — please review
   jowar cook time, pressure-cooker whistle count, and dosha notes before publishing.
-approx_kcal_per_serving: 192
+approx_kcal_per_serving: 277
 kcal_is_estimate: true
-protein_g: 8.7
-kcal_per_serving: 192
+protein_g: 10.2
+kcal_per_serving: 277
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 226
-  protein_g: 8.7
-  carbs_g: 37.6
-  fat_g: 4.9
-  fibre_g: 6.5
-  iron_mg: 2.7
-  calcium_mg: 60.0
-  magnesium_mg: 77.3
-  zinc_mg: 1.4
-  potassium_mg: 565
-  folate_ug: 135
+  kcal: 277
+  protein_g: 10.2
+  carbs_g: 47.8
+  fat_g: 5.2
+  fibre_g: 8.1
+  iron_mg: 3.3
+  calcium_mg: 64.2
+  magnesium_mg: 97.3
+  zinc_mg: 1.7
+  potassium_mg: 614
+  folate_ug: 141
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 12.2
-  omega3_mg: 39.7
+  omega3_mg: 49.5
 nutrient_coverage_pct: 100.0
 rich_in:
 - fibre
+- iron
 - magnesium
 - potassium
 - folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -149,7 +151,7 @@ image:
 nutrient_lines:
 - i: 0
   key: jowar-flour
-  g: 90.0
+  g: 142.5
 - i: 1
   key: moong-dal
   g: 66.66666666666666

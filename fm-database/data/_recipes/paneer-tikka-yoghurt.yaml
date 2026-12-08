@@ -74,9 +74,9 @@ servings: '2'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 12
-approx_kcal_per_serving: 464
+approx_kcal_per_serving: 505
 kcal_is_estimate: true
-protein_g: 26.0
+protein_g: 28.2
 good_for:
 - agni-digestive-fire
 one_line: Yoghurt-marinated paneer cubes, charred in a pan with capsicum and onion.
@@ -100,10 +100,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 464
-kcal_total: 420
+kcal_per_serving: 505
+kcal_total: 1010
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 505
   protein_g: 28.2

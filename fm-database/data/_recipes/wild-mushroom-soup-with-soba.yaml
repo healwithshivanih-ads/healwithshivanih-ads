@@ -117,31 +117,35 @@ parse_notes: Recipe sourced from Harvard T.H. Chan School of Public Health Nutri
   which is gluten-free, but some commercial soba contain wheat; marked as gluten_free
   based on the buckwheat base but the cook should verify their specific brand. Sesame
   oil is optional garnish but listed as allergen due to potential cross-contact.
-approx_kcal_per_serving: 35
+approx_kcal_per_serving: 287
 kcal_is_estimate: true
-protein_g: 2.9
-kcal_per_serving: 35
+protein_g: 11.5
+kcal_per_serving: 287
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 69.3
-  protein_g: 4.1
-  carbs_g: 8.6
-  fat_g: 2.8
-  fibre_g: 1.9
-  iron_mg: 0.9
-  calcium_mg: 22.4
-  magnesium_mg: 18.4
-  zinc_mg: 0.5
-  potassium_mg: 328
-  folate_ug: 25.7
+  kcal: 287
+  protein_g: 11.5
+  carbs_g: 45.6
+  fat_g: 9.1
+  fibre_g: 7.1
+  iron_mg: 2.0
+  calcium_mg: 22.6
+  magnesium_mg: 145
+  zinc_mg: 1.9
+  potassium_mg: 615
+  folate_ug: 38.1
   b12_ug: 0.0
-  vit_d_ug: 0.1
-  vit_c_mg: 7.0
-  omega3_mg: 6.8
-nutrient_coverage_pct: 61.2
-rich_in: []
+  vit_d_ug: 0.2
+  vit_c_mg: 4.2
+  omega3_mg: 51.2
+nutrient_coverage_pct: 90.9
+rich_in:
+- fibre
+- magnesium
+- potassium
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -154,43 +158,43 @@ image:
 nutrient_lines:
 - i: 0
   key: mushroom-button
-  g: 180.0
+  g: 283.5
 - i: 1
   key: water
   g: 0.0
 - i: 2
   key: salt
-  g: 0.25
+  g: 1.421875
 - i: 3
   key: sunflower-oil
-  g: 10.0
+  g: 27.25
 - i: 4
   key: garlic
   g: 3.0
 - i: 5
   key: null
-  g: 60.0
+  g: 15.0
 - i: 6
   key: tamari
-  g: 60.0
+  g: 31.875
 - i: 7
   key: mushroom-button
-  g: 18.0
+  g: 28.35
 - i: 8
   key: black-pepper
-  g: 1.0
+  g: 2.0833333333333335
 - i: 9
   key: null
-  g: 30.0
+  g: 28.35
 - i: 10
-  key: null
-  g: 240.0
+  key: buckwheat
+  g: 226.8
 - i: 11
   key: mushroom-button
-  g: 36.0
+  g: 56.7
 - i: 12
   key: onion
-  g: 220.0
+  g: 30.0
 - i: 13
   key: radish
   g: 40.0

@@ -67,9 +67,9 @@ steps:
 servings: '2'
 prep_time_min: 12
 cook_time_min: 15
-approx_kcal_per_serving: 906
+approx_kcal_per_serving: 399
 kcal_is_estimate: true
-protein_g: 18.0
+protein_g: 11.7
 good_for:
 - agni-digestive-fire
 one_line: The same tempering built on cooked sama (little millet) instead of flattened
@@ -94,10 +94,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 906
-kcal_total: 540
+kcal_per_serving: 399
+kcal_total: 798
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 399
   protein_g: 11.7

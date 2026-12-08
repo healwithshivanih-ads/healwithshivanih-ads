@@ -26,7 +26,7 @@ contains_allergens:
 - dairy
 - peanut
 ingredients:
-- item: jowar (sorghum millet)
+- item: whole jowar (sorghum millet)
   qty: '1'
   unit: cup
 - item: fresh yogurt (curd)
@@ -90,27 +90,28 @@ attribution:
   source_url: https://www.instagram.com/reel/DYHkUNqKNtr/?igsh=MWV1azN1Z2FpZ2pscg==
 parse_notes: Hand-parsed from forwarded Instagram reel caption (no API); steps paraphrased
   for copyright. Source names it Babudana Khichdi.
-approx_kcal_per_serving: 656
+approx_kcal_per_serving: 694
 kcal_is_estimate: true
-protein_g: 27.2
-kcal_per_serving: 656
+protein_g: 29.5
+kcal_per_serving: 694
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 616
-  protein_g: 27.2
-  carbs_g: 50.7
-  fat_g: 36.4
-  fibre_g: 7.9
-  iron_mg: 4.3
-  calcium_mg: 471
-  magnesium_mg: 167
-  zinc_mg: 4.2
-  potassium_mg: 998
-  folate_ug: 134
+  kcal: 694
+  protein_g: 29.5
+  carbs_g: 66.5
+  fat_g: 36.8
+  fibre_g: 10.3
+  iron_mg: 5.3
+  calcium_mg: 478
+  magnesium_mg: 198
+  zinc_mg: 4.7
+  potassium_mg: 1075
+  folate_ug: 143
   b12_ug: 1.2
   vit_d_ug: 0.3
   vit_c_mg: 6.8
-  omega3_mg: 140
+  omega3_mg: 155
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
@@ -123,7 +124,7 @@ rich_in:
 - folate
 - b12
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-12'
@@ -138,7 +139,7 @@ image:
 nutrient_lines:
 - i: 0
   key: jowar-flour
-  g: 120.0
+  g: 190.0
 - i: 1
   key: yogurt
   g: 735.0

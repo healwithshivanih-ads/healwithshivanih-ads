@@ -105,11 +105,12 @@ attribution:
 parse_notes: AI-drafted gap-filler for coach review — vitamin-D intent honoured via
   sun-activated mushrooms and meaningful quantity; pepper quantity reflects South
   Indian kali mirch fry tradition.
-approx_kcal_per_serving: 128
+approx_kcal_per_serving: 158
 kcal_is_estimate: true
-protein_g: 2.0
-kcal_per_serving: 128
+protein_g: 6.1
+kcal_per_serving: 158
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 158
   protein_g: 6.1

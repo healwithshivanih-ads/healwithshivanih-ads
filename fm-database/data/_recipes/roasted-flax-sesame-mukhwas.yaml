@@ -79,11 +79,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 and calcium seed condiment; coach to
   review jaggery inclusion for specific dietary protocols.
-approx_kcal_per_serving: 346
+approx_kcal_per_serving: 350
 kcal_is_estimate: true
-protein_g: 11.5
-kcal_per_serving: 346
+protein_g: 11.7
+kcal_per_serving: 350
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 350
   protein_g: 11.7

@@ -88,31 +88,33 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for monsoon snack set — coach to review seasoning
   levels and soaking time guidance.
-approx_kcal_per_serving: 210
+approx_kcal_per_serving: 391
 kcal_is_estimate: true
-protein_g: 7.9
-kcal_per_serving: 210
+protein_g: 8.0
+kcal_per_serving: 391
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 210
-  protein_g: 7.9
-  carbs_g: 16.8
+  kcal: 391
+  protein_g: 8.0
+  carbs_g: 61.7
   fat_g: 13.6
-  fibre_g: 3.7
-  iron_mg: 2.0
-  calcium_mg: 35.9
-  magnesium_mg: 59.8
+  fibre_g: 4.2
+  iron_mg: 2.8
+  calcium_mg: 46.1
+  magnesium_mg: 60.4
   zinc_mg: 1.1
-  potassium_mg: 498
-  folate_ug: 71.2
+  potassium_mg: 504
+  folate_ug: 73.2
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 19.9
   omega3_mg: 20.5
-nutrient_coverage_pct: 72.9
-rich_in: []
+nutrient_coverage_pct: 100.0
+rich_in:
+- potassium
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -126,8 +128,8 @@ image:
     watermark
 nutrient_lines:
 - i: 0
-  key: null
-  g: 120.0
+  key: sabudana
+  g: 152.0
 - i: 1
   key: peanuts
   g: 73.0

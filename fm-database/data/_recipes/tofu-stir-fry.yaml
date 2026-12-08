@@ -57,9 +57,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 10
-approx_kcal_per_serving: 259
+approx_kcal_per_serving: 183
 kcal_is_estimate: true
-protein_g: 14.8
+protein_g: 12.8
 good_for:
 - agni-digestive-fire
 one_line: A plain, fast tofu stir-fry with spring onion and pepper — the base version.
@@ -83,36 +83,32 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 259
-kcal_total: 280
+kcal_per_serving: 183
+kcal_total: 366
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 259
-  protein_g: 14.8
-  carbs_g: 25.2
-  fat_g: 12.3
-  fibre_g: 5.2
-  iron_mg: 3.2
-  calcium_mg: 313
-  magnesium_mg: 77.2
-  zinc_mg: 1.5
-  potassium_mg: 514
-  folate_ug: 62.2
+  kcal: 183
+  protein_g: 12.8
+  carbs_g: 7.6
+  fat_g: 12.1
+  fibre_g: 1.9
+  iron_mg: 2.4
+  calcium_mg: 269
+  magnesium_mg: 58.2
+  zinc_mg: 1.2
+  potassium_mg: 237
+  folate_ug: 26.1
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 17.7
-  omega3_mg: 323
+  vit_c_mg: 3.6
+  omega3_mg: 315
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
-- fibre
-- iron
 - calcium
-- magnesium
-- potassium
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: tofu
@@ -125,7 +121,7 @@ nutrient_lines:
   g: 9.0
 - i: 3
   key: onion
-  g: 440.0
+  g: 60.0
 - i: 4
   key: tamari
   g: 15.9375

@@ -71,9 +71,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 218
+approx_kcal_per_serving: 234
 kcal_is_estimate: true
-protein_g: 3.8
+protein_g: 17.4
 good_for:
 - agni-digestive-fire
 one_line: A light, coconut-based chicken drumstick curry — no tomato, gently spiced
@@ -97,35 +97,34 @@ version: 1
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 218
-kcal_total: 340
+kcal_per_serving: 234
+kcal_total: 468
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 172
-  protein_g: 3.2
-  carbs_g: 15.8
-  fat_g: 11.5
-  fibre_g: 4.5
-  iron_mg: 1.9
-  calcium_mg: 68.1
-  magnesium_mg: 55.6
-  zinc_mg: 0.8
-  potassium_mg: 553
-  folate_ug: 48.4
-  b12_ug: 0.0
-  vit_d_ug: 0.0
-  vit_c_mg: 96.0
-  omega3_mg: 23.5
+  kcal: 234
+  protein_g: 17.4
+  carbs_g: 9.4
+  fat_g: 13.9
+  fibre_g: 2.1
+  iron_mg: 2.1
+  calcium_mg: 51.6
+  magnesium_mg: 40.6
+  zinc_mg: 1.4
+  potassium_mg: 395
+  folate_ug: 20.7
+  b12_ug: 0.2
+  vit_d_ug: 0.1
+  vit_c_mg: 6.0
+  omega3_mg: 68.5
 nutrient_coverage_pct: 100.0
 rich_in:
-- potassium
-- vitamin-c
+- protein
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: drumstick
+  key: chicken
   g: 150.0
 - i: 1
   key: coconut-oil

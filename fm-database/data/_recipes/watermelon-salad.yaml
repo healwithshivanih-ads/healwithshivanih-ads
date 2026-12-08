@@ -59,7 +59,7 @@ servings: '4'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 0
-approx_kcal_per_serving: 83
+approx_kcal_per_serving: 79
 kcal_is_estimate: true
 good_for:
 - agni-digestive-fire
@@ -87,38 +87,39 @@ updated_at: '2026-07-13'
 updated_by: Shivani
 provenance: ingested_my_weekend_kitchen_ebook
 nutrients_per_serving:
-  kcal: 32.5
-  protein_g: 0.9
-  carbs_g: 6.3
-  fat_g: 0.9
-  fibre_g: 1.5
-  iron_mg: 0.5
-  calcium_mg: 42.7
-  magnesium_mg: 15.9
-  zinc_mg: 0.3
-  potassium_mg: 83.4
-  folate_ug: 13.5
+  kcal: 79.1
+  protein_g: 1.9
+  carbs_g: 18.0
+  fat_g: 1.2
+  fibre_g: 2.3
+  iron_mg: 1.1
+  calcium_mg: 58.0
+  magnesium_mg: 32.6
+  zinc_mg: 0.4
+  potassium_mg: 264
+  folate_ug: 20.6
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 10.2
-  omega3_mg: 469
-nutrient_coverage_pct: 21.8
-rich_in: []
+  vit_c_mg: 22.9
+  omega3_mg: 477
+nutrient_coverage_pct: 96.2
+rich_in:
+- vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
-  key: null
-  g: 480.0
+  key: watermelon
+  g: 608.0
 - i: 1
   key: arugula
   g: 40.0
 - i: 2
   key: mint-fresh
-  g: 3.0
+  g: 12.5
 - i: 3
   key: null
-  g: 20.0
+  g: 30.0
 - i: 4
   key: chia-seeds
   g: 10.0

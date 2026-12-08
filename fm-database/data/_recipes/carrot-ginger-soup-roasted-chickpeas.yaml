@@ -70,9 +70,9 @@ servings: '4'
 serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
-approx_kcal_per_serving: 284
+approx_kcal_per_serving: 208
 kcal_is_estimate: true
-protein_g: 11.5
+protein_g: 7.4
 good_for:
 - agni-digestive-fire
 - chronic-inflammation
@@ -102,33 +102,33 @@ version: 1
 status: active
 updated_at: '2026-06-09'
 updated_by: Shivani
-kcal_per_serving: 284
-kcal_total: 520
+kcal_per_serving: 208
+kcal_total: 832
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 284
-  protein_g: 11.5
-  carbs_g: 43.8
-  fat_g: 8.0
-  fibre_g: 9.9
-  iron_mg: 2.7
-  calcium_mg: 76.0
-  magnesium_mg: 59.1
-  zinc_mg: 1.7
-  potassium_mg: 755
-  folate_ug: 300
+  kcal: 208
+  protein_g: 7.4
+  carbs_g: 31.2
+  fat_g: 6.8
+  fibre_g: 7.5
+  iron_mg: 1.9
+  calcium_mg: 64.6
+  magnesium_mg: 43.3
+  zinc_mg: 1.1
+  potassium_mg: 611
+  folate_ug: 189
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 9.1
-  omega3_mg: 89.5
+  vit_c_mg: 8.3
+  omega3_mg: 69.5
 nutrient_coverage_pct: 100.0
 rich_in:
 - fibre
 - potassium
 - folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: water
@@ -155,8 +155,8 @@ nutrient_lines:
   key: olive-oil
   g: 9.0
 - i: 8
-  key: chickpeas
-  g: 200.0
+  key: roasted-chana
+  g: 120.0
 nutrient_servings: 4.0
 cycle_phases:
 - menstrual

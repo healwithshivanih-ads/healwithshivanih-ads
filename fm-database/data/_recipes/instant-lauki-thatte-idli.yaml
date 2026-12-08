@@ -82,11 +82,12 @@ attribution:
   source_url: https://www.instagram.com/reel/DYXC3Igze_9/?igsh=azc3Njh1YTBvczJ2
 parse_notes: Hand-parsed from forwarded Instagram reel caption (no API); steps paraphrased
   for copyright.
-approx_kcal_per_serving: 286
+approx_kcal_per_serving: 300
 kcal_is_estimate: true
-protein_g: 6.6
-kcal_per_serving: 286
+protein_g: 6.8
+kcal_per_serving: 300
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 300
   protein_g: 6.8

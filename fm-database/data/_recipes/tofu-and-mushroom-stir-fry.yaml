@@ -60,9 +60,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 14
-approx_kcal_per_serving: 154
+approx_kcal_per_serving: 156
 kcal_is_estimate: true
-protein_g: 10.3
+protein_g: 13.4
 good_for:
 - agni-digestive-fire
 one_line: Tofu and mushrooms browned hard together — deeply savoury without any meat.
@@ -86,10 +86,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 154
-kcal_total: 280
+kcal_per_serving: 156
+kcal_total: 312
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 156
   protein_g: 13.4

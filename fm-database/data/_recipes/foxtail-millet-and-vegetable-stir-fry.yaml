@@ -66,9 +66,9 @@ steps:
 servings: '2'
 prep_time_min: 12
 cook_time_min: 12
-approx_kcal_per_serving: 776
+approx_kcal_per_serving: 332
 kcal_is_estimate: true
-protein_g: 26.7
+protein_g: 9.2
 good_for:
 - agni-digestive-fire
 - blood-sugar-regulation
@@ -94,36 +94,35 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 776
-kcal_total: 520
+kcal_per_serving: 332
+kcal_total: 664
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 389
-  protein_g: 10.7
-  carbs_g: 68.5
-  fat_g: 9.0
-  fibre_g: 8.6
-  iron_mg: 2.8
-  calcium_mg: 86.4
-  magnesium_mg: 120
-  zinc_mg: 2.3
-  potassium_mg: 701
-  folate_ug: 113
+  kcal: 332
+  protein_g: 9.2
+  carbs_g: 55.2
+  fat_g: 8.9
+  fibre_g: 6.2
+  iron_mg: 2.2
+  calcium_mg: 53.6
+  magnesium_mg: 106
+  zinc_mg: 2.0
+  potassium_mg: 493
+  folate_ug: 86.1
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 97.1
-  omega3_mg: 105
+  vit_c_mg: 86.6
+  omega3_mg: 99.6
 nutrient_coverage_pct: 100.0
 rich_in:
 - fibre
 - magnesium
 - zinc
-- potassium
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: millet-cooked
@@ -145,7 +144,7 @@ nutrient_lines:
   g: 120.0
 - i: 6
   key: onion
-  g: 330.0
+  g: 45.0
 - i: 7
   key: black-pepper
   g: 1.0416666666666667

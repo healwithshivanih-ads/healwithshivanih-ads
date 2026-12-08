@@ -42,9 +42,9 @@ steps:
 servings: '4'
 prep_time_min: 5
 cook_time_min: 0
-approx_kcal_per_serving: 100
+approx_kcal_per_serving: 159
 kcal_is_estimate: true
-protein_g: 3.0
+protein_g: 4.8
 good_for:
 - blood-sugar-regulation
 - digestion-and-nutrient-absorption
@@ -71,34 +71,34 @@ version: 1
 status: active
 updated_at: '2026-11-20'
 updated_by: Shivani
-kcal_per_serving: 100
-kcal_total: 400
+kcal_per_serving: 159
+kcal_total: 636
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-11-20'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 100
-  protein_g: 3.0
-  carbs_g: 20.3
-  fat_g: 0.5
-  fibre_g: 3.1
-  iron_mg: 1.2
-  calcium_mg: 8.4
-  magnesium_mg: 39.9
-  zinc_mg: 0.6
-  potassium_mg: 98.4
-  folate_ug: 11.7
+  kcal: 159
+  protein_g: 4.8
+  carbs_g: 32.2
+  fat_g: 0.8
+  fibre_g: 4.8
+  iron_mg: 1.9
+  calcium_mg: 13.3
+  magnesium_mg: 63.2
+  zinc_mg: 0.9
+  potassium_mg: 156
+  folate_ug: 18.5
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 0.0
-  omega3_mg: 19.5
+  omega3_mg: 30.9
 nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: jowar-flour
-  g: 120.0
+  g: 190.0
 - i: 1
   key: water
   g: 0.0

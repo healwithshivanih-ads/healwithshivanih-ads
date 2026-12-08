@@ -76,44 +76,48 @@ updated_at: '2026-07-14'
 updated_by: Shivani
 provenance: promoted_from_ai_pack
 nutrients_per_serving:
-  kcal: 68.0
-  protein_g: 2.9
-  carbs_g: 7.9
-  fat_g: 2.9
-  fibre_g: 1.5
-  iron_mg: 1.8
-  calcium_mg: 27.3
-  magnesium_mg: 23.9
-  zinc_mg: 0.4
-  potassium_mg: 190
-  folate_ug: 62.4
+  kcal: 193
+  protein_g: 12.8
+  carbs_g: 31.4
+  fat_g: 1.9
+  fibre_g: 4.8
+  iron_mg: 2.9
+  calcium_mg: 57.6
+  magnesium_mg: 78.1
+  zinc_mg: 1.5
+  potassium_mg: 670
+  folate_ug: 296
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 1.8
-  omega3_mg: 38.5
+  vit_c_mg: 5.5
+  omega3_mg: 47.2
 nutrient_coverage_pct: 100.0
-rich_in: []
+rich_in:
+- protein
+- magnesium
+- potassium
+- folate
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: moong-dal
-  g: 20.0
+  g: 100.0
 - i: 1
   key: spinach
-  g: 10.0
+  g: 30.0
 - i: 2
   key: water
   g: 0.0
 - i: 3
   key: ghee
-  g: 5.0
+  g: 2.2708333333333335
 - i: 4
   key: cumin-seeds
-  g: 2.0
+  g: 0.5208333333333334
 - i: 5
   key: turmeric
-  g: 2.0
+  g: 0.78125
 - i: 6
   key: salt
   g: 2.0

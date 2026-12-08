@@ -75,23 +75,24 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for coach review; 4 tbsp nutritional yeast across
   2 servings ensures a meaningful fortified B12 contribution per snack portion.
-approx_kcal_per_serving: 124
+approx_kcal_per_serving: 197
 kcal_is_estimate: true
-protein_g: 3.9
-kcal_per_serving: 124
+protein_g: 5.9
+kcal_per_serving: 197
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 254
-  protein_g: 7.5
-  carbs_g: 32.2
+  kcal: 197
+  protein_g: 5.9
+  carbs_g: 19.5
   fat_g: 10.7
-  fibre_g: 7.4
-  iron_mg: 1.1
-  calcium_mg: 28.3
-  magnesium_mg: 89.5
-  zinc_mg: 1.2
-  potassium_mg: 295
-  folate_ug: 79.9
+  fibre_g: 5.0
+  iron_mg: 0.9
+  calcium_mg: 18.4
+  magnesium_mg: 54.9
+  zinc_mg: 1.0
+  potassium_mg: 212
+  folate_ug: 78.0
   b12_ug: 3.3
   vit_d_ug: 0.1
   vit_c_mg: 0.2
@@ -99,10 +100,9 @@ nutrients_per_serving:
 nutrient_coverage_pct: 100.0
 rich_in:
 - fibre
-- magnesium
 - b12
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -117,7 +117,7 @@ image:
 nutrient_lines:
 - i: 0
   key: makhana
-  g: 75.0
+  g: 42.0
 - i: 1
   key: ghee
   g: 20.4375

@@ -80,7 +80,7 @@ ingredients:
 - item: water chestnuts, drained
   qty: '1'
   unit: cup
-- item: brown rice, cooked
+- item: cooked brown rice
   qty: '1'
   unit: cup
 - item: dried red pepper flakes
@@ -127,27 +127,28 @@ parse_notes: 'Original recipe scaled for 100 servings (5 gallons water, etc.) an
   for all add-in vegetables estimated as proportional reductions. Recipe originally
   called for institutional #10 can of water chestnuts; converted to home-cook equivalent
   of 1 cup drained.'
-approx_kcal_per_serving: 573
+approx_kcal_per_serving: 437
 kcal_is_estimate: true
-protein_g: 25.9
-kcal_per_serving: 573
+protein_g: 25.1
+kcal_per_serving: 437
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 600
-  protein_g: 29.5
-  carbs_g: 78.6
-  fat_g: 21.0
-  fibre_g: 13.2
-  iron_mg: 6.3
-  calcium_mg: 401
-  magnesium_mg: 209
-  zinc_mg: 4.3
-  potassium_mg: 1398
-  folate_ug: 147
+  kcal: 437
+  protein_g: 25.1
+  carbs_g: 46.0
+  fat_g: 19.6
+  fibre_g: 10.1
+  iron_mg: 5.9
+  calcium_mg: 404
+  magnesium_mg: 132
+  zinc_mg: 3.0
+  potassium_mg: 1268
+  folate_ug: 124
   b12_ug: 0.0
   vit_d_ug: 0.2
-  vit_c_mg: 41.7
-  omega3_mg: 519
+  vit_c_mg: 53.1
+  omega3_mg: 483
 nutrient_coverage_pct: 98.6
 rich_in:
 - protein
@@ -159,9 +160,8 @@ rich_in:
 - potassium
 - folate
 - vitamin-c
-- omega-3
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -217,7 +217,7 @@ nutrient_lines:
   key: carrot
   g: 200.0
 - i: 14
-  key: peas
+  key: snow-peas
   g: 200.0
 - i: 15
   key: mushroom-button
@@ -226,8 +226,8 @@ nutrient_lines:
   key: water
   g: 0.0
 - i: 17
-  key: brown-rice
-  g: 190.0
+  key: rice-cooked
+  g: 160.0
 - i: 18
   key: null
   g: 30.0

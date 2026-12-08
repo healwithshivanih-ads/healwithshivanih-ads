@@ -59,9 +59,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 8
-approx_kcal_per_serving: 295
+approx_kcal_per_serving: 238
 kcal_is_estimate: true
-protein_g: 29.1
+protein_g: 27.5
 good_for:
 - agni-digestive-fire
 one_line: Prawns and egg scrambled together in one hot pan with spring onion.
@@ -85,34 +85,33 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 295
-kcal_total: 310
+kcal_per_serving: 238
+kcal_total: 476
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 295
-  protein_g: 29.1
-  carbs_g: 18.7
-  fat_g: 12.2
-  fibre_g: 3.1
-  iron_mg: 2.3
-  calcium_mg: 141
-  magnesium_mg: 61.6
-  zinc_mg: 2.4
-  potassium_mg: 610
-  folate_ug: 75.0
+  kcal: 238
+  protein_g: 27.5
+  carbs_g: 5.5
+  fat_g: 12.1
+  fibre_g: 0.7
+  iron_mg: 1.7
+  calcium_mg: 109
+  magnesium_mg: 47.4
+  zinc_mg: 2.1
+  potassium_mg: 402
+  folate_ug: 48.0
   b12_ug: 1.6
   vit_d_ug: 1.2
-  vit_c_mg: 13.6
-  omega3_mg: 358
+  vit_c_mg: 3.1
+  omega3_mg: 353
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
 - zinc
-- potassium
 - b12
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: prawns
@@ -128,7 +127,7 @@ nutrient_lines:
   g: 9.0
 - i: 4
   key: onion
-  g: 330.0
+  g: 45.0
 - i: 5
   key: black-pepper
   g: 1.0416666666666667

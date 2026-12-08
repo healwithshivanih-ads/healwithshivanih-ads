@@ -101,31 +101,32 @@ attribution:
 parse_notes: AI-drafted gap-filler for monsoon soup set; coach to confirm whether
   rice noodles should be included as a standard option or removed for the clear-soup
   intent before publishing.
-approx_kcal_per_serving: 36
+approx_kcal_per_serving: 71
 kcal_is_estimate: true
-protein_g: 0.8
-kcal_per_serving: 36
+protein_g: 1.4
+kcal_per_serving: 71
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
-  kcal: 92.3
-  protein_g: 2.0
-  carbs_g: 20.0
+  kcal: 70.6
+  protein_g: 1.4
+  carbs_g: 14.9
   fat_g: 0.9
-  fibre_g: 2.2
-  iron_mg: 0.6
-  calcium_mg: 36.9
-  magnesium_mg: 15.0
-  zinc_mg: 0.3
-  potassium_mg: 228
-  folate_ug: 22.2
+  fibre_g: 1.3
+  iron_mg: 0.3
+  calcium_mg: 24.4
+  magnesium_mg: 9.5
+  zinc_mg: 0.2
+  potassium_mg: 149
+  folate_ug: 11.9
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 11.5
-  omega3_mg: 8.5
-nutrient_coverage_pct: 82.4
+  vit_c_mg: 7.5
+  omega3_mg: 6.3
+nutrient_coverage_pct: 72.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-08'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -158,7 +159,7 @@ nutrient_lines:
   g: 40.0
 - i: 6
   key: onion
-  g: 220.0
+  g: 30.0
 - i: 7
   key: black-pepper
   g: 1.5625

@@ -79,9 +79,9 @@ steps:
 servings: '4'
 prep_time_min: 15
 cook_time_min: 15
-approx_kcal_per_serving: 335
+approx_kcal_per_serving: 238
 kcal_is_estimate: true
-protein_g: 8.0
+protein_g: 6.7
 good_for:
 - digestion-and-nutrient-absorption
 - anti-inflammatory-diet
@@ -109,10 +109,10 @@ version: 1
 status: active
 updated_at: '2026-11-20'
 updated_by: Shivani
-kcal_per_serving: 335
-kcal_total: 1340
+kcal_per_serving: 238
+kcal_total: 952
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-11-20'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 238
   protein_g: 6.7

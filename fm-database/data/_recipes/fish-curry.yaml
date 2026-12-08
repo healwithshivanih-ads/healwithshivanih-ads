@@ -72,9 +72,9 @@ steps:
 servings: '2'
 prep_time_min: 10
 cook_time_min: 15
-approx_kcal_per_serving: 265
+approx_kcal_per_serving: 219
 kcal_is_estimate: true
-protein_g: 15.7
+protein_g: 15.1
 good_for:
 - agni-digestive-fire
 one_line: A light, coconut-based fish curry — no tomato, gently spiced and freshly
@@ -98,10 +98,10 @@ version: 1
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 265
-kcal_total: 380
+kcal_per_serving: 219
+kcal_total: 438
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 219
   protein_g: 15.1

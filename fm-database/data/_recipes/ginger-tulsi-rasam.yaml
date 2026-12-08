@@ -108,11 +108,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for monsoon soup set; coach to verify pepper quantity
   and tulsi timing before publishing.
-approx_kcal_per_serving: 42
+approx_kcal_per_serving: 53
 kcal_is_estimate: true
-protein_g: 0.9
-kcal_per_serving: 42
+protein_g: 1.5
+kcal_per_serving: 53
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 53.0
   protein_g: 1.5

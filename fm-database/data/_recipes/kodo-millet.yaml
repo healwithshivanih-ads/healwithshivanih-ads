@@ -59,35 +59,35 @@ updated_at: '2026-09-07'
 updated_by: Shivani
 provenance: promoted_from_ai_pack
 nutrients_per_serving:
-  kcal: 55.6
-  protein_g: 0.9
-  carbs_g: 6.6
-  fat_g: 2.8
-  fibre_g: 0.6
-  iron_mg: 0.2
-  calcium_mg: 1.8
-  magnesium_mg: 12.2
-  zinc_mg: 0.2
-  potassium_mg: 14.4
-  folate_ug: 3.3
+  kcal: 134
+  protein_g: 3.3
+  carbs_g: 24.8
+  fat_g: 2.1
+  fibre_g: 2.4
+  iron_mg: 0.9
+  calcium_mg: 5.9
+  magnesium_mg: 45.8
+  zinc_mg: 0.6
+  potassium_mg: 54.0
+  folate_ug: 12.4
   b12_ug: 0.0
   vit_d_ug: 0.0
   vit_c_mg: 0.0
-  omega3_mg: 24.0
+  omega3_mg: 24.1
 nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-07'
+nutrients_computed_at: '2026-12-08'
 nutrient_lines:
 - i: 0
   key: millet-kodo
-  g: 20.0
+  g: 75.0
 - i: 1
   key: water
   g: 0.0
 - i: 2
   key: ghee
-  g: 5.0
+  g: 2.2708333333333335
 - i: 3
   key: salt
   g: 2.0

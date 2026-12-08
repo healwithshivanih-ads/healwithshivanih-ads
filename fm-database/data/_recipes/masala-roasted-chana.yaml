@@ -89,11 +89,12 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for monsoon protein-snack set — coach to verify
   spice ratios and preferred chickpea variety (kabuli vs. desi).
-approx_kcal_per_serving: 296
+approx_kcal_per_serving: 298
 kcal_is_estimate: true
 protein_g: 15.5
-kcal_per_serving: 296
+kcal_per_serving: 298
 kcal_basis: ingredient_table_v1
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 298
   protein_g: 15.5

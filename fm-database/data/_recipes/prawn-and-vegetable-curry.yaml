@@ -73,9 +73,9 @@ steps:
 servings: '2'
 prep_time_min: 15
 cook_time_min: 18
-approx_kcal_per_serving: 453
+approx_kcal_per_serving: 361
 kcal_is_estimate: true
-protein_g: 30.7
+protein_g: 29.5
 good_for:
 - agni-digestive-fire
 one_line: Prawns and vegetables in a light coconut gravy with curry leaves.
@@ -99,10 +99,10 @@ kitchen_tested: false
 status: active
 updated_at: '2026-06-12'
 updated_by: Shivani
-kcal_per_serving: 453
-kcal_total: 310
+kcal_per_serving: 361
+kcal_total: 722
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 361
   protein_g: 29.5

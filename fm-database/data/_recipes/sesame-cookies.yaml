@@ -79,7 +79,7 @@ servings: '24'
 serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 12
-approx_kcal_per_serving: 85
+approx_kcal_per_serving: 86
 kcal_is_estimate: true
 protein_g: 2.3
 good_for:
@@ -110,10 +110,10 @@ version: 1
 status: active
 updated_at: '2026-06-09'
 updated_by: Shivani
-kcal_per_serving: 85
-kcal_total: 2160
+kcal_per_serving: 86
+kcal_total: 2064
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-06-13'
+kcal_computed_at: '2026-12-08'
 nutrients_per_serving:
   kcal: 86.3
   protein_g: 2.3
