@@ -204,7 +204,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShe
 | `renewal.timing` (launch) | the end date, the renewal-letter date (2 days before) and the lapse date are known | `resolve_lifecycle.planEndsOn` | Auto |
 | `maint.back_on_track` | maintenance never starts without a back on track plan | `client.yaml#back_on_track_plan` | Auto |
 | `maint.paid_through` | `maintenance_paid_through` set (else the app cannot tell maintenance from lapsed) | `client.yaml` | Auto |
-| `maintenance.app` | the maintenance app is in MAINTENANCE mode and shows no weekly menu | App: mode, `weekMenus` | Auto |
+| `maintenance.app` | the maintenance app is in MAINTENANCE mode and shows no leftover weekly menu (its seasonal menu is fine: maintenance promises "your menus") | App: mode, `weekMenus` | Auto |
 | `maint.term` | 6-month term only | `maintenance_term_months` | LOOK |
 | `maint.checkin` | monthly check-in and light touch, as agreed | `monthly_cards`, `generate-monthly-card.py` | LOOK |
 | `maint.dormancy` | no surprise from the 14-day dormancy pause | `_app_opens.yaml` | LOOK |
