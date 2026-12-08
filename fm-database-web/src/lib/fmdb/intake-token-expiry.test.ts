@@ -370,3 +370,92 @@ m._purge_staging_after("cl-023", recon)
     PY_TEST_TIMEOUT_MS,
   );
 });
+
+/**
+ * An app-staged client (marker `_app_staged.yaml`) shares its staging
+ * client.yaml between two per-minute writers: this purge and the app
+ * projection (app-staging-action.py `_APP_CLIENT_KEYS`). The purge used to
+ * strip EVERY `intake_*` key, so for a finalised client it removed
+ * `intake_date`, `intake_short_code` and `intake_submitted_at` each minute and
+ * the app refresh put them back ~15 s later (cl-911, 8 Dec 2026: Fly flapped
+ * 3 → 0 → 3 and `/launch-check` raised a random FAIL `app.staged`).
+ */
+describe("_purge_staging — an app-staged client keeps the app's own keys", () => {
+  function appStaged(stageYaml: string) {
+    const root = mkdtempSync(path.join(tmpdir(), "intake-appstaged-"));
+    const auth = path.join(root, "auth", "clients", "cl-911");
+    const stage = path.join(root, "stage", "clients", "cl-911");
+    mkdirSync(auth, { recursive: true });
+    mkdirSync(stage, { recursive: true });
+    // Finalised intake: token cleared → `_should_purge_staging` is true on
+    // every reconcile_all run.
+    writeFileSync(
+      path.join(auth, "client.yaml"),
+      `client_id: cl-911\nintake_token: null\nintake_date: '2026-11-21'\n` +
+        `intake_submitted_at: '2026-11-22T10:17:13+00:00'\n` +
+        `intake_finalised_at: '2026-12-05T13:48:25+00:00'\n` +
+        `updated_at: '${iso(-3)}'\n`,
+    );
+    writeFileSync(path.join(stage, "_app_staged.yaml"), "plan_slug: p\n");
+    writeFileSync(path.join(stage, "client.yaml"), stageYaml);
+    return {
+      stageFile: path.join(stage, "client.yaml"),
+      stageDir: stage,
+      env: {
+        FMDB_PLANS_DIR: path.join(root, "auth"),
+        FMDB_STAGING_DIR: path.join(root, "stage"),
+      },
+    };
+  }
+
+  it(
+    "the per-minute reconcile keeps every _APP_CLIENT_KEYS intake key and strips the rest",
+    () => {
+      const t = appStaged(
+        `client_id: cl-911\napp_token: app-tok\nintake_date: '2026-11-21'\n` +
+          `intake_token: null\nintake_token_expires_at: null\n` +
+          `intake_short_code: 87nn192\n` +
+          `intake_submitted_at: '2026-11-22T10:17:13+00:00'\n` +
+          `intake_form_draft:\n  sleep_notes: raw answers\n` +
+          `intake_first_opened_at: '2026-11-22T06:59:26+00:00'\n`,
+      );
+      const out = py(
+        `
+import yaml
+r1 = m.action_reconcile_all({})
+st = __import__("os").stat(${JSON.stringify(t.stageFile)}).st_mtime_ns
+r2 = m.action_reconcile_all({})
+st2 = __import__("os").stat(${JSON.stringify(t.stageFile)}).st_mtime_ns
+data = yaml.safe_load(open(${JSON.stringify(t.stageFile)}))
+app_intake = sorted(k for k in m._app_client_keys() if k.startswith("intake_"))
+print(json.dumps({"purged": r1["purged"], "keys": sorted(data), "rewrote_again": st != st2,
+                  "app_intake": app_intake, "app_token": data.get("app_token")}))
+`,
+        t.env,
+      );
+      const r = JSON.parse(out);
+      expect(r.purged).toEqual(["cl-911"]);
+      // The app's own keys stay, every one of them.
+      for (const k of [
+        "intake_date",
+        "intake_short_code",
+        "intake_submitted_at",
+        "intake_token",
+        "intake_token_expires_at",
+      ]) {
+        expect(r.app_intake).toContain(k);
+        expect(r.keys).toContain(k);
+      }
+      // Raw intake data the app does not project still evaporates.
+      expect(r.keys).not.toContain("intake_form_draft");
+      expect(r.keys).not.toContain("intake_first_opened_at");
+      expect(r.app_token).toBe("app-tok");
+      // Steady state: once minimised, the purge never rewrites the file, so it
+      // cannot race the app projection's own write.
+      expect(r.rewrote_again).toBe(false);
+      // The app-staged dir itself survives.
+      expect(existsSync(path.join(t.stageDir, "_app_staged.yaml"))).toBe(true);
+    },
+    PY_TEST_TIMEOUT_MS,
+  );
+});
