@@ -46,7 +46,7 @@ ingredients:
 - item: coriander powder
   qty: '1'
   unit: tsp
-- item: chana masala / garam masala
+- item: garam masala
   qty: '1'
   unit: tsp
 - item: ghee or oil
@@ -97,7 +97,7 @@ sources:
   location: Chana masala
 version: 1
 status: active
-updated_at: '2026-06-12'
+updated_at: '2026-12-08'
 updated_by: Shivani
 kcal_per_serving: 491
 kcal_total: 420

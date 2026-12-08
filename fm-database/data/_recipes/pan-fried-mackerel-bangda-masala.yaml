@@ -55,8 +55,8 @@ ingredients:
   qty: '1.5'
   unit: tbsp
 - item: salt
-  qty: '1'
-  unit: tsp
+  qty: to taste
+  unit: ''
 - item: coconut oil or rice bran oil
   qty: '3'
   unit: tbsp
@@ -120,7 +120,7 @@ nutrient_basis: ingredient_table_v1
 nutrients_computed_at: '2026-09-09'
 version: 1
 status: active
-updated_at: '2026-07-07'
+updated_at: '2026-12-08'
 updated_by: Shivani (recipe inbox)
 image:
   file: images/web/pan-fried-mackerel-bangda-masala.jpg
@@ -156,7 +156,7 @@ nutrient_lines:
   g: 23.25
 - i: 8
   key: salt
-  g: 5.6875
+  g: 0.0
 - i: 9
   key: coconut-oil
   g: 40.875

@@ -532,3 +532,112 @@ def test_remedy_tagged_avoid_in_pregnancy_reaching_the_app_fails_and_text_only_i
         {"name": "Kokum sherbet", "slug": "nope", "cautions": ["pregnancy — culinary amounts are ordinary food"]}])
     r = lc.check_stage_safety(make_ctx(tmp_path, client=c, plan={"primary_topics": ["pregnancy"]}, app=app))
     assert [x.status for x in r if x.id == "stage.remedy"] == ["FAIL", "LOOK"]
+
+
+# ── cl-911 real-plan agent run, 8 Dec 2026 ──────────────────────────────────
+
+
+def _links(tmp_path):
+    (tmp_path / "supplement_links.yaml").write_text(yaml.safe_dump({
+        "vitaone-zinc-carnosine": {"display_name": "VitaOne Gastro Zinc Carnosine", "covers": ["zinc-carnosine"]},
+        "fmn-opti-zinc": {"display_name": "FM Nutrition Opti-Zinc (zinc picolinate)", "covers": ["zinc"]},
+        "generic-c": {"display_name": "Vitamin C — iHerb (search)", "covers": ["vitamin-c"]},
+    }))
+
+
+ZINC_NOW = {"supplement_slug": "zinc", "display_name": "FM Nutrition Opti-Zinc (zinc picolinate)",
+            "dose": "1 capsule (50 mg zinc) every other day", "timing": "With dinner"}
+
+
+def test_status_reason_naming_the_old_product_fails(tmp_path):
+    _links(tmp_path)
+    plan = {"supplement_protocol": [ZINC_NOW], "status_history": [
+        {"reason": "Quick edit — zinc is now VitaOne Gastro Zinc Carnosine, one capsule with dinner"}]}
+    assert statuses(lc.check_status_reasons(make_ctx(tmp_path, plan=plan)), "text.status_reason") == ["FAIL"]
+
+
+def test_status_reason_true_to_the_plan_passes_and_history_only_looks(tmp_path):
+    _links(tmp_path)
+    plan = {"supplement_protocol": [ZINC_NOW], "status_history": [
+        {"reason": "Activated — starts 14 Dec 2026"},
+        {"reason": "Quick edit — zinc is now FM Nutrition Opti-Zinc (zinc picolinate), one capsule with dinner"},
+        {"reason": "Quick edit — zinc is now one capsule with dinner every other day"},
+        # a B-vitamin note must not read as "Vitamin C"
+        {"reason": "Your B-vitamin capsule is exactly the same as before."}]}
+    assert statuses(lc.check_status_reasons(make_ctx(tmp_path, plan=plan)), "text.status_reason") == ["PASS"]
+    plan["status_history"].append({"reason": "Rework 2026-07-05 — moved off VitaOne Gastro Zinc Carnosine"})
+    assert statuses(lc.check_status_reasons(make_ctx(tmp_path, plan=plan)), "text.status_reason") == ["LOOK"]
+
+
+def test_status_reason_cadence_the_plan_does_not_have_fails(tmp_path):
+    _links(tmp_path)
+    plan = {"supplement_protocol": [dict(ZINC_NOW, dose="1 capsule daily")], "status_history": [
+        {"reason": "Quick edit — zinc is now one capsule with dinner every other day"}]}
+    assert statuses(lc.check_status_reasons(make_ctx(tmp_path, plan=plan)), "text.status_reason") == ["FAIL"]
+
+
+def test_note_safety_threshold_in_details_only_fails(tmp_path):
+    pr = {"name": "Check your blood pressure", "client_note": "Morning and evening, written down.",
+          "details": "Use an upper-arm cuff. If a reading is 180/110 or higher, contact your doctor the same day."}
+    r = lc.check_note_safety(make_ctx(tmp_path, plan={"lifestyle_practices": [pr]}))
+    assert "FAIL" in statuses(r, "text.note_safety")
+    pr["client_note"] += "\nIf a reading is 180/110 or higher, contact your doctor the same day."
+    assert statuses(lc.check_note_safety(make_ctx(tmp_path, plan={"lifestyle_practices": [pr]})), "text.note_safety") == ["PASS"]
+
+
+def test_lab_without_due_week_drawn_with_another_fails(tmp_path):
+    plan = {"lab_orders": [{"test": "Cystatin C", "due_in_weeks": None, "reason": "Draw with the repeat creatinine below."},
+                           {"test": "Creatinine", "due_in_weeks": 2, "reason": "repeat"}]}
+    assert statuses(lc.check_lab_due_weeks(make_ctx(tmp_path, plan=plan)), "labs.due_week") == ["FAIL"]
+    plan["lab_orders"][0]["due_in_weeks"] = 2
+    assert statuses(lc.check_lab_due_weeks(make_ctx(tmp_path, plan=plan)), "labs.due_week") == ["PASS"]
+
+
+def test_breath_player_shorter_than_the_practice_fails(tmp_path):
+    app = app_with(practices=[{"id": "p6", "name": "Five minutes of slow breathing"}],
+                   breathwork={"practiceId": "p6", "name": "Slow breathing", "rounds": 6,
+                               "phases": [{"secs": 4, "action": "expand"}, {"secs": 6, "action": "shrink"}]})
+    assert statuses(lc.check_breath_length(make_ctx(tmp_path, app=app)), "practice.breath_length") == ["FAIL"]
+    app["breathwork"]["rounds"] = 30
+    assert statuses(lc.check_breath_length(make_ctx(tmp_path, app=app)), "practice.breath_length") == ["PASS"]
+
+
+def _menu_app(dish, ingredients, grocery_items):
+    return app_with(weekMenus=[{"week": 1, "days": [{"slots": [{"slot": "Lunch", "dish": dish,
+                                                               "recipe": {"title": dish, "ingredients": ingredients}}]}]}],
+                    grocery={"weeks": [{"week": 1, "items": grocery_items}]})
+
+
+def test_food_treat_on_grocery_and_dal_without_dal_fail(tmp_path):
+    app = _menu_app("Palak dal (1 bowl)", ["0.75 cup palak", "salt, to taste"],
+                    [{"item": "Lindor Chocolate (Lindor truffles, assorted)", "for": ["Treat"]}])
+    r = lc.check_food_learnings(make_ctx(tmp_path, app=app))
+    assert statuses(r, "food.grocery_treat") == ["FAIL"]
+    assert statuses(r, "food.recipe_dal") == ["FAIL"]
+    ok_app = _menu_app("Moong dal (1 bowl)", ["0.5 cup moong dal", "salt, to taste"], [{"item": "Moong dal", "for": ["Moong dal"]}])
+    assert statuses(lc.check_food_learnings(make_ctx(tmp_path, app=ok_app)), "food.grocery_treat") == ["PASS"]
+
+
+def test_grocery_still_buying_for_a_swapped_out_dish_looks(tmp_path):
+    app = _menu_app("Masala scrambled eggs (2 eggs)", ["2 eggs"], [{"item": "Eggs", "for": ["Bhurji"]}])
+    plan = {"app_menu": {"weeks": [{"week": 1, "days": [{"slots": [
+        {"slot": "Breakfast", "dish": "Masala scrambled eggs (2 eggs)", "original": "Egg bhurji (2 eggs)"}]}]}]}}
+    assert statuses(lc.check_food_learnings(make_ctx(tmp_path, plan=plan, app=app)), "food.grocery_for") == ["LOOK"]
+
+
+def test_eating_out_pick_screened_for_high_bp(tmp_path):
+    app = _menu_app("Moong dal", ["moong dal"], [])
+    plan = {"eating_out": [{"situations": [{"where": "Street food", "choose": [
+        "Masala papad", "Fruit chaat", "Fruit chaat without chaat masala"]}]}]}
+    r = lc.check_food_learnings(make_ctx(tmp_path, client={"active_conditions": ["hypertension"]}, plan=plan, app=app))
+    assert statuses(r, "food.eat_out") == ["FAIL", "LOOK"]
+
+
+def test_wall_sit_before_any_bp_reading_fails(tmp_path):
+    plan = {"lifestyle_practices": [{"name": "Wall sit for your blood pressure", "phase": None, "details": "Hold 2 min"}]}
+    assert statuses(lc.check_bp_gate(make_ctx(tmp_path, plan=plan, app=app_with(body={"latest": {}}))), "exercise.bp_gate") == ["FAIL"]
+    plan["lifestyle_practices"][0]["phase"] = 2
+    assert statuses(lc.check_bp_gate(make_ctx(tmp_path, plan=plan, app=app_with(body={"latest": {}}))), "exercise.bp_gate") == ["PASS"]
+    plan["lifestyle_practices"][0]["phase"] = None
+    app = app_with(body={"latest": {"bpSystolic": 138}})
+    assert statuses(lc.check_bp_gate(make_ctx(tmp_path, plan=plan, app=app)), "exercise.bp_gate") == ["PASS"]

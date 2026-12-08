@@ -118,6 +118,14 @@ describe("deriveBreathwork — rounds", () => {
     expect(call("4-7-8 breathing", "Do eight rounds.")!.rounds).toBe(8);
   });
 
+  it("reads 'six breaths a minute' as a pace, not six rounds (cl-911)", () => {
+    // the plan's own words: a five-minute practice played for one minute
+    const r = call("Five minutes of slow breathing", "Breathe in for 4 and out for 6, about six breaths a minute.");
+    expect(r!.rounds).toBe(30);
+    // a real count still wins
+    expect(call("Slow breathing", "Ten breaths, slowly.")!.rounds).toBe(10);
+  });
+
   it("defaults to 5 rounds when the coach gave neither", () => {
     expect(call("4-7-8 breathing")!.rounds).toBe(5);
   });

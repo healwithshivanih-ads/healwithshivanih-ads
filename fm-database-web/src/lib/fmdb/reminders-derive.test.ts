@@ -41,6 +41,21 @@ describe("deriveReminders — supplement buckets", () => {
     expect(suppTimes("before bed", "with dinner")["supp-pm"]).toBe("19:00");
   });
 
+  it("a fortnightly or weekly capsule earns no daily push (cl-911: D3 once a fortnight)", () => {
+    const p = {
+      supplement_protocol: [
+        { supplement_slug: "vitamin-d3", dose: "1 capsule (60,000 IU)", timing: "Once a fortnight, with a meal" },
+        { supplement_slug: "magnesium", dose: "2 tsp", timing: "At bedtime" },
+      ],
+    };
+    const ids = deriveReminders(p, CLIENT).map((r) => r.id);
+    expect(ids).not.toContain("supp-am");
+    expect(ids).toContain("supp-pm");
+    // every other day still gets one: most days have something to take
+    const alt = { supplement_slug: "zinc", dose: "1 capsule every other day", timing: "With breakfast" };
+    expect(deriveReminders({ supplement_protocol: [alt] }, CLIENT).map((r) => r.id)).toContain("supp-am");
+  });
+
   it("omits a bucket the plan does not use", () => {
     expect(suppTimes("with breakfast")).toEqual({ "supp-am": "08:00" });
     expect(suppTimes("at bedtime")).toEqual({ "supp-pm": "21:30" });

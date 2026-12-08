@@ -45,7 +45,18 @@ import { SqPractices, SqScenesSheet } from "./sq-practices";
 import { sqSound } from "./sq-sound";
 import { SqHome } from "./sq-home";
 import { SqDiarySheet, useSqDiary } from "./sq-diary";
-import { recipeTitle, recordDayTitle, SQ_MENU_CHANGED, SqDaySheet, SqEatingOutSheet, SqRecipeSheet, SqRecordDaySheet, SqRecordSheet } from "./sq-sheets";
+import {
+  hasPlanRules,
+  recipeTitle,
+  recordDayTitle,
+  SQ_MENU_CHANGED,
+  SqDaySheet,
+  SqEatingOutSheet,
+  SqRecipeSheet,
+  SqRecordDaySheet,
+  SqRecordSheet,
+  SqRulesSheet,
+} from "./sq-sheets";
 import { SqStartSheet, SqReadyCard } from "./sq-start";
 import { orderRows, SqOrderSheet, SqSuppsSheet, SqTripSheet, SqVitalsSheet } from "./sq-everything";
 import { SqRemindSheet } from "./sq-remind";
@@ -435,6 +446,9 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
     } else if (sheet.k === "recipe") {
       sheetTitle = recipeTitle(data, sheet.slot);
       sheetBody = <SqRecipeSheet data={data} slot={sheet.slot} />;
+    } else if (sheet.k === "rules") {
+      sheetTitle = "Your plan's rules";
+      sheetBody = <SqRulesSheet data={data} />;
     } else if (sheet.k === "eatout" && data.planRef?.eatingOut) {
       sheetTitle = sheet.where ?? "Eating out";
       sheetBody = <SqEatingOutSheet guide={data.planRef.eatingOut} where={sheet.where} open={open} />;
@@ -673,10 +687,15 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
                     />
                   </div>
                 </SqCard>
-                {data.planRef?.eatingOut && (
+                {(data.planRef?.eatingOut || hasPlanRules(data)) && (
                   <SqCard title="Your plan">
                     <div className="sq-list">
-                      <SqNavRow title="Eating out" note="What to choose and what to skip, away from home" onOpen={() => open({ k: "eatout" })} />
+                      {hasPlanRules(data) && (
+                        <SqNavRow title="Your plan's rules" note="What to have more of, less of, and what to avoid" onOpen={() => open({ k: "rules" })} />
+                      )}
+                      {data.planRef?.eatingOut && (
+                        <SqNavRow title="Eating out" note="What to choose and what to skip, away from home" onOpen={() => open({ k: "eatout" })} />
+                      )}
                     </div>
                   </SqCard>
                 )}

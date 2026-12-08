@@ -664,7 +664,7 @@ _APP_SKIP_KEYS = {"coach", "account", "token", "clientId", "planSlug", "recommen
 # Keys the v2 (Sequoya) front never renders: words in them do not reach a v2
 # client, so they are not FAILed for one (7 Dec agent run: four NO-GO FAILs on
 # FAQ / remedy-library copy a v2 client never sees).
-_V2_HIDDEN_KEYS = {"faq", "resources", "remedyLib", "remedyShelf"}
+_V2_HIDDEN_KEYS = {"faq", "resources", "remedyLib", "remedyShelf", "lessons", "principles"}  # v2 has no screen for these (8 Dec 2026)
 
 
 def app_strings(app: Optional[dict]) -> list[tuple[str, str]]:
@@ -2017,6 +2017,263 @@ def check_fasting_meds(ctx: Ctx) -> list[Result]:
     return [look("labs.fasting_meds", f"client takes {m.group(0)} and the lab prep says to fast: the instructions must "
                  "say what to do with that morning's dose (low blood sugar risk) — the prescriber's call")]
 
+# ── "Plan updated" notes vs the plan they describe ───────────────────────────
+
+_REASON_SUBJECT = re.compile(r"^(?:quick edit\s*[—–-]\s*)?(?:your\s+|the\s+)?([a-z][a-z0-9 \-]{1,40}?)\s+(?:is|are)\s+now\b", re.I)
+# a note that states what the plan IS now (a stale one is wrong today), vs history ("Rework … added X")
+_REASON_CURRENT = re.compile(r"\b(?:is|are)\s+now\b|^quick edit\b", re.I)
+# cadence phrases, grouped so "weekly" and "once a week" read as the same thing
+_CADENCE_GROUPS = (
+    ("every other day", "alternate day", "every second day"),
+    ("once a week", "weekly", "once weekly"),
+    ("twice a week",),
+    ("fortnight", "every two weeks", "every 2 weeks"),
+    ("once a month", "monthly"),
+    ("twice a day", "twice daily"),
+)
+
+
+def _cadences(text: str) -> set[int]:
+    t = text.lower()
+    return {i for i, g in enumerate(_CADENCE_GROUPS) if any(w in t for w in g)}
+
+
+def _has_phrase(folded_text: str, folded_phrase: str) -> bool:
+    return bool(folded_phrase) and re.search(rf"(?<![a-z0-9]){re.escape(folded_phrase)}(?![a-z0-9])", folded_text) is not None
+
+
+def _known_products(root: Path) -> list[tuple[str, list[str]]]:
+    """(product name, slugs it covers) from supplement_links.yaml. Names that are
+    only the generic supplement ("Vitamin C") are left out: a note may name
+    the nutrient without naming a product."""
+    links = _load_yaml(root / "supplement_links.yaml") or {}
+    out = []
+    for v in links.values() if isinstance(links, dict) else []:
+        if not (isinstance(v, dict) and v.get("display_name")):
+            continue
+        n = re.split(r"\s+[—–(]|,", str(v["display_name"]))[0].strip()
+        covers = [str(c) for c in v.get("covers") or []]
+        generic = {_fold(c.replace("-", " ")) for c in covers}
+        if len(n) >= 8 and _fold(n) not in generic:
+            out.append((n, covers))
+    return out
+
+
+def check_status_reasons(ctx: Ctx) -> list[Result]:
+    """status_history reasons render verbatim to the client as "Plan updated".
+    A product swap must not leave a note naming the OLD product, and the latest
+    note about a supplement must state the cadence the plan now has.
+    cl-911, 8 Dec 2026: a note still said "zinc is now VitaOne Gastro Zinc
+    Carnosine" after the plan moved to FM Nutrition Opti-Zinc."""
+    plan = ctx.plan or {}
+    reasons = [str(h.get("reason") or "").strip() for h in plan.get("status_history") or []]
+    reasons = [x for x in reasons if x and not x.lower().startswith("activated")]
+    if not reasons:
+        return [na("text.status_reason", "no 'Plan updated' notes")]
+    supps = [s for s in plan.get("supplement_protocol") or [] if isinstance(s, dict)]
+    plan_names = " | ".join(_fold(f"{s.get('display_name') or ''} {s.get('supplement_slug') or ''}") for s in supps)
+    # a supplement with no display_name shows a product chosen elsewhere: any product covering it may be the one
+    unnamed = {str(s.get("supplement_slug")) for s in supps if not s.get("display_name")}
+    if "products" not in ctx._cache:
+        ctx._cache["products"] = [(p, _fold(p), c) for p, c in _known_products(ctx.root)]
+    r: list[Result] = []
+    for text in reasons:
+        ft = _fold(text)
+        for prod, fp, covers in ctx._cache["products"]:
+            if not _has_phrase(ft, fp) or _has_phrase(plan_names, fp) or unnamed.intersection(covers):
+                continue
+            mk = fail if _REASON_CURRENT.search(text) else look
+            r.append(mk("text.status_reason", f"a 'Plan updated' note names {prod!r}, which the plan no longer "
+                        f"prescribes: {_short(text, 110)}", "plan.status_history[].reason: name the product in the plan"))
+            break
+    latest: dict[str, str] = {}
+    for text in reasons:
+        m = _REASON_SUBJECT.search(text)
+        if m:
+            latest[_fold(m.group(1))] = text
+    for subj, text in latest.items():
+        hit = [s for s in supps if subj and (subj in _fold(s.get("display_name")) or subj in _fold(s.get("supplement_slug")))]
+        if not hit:
+            # "your B-vitamin capsule is now … Active Total B Complex": the note names the product instead
+            ft = _fold(text)
+            hit = [s for s in supps if s.get("display_name") and _has_phrase(ft, _fold(s.get("display_name")))]
+        if not hit:
+            continue
+        cur = _cadences(" ".join(f"{s.get('dose') or ''} {s.get('timing') or ''}" for s in hit))
+        missing = sorted(_cadences(text) - cur)
+        if missing:
+            r.append(fail("text.status_reason", f"the latest 'Plan updated' note on {subj} says "
+                          f"{_CADENCE_GROUPS[missing[0]][0]!r}, the plan's dose does not: {_short(text, 110)}",
+                          "plan.status_history[].reason, or the supplement's dose"))
+    return r or [ok("text.status_reason", "every 'Plan updated' note names the product and cadence the plan now has")]
+
+
+# ── cl-911 agent run, 8 Dec 2026 ─────────────────────────────────────────────
+
+_SAFETY_LINE = re.compile(r"\b\d{2,3}\s*/\s*\d{2,3}\b|same day|\bstop\b|call your doctor|contact your doctor|see (?:a|your) doctor", re.I)
+_BP_THRESHOLD = re.compile(r"\b(\d{3})\s*/\s*(\d{2,3})\b")
+
+
+def check_note_safety(ctx: Ctx) -> list[Result]:
+    """The phone shows a practice's client_note INSTEAD of its details. A safety
+    line written only in details (a BP threshold, "stop if…", "same day")
+    never reaches the client. cl-911: "180/110 or higher … contact your
+    doctor the same day" sat in details only."""
+    r: list[Result] = []
+    for pr in (ctx.plan or {}).get("lifestyle_practices") or []:
+        note, details = str(pr.get("client_note") or ""), str(pr.get("details") or "")
+        if not note.strip() or not details.strip():
+            continue  # no note: the app shows details itself
+        name = _short(pr.get("name"), 50)
+        for a, b in _BP_THRESHOLD.findall(details):
+            if not re.search(rf"\b{a}\s*/\s*{b}\b", note):
+                r.append(fail("text.note_safety", f"{name!r}: the {a}/{b} threshold is in details only; the phone shows "
+                              "client_note", "plan.lifestyle_practices[].client_note: add the plan's own line"))
+        for sent in re.split(r"(?<=[.!?])\s+|\n", details):
+            m = _SAFETY_LINE.search(sent)
+            if not m or _BP_THRESHOLD.search(sent):
+                continue
+            word = m.group(0).lower()
+            if word not in note.lower():
+                r.append(look("text.note_safety", f"{name!r}: a safety line is in details only: {_short(sent, 110)}",
+                              "client_note replaces details on the phone"))
+                break
+    return r or [ok("text.note_safety", "every safety line in a practice's details is in its client note too")]
+
+
+def check_lab_due_weeks(ctx: Ctx) -> list[Result]:
+    """A lab order without due_in_weeks falls back to the recheck week. When its
+    reason says to draw it WITH another test, that is wrong: cl-911's
+    cystatin C ("draw with the repeat creatinine", week 2) showed at week 11."""
+    orders = [o for o in (ctx.plan or {}).get("lab_orders") or [] if isinstance(o, dict)]
+    if not orders:
+        return [na("labs.due_week", "no lab orders")]
+    r: list[Result] = []
+    for o in orders:
+        if o.get("due_in_weeks") not in (None, "", 0):
+            continue
+        reason = str(o.get("reason") or "")
+        if re.search(r"\b(?:draw|take|test|do)(?:\s+it)?\s+(?:with|alongside)\b|\balongside\b|\bsame draw\b|\bat the same time\b", reason, re.I):
+            r.append(fail("labs.due_week", f"{_short(o.get('test'), 50)!r} has no due week but its reason ties it to "
+                          f"another test: {_short(reason, 90)}", "plan.lab_orders[].due_in_weeks: the partner test's week"))
+    return r or [ok("labs.due_week", "every lab order tied to another test has its own due week")]
+
+
+def check_breath_length(ctx: Ctx) -> list[Result]:
+    """The breathing player must run as long as the practice says.
+    cl-911: "Five minutes … about six breaths a minute" played 6 rounds (1 min)."""
+    if ctx.app is None:
+        return [na("practice.breath_length", "app not loaded")]
+    b = ctx.app.get("breathwork")
+    if not isinstance(b, dict) or not b.get("rounds"):
+        return [na("practice.breath_length", "no breathing player")]
+    pr = next((p for p in ctx.app.get("practices") or [] if p.get("id") == b.get("practiceId")), {})
+    text = f"{pr.get('name') or ''} {pr.get('details') or ''} {b.get('why') or ''}"
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+             "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
+    m = re.search(r"\b(\d{1,2}|" + "|".join(words) + r")\s*(?:-\s*)?(?:min\b|mins\b|minutes?)", text, re.I)
+    if not m:
+        return [na("practice.breath_length", "the practice names no length")]
+    want = (words.get(m.group(1).lower()) or int(m.group(1))) * 60
+    cycle = sum(int(ph.get("secs") or 0) for ph in b.get("phases") or [])
+    got = int(b["rounds"]) * cycle
+    if cycle and abs(got - want) > 0.25 * want and not any(ph.get("action") == "hold" for ph in b.get("phases") or []):
+        return [fail("practice.breath_length", f"{_short(pr.get('name') or b.get('name'), 50)!r} says {want // 60} min, the "
+                     f"player runs {got // 60 or 1} min ({b['rounds']} rounds × {cycle}s)", "client-app.ts deriveBreathwork")]
+    return [ok("practice.breath_length", f"the breathing player runs about {round(got / 60)} min, as the plan says")]
+
+
+_TREAT = re.compile(r"\bchocolates?\b|\btruffles?\b|\blindor\b|\bmithai\b|\bbiscuits?\b|\bcookies?\b|\bcakes?\b"
+                    r"|\bice[- ]cream\b|\bnamkeen\b|\bpastr(?:y|ies)\b", re.I)
+_LENTIL = re.compile(r"\b(?:dal|daal|dhal|moong|mung|toor|tuvar|arhar|masoor|chana|urad|lentils?|rajma|chickpeas?|lobia|kulith|horse ?gram|matki|moth)\b", re.I)
+
+
+def check_food_learnings(ctx: Ctx) -> list[Result]:
+    """Grocery treats, dal dishes with no dal, stale grocery labels, and the
+    eating-out guide's picks for a high-BP client (cl-911, 8 Dec 2026)."""
+    if ctx.is_maintenance or not menu_strings(ctx):
+        return [na("food.grocery_treat", "no menu")]
+    r: list[Result] = []
+    # 1. a treat on a prescribed shopping list reads as an instruction to buy it
+    for g in grocery_items(ctx):
+        m = _TREAT.search(g)
+        if m:
+            r.append(fail("food.grocery_treat", f"a treat on the shopping list: {_short(g, 80)}",
+                          "the grocery file: delete the line"))
+    # 2. a dish named "dal" must open a recipe with a lentil in it
+    seen: set[str] = set()
+    slots = [s for w in (ctx.app or {}).get("weekMenus") or [] for dd in w.get("days") or [] for s in dd.get("slots") or []]
+    for d in slots:
+        dish, rec = str(d.get("dish") or ""), d.get("recipe")
+        if not re.search(r"\bdal\b|\bdaal\b", dish, re.I) or not isinstance(rec, dict) or rec.get("title") in seen:
+            continue
+        seen.add(rec.get("title"))
+        ings = " ".join(i if isinstance(i, str) else " ".join(str(v) for v in (i or {}).values() if isinstance(v, str))
+                        for i in rec.get("ingredients") or [])
+        if ings.strip() and not _LENTIL.search(ings):
+            r.append(fail("food.recipe_dal", f"{_short(dish, 50)!r} opens {rec.get('title')!r}, which has no dal or "
+                          "lentil in it", "swap the dish, or fix the catalogue recipe"))
+    # 3. after a menu swap, the grocery must not still buy for the dish that left
+    #    (the swapped-out text is kept as `original:` on the slot)
+    g = (ctx.app or {}).get("grocery") if ctx.app is not None else None
+    gone: set[str] = set()
+    now = " | ".join(_fold(d.get("dish")) for d in menu_days(ctx))
+    for w in ((ctx.plan or {}).get("app_menu") or {}).get("weeks") or []:
+        for dd in w.get("days") or []:
+            for sl in dd.get("slots") or []:
+                if sl.get("original"):
+                    gone.update(t for t in re.findall(r"[a-z]{4,}", _fold(re.sub(r"\(.*?\)", "", str(sl["original"]))))
+                                if t not in now)
+    if isinstance(g, dict) and gone:
+        stale: list[str] = []
+        for w in g.get("weeks") or []:
+            for it in w.get("items") or []:
+                for lab in (it.get("for") or []) if isinstance(it, dict) else []:
+                    words = re.findall(r"[a-z]{4,}", _fold(lab))
+                    if words and any(t in gone for t in words):
+                        stale.append(f"wk{w.get('week')} {it.get('item')} → {lab}")
+        if stale:
+            r.append(look("food.grocery_for", f"{len(stale)} shopping-list line(s) still bought for a dish swapped off the "
+                          f"menu: {'; '.join(stale[:4])}", "the grocery file: relabel, re-count or drop"))
+    # 4. the eating-out guide is client text: screen its picks for a high-BP client
+    if has_record_concept(ctx, "hypertension"):
+        for eo in (ctx.plan or {}).get("eating_out") or []:
+            for sit in eo.get("situations") or [] if isinstance(eo, dict) else []:
+                for c in sit.get("choose") or []:
+                    t = str(c)
+                    m = _SALTY.search(t)
+                    if m and _not_negated(t, m.start()) and re.search(r"\b(?:little|less|light|easy on|go easy)\b", t[:m.start()], re.I):
+                        r.append(look("food.eat_out", f"high-BP client, eating-out pick keeps a little {m.group(0)!r}: {_short(t, 80)}"))
+                    elif m and _not_negated(t, m.start()):
+                        r.append(fail("food.eat_out", f"high-BP client, eating-out pick has {m.group(0)!r}: {_short(t, 80)}"))
+                    elif re.search(r"\bbhel\b|\bchaat\b|sev puri|pani puri|dahi puri", t, re.I) and not re.search(r"chaat masala|black salt|kala namak", t, re.I):
+                        r.append(look("food.eat_out", f"high-BP client, a street-food pick usually dressed with chaat masala "
+                                      f"or black salt: {_short(t, 80)}", "say 'no chaat masala' in the pick"))
+    return r or [ok("food.grocery_treat", "no treats on the list; dal dishes have dal; grocery labels match the menu")]
+
+
+def check_bp_gate(ctx: Ctx) -> list[Result]:
+    """An isometric hold for blood pressure (wall sit) needs home BP readings
+    first: the catalogue's own rule is "unmeasured BP gets no holds". cl-911's
+    wall sit was due on Day 1 with no reading on file."""
+    holds = [p for p in (ctx.plan or {}).get("lifestyle_practices") or []
+             if re.search(r"wall[- ]?sit|wall[- ]squat|isometric|plank hold", f"{p.get('name')} {p.get('details')}", re.I)]
+    holds = [p for p in holds if has_record_concept(ctx, "hypertension") or re.search(r"blood pressure|\bbp\b", str(p.get("name")), re.I)]
+    if not holds:
+        return [na("exercise.bp_gate", "no isometric hold for blood pressure")]
+    body = (ctx.app or {}).get("body") or {}
+    latest = body.get("latest") or {}
+    has_bp = bool(latest.get("bpSystolic")) or any((h or {}).get("bpSystolic") for h in body.get("history") or [])
+    has_bp = has_bp or bool(ctx.client.get("bp_systolic"))
+    r = []
+    for p in holds:
+        if p.get("phase") in (None, 1, "1") and not has_bp:
+            r.append(fail("exercise.bp_gate", f"{_short(p.get('name'), 50)!r} starts in phase 1 and no BP reading is on file",
+                          "plan.lifestyle_practices[].phase: 2 (after the home BP log), per the exercise's hypertension caution"))
+    return r or [ok("exercise.bp_gate", "isometric holds start after BP readings exist")]
+
+
+
 # (check, moments it runs at)
 CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_lifecycle, MOMENTS),
@@ -2045,6 +2302,12 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_plan_coverage, MOMENTS),
     (check_maintenance_app, ("maintenance",)),
     (check_fasting_meds, MOMENTS),
+    (check_status_reasons, MOMENTS),
+    (check_note_safety, MOMENTS),
+    (check_lab_due_weeks, ("launch", "maintenance")),
+    (check_breath_length, MOMENTS),
+    (check_food_learnings, ("launch",)),
+    (check_bp_gate, ("launch",)),
 ]
 
 

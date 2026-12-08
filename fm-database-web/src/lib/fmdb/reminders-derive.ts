@@ -14,6 +14,7 @@
  */
 
 import { timingSlot } from "@/lib/fmdb/client-app-format";
+import { supplementCadence } from "@/lib/fmdb/practice-kind";
 import { remedySlots, REMEDY_SLOT_LABEL, type RemedySlot } from "@/lib/fmdb/remedy-slots";
 import { isGrowingTreeEnabled } from "@/app/app/[token]/growing-tree-flag";
 import { DIARY_REMINDERS, diaryPhase, parseDiaryConfig } from "@/lib/fmdb/food-diary";
@@ -120,6 +121,10 @@ export function deriveReminders(
   let amSlot: number | null = null;
   let pmSlot: number | null = null;
   for (const s of protocol) {
+    // A weekly / fortnightly / monthly capsule never earns a DAILY push: cl-911
+    // got an 08:00 "Morning supplements" every day for a fortnightly D3.
+    const every = supplementCadence(asStr(s.dose), asStr(s.timing))?.cadence;
+    if (every === "weekly" || every === "fortnightly" || every === "monthly") continue;
     const slot = timingSlot(asStr(s.timing)).slot;
     if (slot <= 3) amSlot = amSlot === null ? slot : Math.min(amSlot, slot);
     else pmSlot = pmSlot === null ? slot : Math.min(pmSlot, slot);

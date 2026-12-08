@@ -23,12 +23,15 @@ describe("buildLabCheckpoints — each lab order at its own due week", () => {
     const list = buildLabCheckpoints(base);
     expect(list.map((c) => c.label)).toEqual(["Week 0", "Week 2", "Week 8", "Week 11", "Week 12"]);
     expect(list[1]).toMatchObject({ sub: "First retest", value: "Creatinine", state: "next" });
-    expect(list[3].value).toBe("Cystatin");
+    // whole names: "Cystatin" / "Complete" alone read as nothing on the phone
+    expect(list[3].value).toBe("Cystatin C");
+    expect(list[2].value).toBe("Complete blood count");
   });
 
   it("orders due at the plan's end join the full-panel row", () => {
     const last = buildLabCheckpoints(base).at(-1)!;
-    expect(last.value).toMatch(/Homocysteine · Uric/);
+    expect(last.value).toMatch(/Homocysteine · Uric acid/);
+    expect(last.sub).toBe("Final retest");
     expect(last.value).toMatch(/full review with your coach/);
   });
 

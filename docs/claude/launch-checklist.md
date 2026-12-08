@@ -81,8 +81,10 @@ or plans; it reports and the coach decides.
 | `text.coach_name` | no coach name on client screens: "Coach" or the brand | same (the coach card itself excepted) | Auto |
 | `text.free_call` | never "free call" | same | Auto |
 
-The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib` or `remedyShelf`, so text checks skip those keys when `appShell` is `v2`.
+The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib`, `remedyShelf`, `lessons` or `principles`, so text checks skip those keys when `appShell` is `v2`.
 | `text.status_history` | every `status_history[].reason` reads right to the client: it renders verbatim as "Plan updated". Lab values, slugs, stock politics = FAIL; every other non-activation reason = LOOK (still true? client voice?) | `plan.status_history` | Auto + LOOK |
+| `text.status_reason` | a "Plan updated" note never names a product the plan no longer prescribes (FAIL when the note says what the plan IS now: "X is now …" or a Quick edit; LOOK on older history), and the latest note on a supplement states the cadence its dose now has. cl-911: "zinc is now VitaOne Gastro Zinc Carnosine" after the swap to Opti-Zinc | `status_history` vs `supplement_protocol` names + `supplement_links.yaml` product names | Auto |
+| `text.note_safety` | the phone shows a practice's `client_note` INSTEAD of `details`, so a BP threshold (FAIL) or a stop / same-day / see-your-doctor line (LOOK) written only in `details` never reaches the client (cl-911: "180/110 … contact your doctor the same day") | plan `lifestyle_practices[].details` vs `client_note` | Auto |
 
 ### 4. Menu and food
 
@@ -105,6 +107,10 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib` or `remedyS
 | `food.dairy` | a dairy-reacting client (allergy, lactose, `unsure`) sees no dairy the record rules out; recipe ingredients count too | `plan/dairy.py::text_is_dairy_safe` on dishes + recipe ingredients; `unsure` = LOOK | Auto |
 | `food.potassium` | kidney or potassium risk (K > 5, eGFR < 60, a sartan / pril / spironolactone): no coconut water (FAIL), other high-potassium foods looked at | record labs + `match_drugs` | Auto + LOOK |
 | `food.swap` | every meal slot with other dishes offers "Swap this meal" | App: `mealExtra[slot].swaps` | Auto |
+| `food.grocery_treat` | no treat on the shopping list (chocolate, truffles, mithai, biscuits, cake, namkeen): a prescribed list reads as "buy this" (cl-911: Lindor, which the plan says to cut) | grocery items | Auto |
+| `food.recipe_dal` | a dish named "dal" opens a recipe with a lentil in it (the catalogue Palak dal is spinach only) | App: slot `dish` vs `recipe.ingredients` | Auto |
+| `food.grocery_for` | after a menu swap the list no longer buys for the dish that left (eggs for "Bhurji", cucumber for "Kachumber") | grocery `for` labels vs `app_menu` slots' `original:` | LOOK |
+| `food.eat_out` | high-BP client: the eating-out guide's picks carry no hidden salt (FAIL; "very little soy sauce" = LOOK) and street food (bhel, chaat) says "no chaat masala" (LOOK) | plan `eating_out[].situations[].choose` | Auto |
 
 ### 5. Exercise
 
@@ -116,6 +122,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib` or `remedyS
 | `exercise.screen` | nothing blocked for this client (FAIL); pain-region and age notes (LOOK) | `exercise_screen.py::screen_exercise` against the record **plus implied conditions** | Auto + LOOK |
 | `exercise.caution` | a matched caution that names a level is prescribed at that level (hypertension → `BP` on `wall-squat-hold`); other cautions: is the modification in the note? | caution `modification` vs plan `level` | Auto + LOOK |
 | `exercise.app` | a player per linked practice, and the movement practice on the Practices tab | App: `exerciseSessions`, `practices` | Auto |
+| `exercise.bp_gate` | an isometric hold for BP (wall sit) does not start in phase 1 before any BP reading is on file: the exercise's own rule is "unmeasured BP gets no holds" | plan practice `phase` vs App `body.latest/history` BP, `client.yaml#bp_systolic` | Auto |
 
 ### 6. Practices, day timeline, rituals
 
@@ -126,6 +133,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib` or `remedyS
 | `practice.band` | each practice lands in a time-of-day band, not "anytime", unless intended | App: `practices[].part` (`practice-kind.ts::partOfDay`) | LOOK |
 | `practice.when` | the label matches the kind (a weekly practice labelled "Daily") | App: `practices[].kind/when` (`client-app.ts::practiceWhen`) | LOOK |
 | `practice.resource` | a breathing resource teaches the breath prescribed (4-7-8 card vs 4-in / 6-out) | App: `resources[].title` vs practice text | Auto |
+| `practice.breath_length` | the breathing player runs as long as the practice says, within 25% (cl-911: "five minutes … about six breaths a minute" played 6 rounds = 1 minute) | App: `breathwork.rounds × phases` vs "N minutes" in the practice | Auto |
 | `ritual.contra` | no morning ritual contraindicated for this client (warm ghee water: dyslipidemia / fatty liver; soaked raisins: diabetes / metabolic syndrome) — remove it **and** add the slug to `client.yaml#declined_remedies`, or the engine re-adds it | catalogue `contraindications` through `supplement_clash.condition_clashes` + `food_cautions.remedy_contraindication_hits`, record + implied conditions | Auto |
 | `ritual.fit` | each ritual is there for something this client has (`morning_rituals.py` matched cl-911's on stress / acidity, none on BP) | catalogue `indications` vs plan topics | LOOK |
 | `ritual.morning_drink` | a morning drink, if the coach expects one | plan remedies with a waking / morning timing | LOOK |
@@ -159,6 +167,7 @@ The v2 (Sequoya) front never renders `faq`, `resources`, `remedyLib` or `remedyS
 | `labs.body_age` | body age shows once results are shared | App: `sq.results.bodyAge` | Auto (LOOK) |
 | `labs.fasting_meds` | a client on a sugar-lowering medicine with a fasting test is told how to handle the dose that morning | `match_drugs` class vs order `fasting_required` | LOOK |
 | `labs.bp_screen` | high BP → aldosterone + renin ordered, referred or on file | plan `lab_orders`, `referrals`, markers | Auto (LOOK) |
+| `labs.due_week` | a lab order whose reason says to draw it WITH another test has that test's `due_in_weeks` (cl-911's cystatin C fell back to week 11 instead of week 2) | plan `lab_orders[]` | Auto |
 
 ### 9. App surfaces and printing
 
@@ -239,6 +248,22 @@ Each finding also says where the fix belongs:
 - **plan**: the coach's call.
 
 The assistant fixes code and checklist errors. Plan and client-data changes go to the coach.
+
+**Agent questions not automated yet** (cl-911 real-plan run, 8 Dec 2026). Agents ask these
+every run until a check covers them:
+- Is a BP medicine on the record for a client with raised BP? An empty list hides the drug
+  screens (grapefruit with amlodipine).
+- Is the protein target moderate while a kidney test is open (creatinine or uric acid
+  flagged high, cystatin C pending)? `day_targets.py` cuts only at creatinine > 1.3.
+- Can the client book the plan's NEXT test? A "Rebook" of the whole baseline panel is not it.
+- Are result ranges for the client's sex? The catalogue's haematocrit, RBC and haemoglobin
+  bands are female.
+- Do the plan's "every day" food adds (curd, flaxseed) appear on the menu and the list?
+- Does each recipe sheet match the menu portion (2 eggs, ~120 g meat), not the recipe's
+  "serves 2"?
+- Does each exercise note agree with its steps and video ("turns and tilts" on a chin-tuck
+  video), and carry the matched caution's modification (breathe out, trunk above parallel)?
+- Does every "before your blood test" rule also pause strength work and isometric holds?
 
 ## Adding a check
 

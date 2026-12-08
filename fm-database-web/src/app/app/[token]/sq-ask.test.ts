@@ -562,6 +562,13 @@ describe("eating out, with the coach's guide on the plan", () => {
     expect(c.buttons?.map((b) => b.to)).toEqual(["eatout", "coach"]);
   });
 
+  it("asking for the plan's rules opens the rules sheet, when the plan has some", () => {
+    const withRules = ctx({ dataOver: { guidelines: [{ id: "p3", name: "Avoid ibuprofen", kind: "guideline" }] } });
+    expect(ask("what are my rules", withRules)).toBe("OPEN rules");
+    expect(ask("what should I avoid", withRules)).toBe("OPEN rules");
+    expect(ask("what are my rules", ctx({ dataOver: { guidelines: [] } }))).not.toBe("OPEN rules");
+  });
+
   it("asking for the guide opens it", () => {
     expect(ask("is there a list of what I can eat when eating out", withGuide())).toBe("OPEN eatout");
   });
