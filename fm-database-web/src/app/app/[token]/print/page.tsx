@@ -1,13 +1,15 @@
 /**
  * /app/<token>/print — the client's next seven days on paper: the menu, every
  * recipe on it, and the shopping list. `?show=menu|recipes|grocery` (comma-
- * separated) narrows it; no `show` prints all three. `?week=N` prints that whole
+ * separated) narrows it, `?show=all` prints all three; no `show` asks first, with
+ * big buttons, so nobody prints everything when they wanted the list. `?week=N` prints that whole
  * menu week instead of the next seven days.
  *
  * Plain English, for the client themself; the bilingual cook's copy stays at
  * /kitchen-sheet. Pure render from loadClientAppData() + buildPrintPack(), no
  * app chrome, the same isolated print surface as /keepsake and /kitchen-sheet.
  */
+import type { CSSProperties } from "react";
 import { cookies } from "next/headers";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
 import { buildPrintPack, parseSections, parseWeek, type PrintSection } from "@/lib/fmdb/print-pack";
@@ -28,12 +30,26 @@ const TITLES: Record<PrintSection, string> = {
   grocery: "Your shopping list",
 };
 
-const CHOICES: { label: string; show?: PrintSection }[] = [
-  { label: "Everything" },
-  { label: "Menu", show: "menu" },
-  { label: "Recipes", show: "recipes" },
-  { label: "Shopping list", show: "grocery" },
+/** Shopping list first: it is what most people come here for. */
+const CHOICES: { label: string; show: PrintSection | "all"; note: string; button: string }[] = [
+  { label: "Shopping list", show: "grocery", note: "What to buy, ticked off as you shop", button: "Print the shopping list" },
+  { label: "Recipes", show: "recipes", note: "How to cook each dish on your menu", button: "Print the recipes" },
+  { label: "Menu", show: "menu", note: "What to eat at each meal, day by day", button: "Print the menu" },
+  { label: "Everything", show: "all", note: "Menu, recipes and shopping list together: the longest", button: "Print everything" },
 ];
+
+const pill = (on: boolean, big = true): CSSProperties => ({
+  display: "inline-block",
+  padding: big ? "10px 16px" : "7px 13px",
+  borderRadius: 999,
+  border: `1.5px solid ${FOREST}`,
+  background: on ? FOREST : "#fff",
+  color: on ? "#fff" : FOREST,
+  fontWeight: 700,
+  fontSize: big ? 15 : 13.5,
+  textDecoration: "none",
+  fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+});
 
 function dayName(d: { dow: string; dateLabel?: string }) {
   return d.dateLabel ? `${d.dow} ${d.dateLabel}` : d.dow;
@@ -82,14 +98,17 @@ export default async function PrintPage({
   const week = parseWeek(weekRaw, data.weekMenus);
   const pack = buildPrintPack(data.weekMenus, data.grocery, week);
   const sections = parseSections(show);
-  const href = (o: { show?: PrintSection | null; week?: number | null }) => {
+  // No `show` yet: ask what to print before showing any of it, so nobody
+  // prints all ~15 pages when they wanted the 2-page shopping list (8 Dec 2026).
+  const chosen = !!show;
+  const href = (o: { show?: PrintSection | "all" | null; week?: number | null }) => {
     const q = new URLSearchParams();
     if (o.show) q.set("show", o.show);
     if (o.week != null) q.set("week", String(o.week));
     const qs = q.toString();
     return `/app/${token}/print${qs ? `?${qs}` : ""}`;
   };
-  const oneShow = sections.length === 1 ? sections[0] : null;
+  const current = CHOICES.find((c) => (c.show === "all" ? sections.length === 3 : sections.length === 1 && sections[0] === c.show)) ?? CHOICES[3];
   const weekChoices: { label: string; week: number | null }[] = [
     { label: "Next 7 days", week: null },
     ...data.weekMenus.map((w) => ({ label: `Week ${w.week}`, week: w.week })),
@@ -97,8 +116,23 @@ export default async function PrintPage({
   const first = pack.days[0];
   const last = pack.days[pack.days.length - 1];
   const span = first && last ? `${dayName(first)} to ${dayName(last)}` : "";
-  const heading =
-    sections.length === 1 ? TITLES[sections[0]] : "Your week: menu, recipes and shopping list";
+  const heading = !chosen
+    ? "What would you like to print?"
+    : sections.length === 1
+      ? TITLES[sections[0]]
+      : "Your week: menu, recipes and shopping list";
+
+  const daysNav = weekChoices.length > 2 && (
+
+          <nav className="no-print" aria-label="Which days" style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <span style={{ fontSize: 14, color: MUTED, marginRight: 2 }}>Days:</span>
+            {weekChoices.map((c) => (
+              <a key={c.label} href={href({ show: chosen ? current.show : null, week: c.week })} aria-current={c.week === week ? "true" : undefined} style={pill(c.week === week, false)}>
+                {c.label}
+              </a>
+            ))}
+          </nav>
+  );
 
   return (
     <main
@@ -148,47 +182,40 @@ export default async function PrintPage({
           {week != null ? ` · Week ${week}` : ""}
           {span ? ` · ${span}` : ""}
         </p>
-        <div className="no-print" style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <KitchenSheetPrintButton label="Print or save as PDF" />
-        </div>
-        <nav className="no-print" aria-label="What to print" style={{ marginTop: 12, fontSize: 14, color: MUTED }}>
-          Print:{" "}
-          {CHOICES.map((c, i) => {
-            const on = c.show ? sections.length === 1 && sections[0] === c.show : sections.length === 3;
-            return (
-              <span key={c.label}>
-                {i > 0 ? " · " : ""}
-                {on ? (
-                  <b style={{ color: INK }}>{c.label}</b>
-                ) : (
-                  <a href={href({ show: c.show, week })} style={{ color: FOREST }}>
-                    {c.label}
-                  </a>
-                )}
-              </span>
-            );
-          })}
-        </nav>
-        {weekChoices.length > 2 && (
-          <nav className="no-print" aria-label="Which days" style={{ marginTop: 8, fontSize: 14, color: MUTED }}>
-            Days:{" "}
-            {weekChoices.map((c, i) => (
-              <span key={c.label}>
-                {i > 0 ? " · " : ""}
-                {c.week === week ? (
-                  <b style={{ color: INK }}>{c.label}</b>
-                ) : (
-                  <a href={href({ show: oneShow, week: c.week })} style={{ color: FOREST }}>
-                    {c.label}
-                  </a>
-                )}
-              </span>
-            ))}
-          </nav>
+        {!chosen && daysNav}
+        {chosen && (
+          <>
+            <nav className="no-print" aria-label="What to print" style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {CHOICES.map((c) => (
+                <a key={c.label} href={href({ show: c.show, week })} aria-current={c === current ? "true" : undefined} style={pill(c === current)}>
+                  {c.label}
+                </a>
+              ))}
+            </nav>
+            {daysNav}
+            <div className="no-print" style={{ marginTop: 16 }}>
+              <KitchenSheetPrintButton label={current.button} />
+            </div>
+          </>
         )}
       </header>
 
-      {sections.includes("menu") && (
+      {!chosen && (
+        <nav aria-label="What to print" style={{ display: "grid", gap: 12 }}>
+          {CHOICES.map((c) => (
+            <a
+              key={c.label}
+              href={href({ show: c.show, week })}
+              style={{ display: "block", padding: "16px 18px", borderRadius: 14, border: `1.5px solid ${FOREST}`, textDecoration: "none", color: INK, background: c.show === "grocery" ? "#f1f6f2" : "#fff" }}
+            >
+              <span style={{ display: "block", fontSize: 18, fontWeight: 700, color: FOREST }}>{c.label} →</span>
+              <span style={{ display: "block", fontSize: 14, color: MUTED, marginTop: 3 }}>{c.note}</span>
+            </a>
+          ))}
+        </nav>
+      )}
+
+      {chosen && sections.includes("menu") && (
         <section>
           {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Menu</h2>}
           {pack.days.map((d) => (
@@ -205,7 +232,7 @@ export default async function PrintPage({
         </section>
       )}
 
-      {sections.includes("recipes") && (
+      {chosen && sections.includes("recipes") && (
         <section className={sections[0] !== "recipes" ? "pr-break" : undefined} style={{ marginTop: 28 }}>
           {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Recipes</h2>}
           <div className="pr-cols pr-recipes">
@@ -245,7 +272,7 @@ export default async function PrintPage({
         </section>
       )}
 
-      {sections.includes("grocery") && (
+      {chosen && sections.includes("grocery") && (
         <section className={sections[0] !== "grocery" ? "pr-break" : undefined} style={{ marginTop: 28 }}>
           {sections.length > 1 && <h2 style={{ fontSize: 20, color: FOREST, margin: "0 0 12px" }}>Shopping list</h2>}
           <p style={{ color: MUTED, fontSize: 13, margin: "0 0 12px" }}>Quantities are for one person: multiply for the family pot.</p>

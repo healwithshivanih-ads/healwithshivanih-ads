@@ -123,5 +123,7 @@ describe("print pack", () => {
     expect(parseSections("grocery")).toEqual(["grocery"]);
     expect(parseSections("grocery,menu")).toEqual(["menu", "grocery"]);
     expect(parseSections("nonsense")).toEqual(["menu", "recipes", "grocery"]);
+    // The print page's "Everything" button.
+    expect(parseSections("all")).toEqual(["menu", "recipes", "grocery"]);
   });
 });
