@@ -51,6 +51,7 @@ steps:
   a blender carafe and process until the dates and almonds have fully dissolved.
 - Pour into a large mug and drink warm.
 servings: '2'
+serving_portion: {qty: 1, unit: glass}
 prep_time_min: 25
 cook_time_min: 5
 approx_kcal_per_serving: 211

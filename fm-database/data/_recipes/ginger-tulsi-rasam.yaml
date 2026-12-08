@@ -91,6 +91,7 @@ steps:
 - Ladle into bowls, garnish with coriander, and serve hot — drink directly from the
   bowl or spoon over plain rice.
 servings: 3–4
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 good_for:

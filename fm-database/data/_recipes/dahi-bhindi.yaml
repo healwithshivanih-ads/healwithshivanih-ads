@@ -84,6 +84,7 @@ steps:
   so the okra absorbs the sauce.
 - Garnish with fresh coriander and serve hot with phulka or steamed rice.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 25
 good_for:

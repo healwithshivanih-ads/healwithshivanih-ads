@@ -59,6 +59,7 @@ steps:
   pressing firmly on the vegetables with the back of a spoon to extract all the flavour.
 - Cool and refrigerate for up to 1 week, or freeze for up to 1 month.
 servings: '3.5'
+serving_portion: {qty: 2, unit: bowl}
 prep_time_min: 15
 cook_time_min: 70
 approx_kcal_per_serving: 148

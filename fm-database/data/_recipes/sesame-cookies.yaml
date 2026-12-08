@@ -76,6 +76,7 @@ steps:
   will be soft and will firm as they cool.
 - 'Flax egg alternative: blend 1 tbsp ground flaxseeds with 3 tbsp water for 2 minutes.'
 servings: '24'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 12
 approx_kcal_per_serving: 85

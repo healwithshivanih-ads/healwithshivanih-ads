@@ -66,6 +66,7 @@ steps:
   puree the ginger pieces.
 - Ladle into 2 bowls and finish with a small drizzle of cream or coconut milk.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 15
 approx_kcal_per_serving: 239

@@ -64,6 +64,7 @@ steps:
   dry and crumbly.
 - Finish with a big handful of coriander. Eat with roti or on its own.
 servings: '2'
+serving_portion: {qty: 1.5, unit: piece}
 prep_time_min: 10
 cook_time_min: 12
 approx_kcal_per_serving: 183

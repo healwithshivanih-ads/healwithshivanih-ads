@@ -74,6 +74,7 @@ steps:
 - Fold in the peanuts and coriander at the very end so they stay crunchy.
 - Serve immediately.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 0
 approx_kcal_per_serving: 214

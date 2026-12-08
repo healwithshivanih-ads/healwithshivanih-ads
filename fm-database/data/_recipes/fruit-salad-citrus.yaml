@@ -49,6 +49,7 @@ steps:
 - Allow to sit for 20–30 minutes so the flavours mingle, then serve as a standalone
   meal.
 servings: '1'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 152

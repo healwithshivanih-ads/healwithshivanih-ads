@@ -64,6 +64,7 @@ steps:
 - Divide between 2 dessert cups or eat from a single large bowl. Finish with a dash
   of freshly grated nutmeg on top.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 110

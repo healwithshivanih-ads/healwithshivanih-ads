@@ -84,6 +84,7 @@ steps:
   minutes, stirring frequently, until the coconut is lightly golden and the mixture
   is dry and fragrant. Serve hot with rice or appam.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 25
 good_for:

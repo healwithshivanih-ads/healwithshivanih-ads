@@ -57,6 +57,7 @@ steps:
   deeply golden and the juices at the bone run clear.
 - Rest for 5 minutes, squeeze over the remaining lemon and serve.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 35
 cook_time_min: 50
 protein_g: 31.5

@@ -68,6 +68,7 @@ steps:
 - Discard the bay leaves and blend smooth and thick. Season, then serve drizzled with
   olive oil and fresh dill.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 approx_kcal_per_serving: 166

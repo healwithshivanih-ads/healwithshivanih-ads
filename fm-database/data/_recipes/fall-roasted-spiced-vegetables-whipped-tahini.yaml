@@ -82,6 +82,7 @@ steps:
   with water (2 tbsp at a time) if a pourable consistency is desired.'
 - Serve the roasted vegetables immediately with the tahini sauce alongside for dipping.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 40
 approx_kcal_per_serving: 435

@@ -68,6 +68,7 @@ steps:
 - Add lemon juice and chaat masala, toss again, then taste and adjust salt or lemon.
   Top with coriander leaves and serve immediately while still warm.
 servings: '4'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 5
 cook_time_min: 15
 good_for:

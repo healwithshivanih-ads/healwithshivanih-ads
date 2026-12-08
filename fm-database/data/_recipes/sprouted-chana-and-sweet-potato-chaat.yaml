@@ -57,6 +57,7 @@ steps:
 - Sprinkle with more chaat masala, drizzle with the tamarind chutney and finish with
   the roasted cumin powder. Serve straight away.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 0
 approx_kcal_per_serving: 254

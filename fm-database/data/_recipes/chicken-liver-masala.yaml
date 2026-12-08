@@ -68,6 +68,7 @@ steps:
   and just cooked through — do not overcook or it turns tough.
 - Sprinkle garam masala and coriander, toss once, and serve hot.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 18
 protein_g: 44.3

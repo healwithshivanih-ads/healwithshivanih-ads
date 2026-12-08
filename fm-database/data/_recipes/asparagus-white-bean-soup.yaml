@@ -66,6 +66,7 @@ steps:
 - Remove from heat, stir in the fresh lemon juice, and ladle into 2 bowls. Serve with
   lemon wedges and black pepper.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 100

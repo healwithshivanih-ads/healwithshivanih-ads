@@ -60,6 +60,7 @@ steps:
 - Dress with lemon juice, roasted cumin, rock salt and the oil if using.
 - Serve straight away; it weeps if it stands.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 12
 cook_time_min: 0
 approx_kcal_per_serving: 138

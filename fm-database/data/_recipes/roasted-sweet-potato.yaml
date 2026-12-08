@@ -56,6 +56,7 @@ steps:
 - Sprinkle with chaat masala and a squeeze of lemon juice.
 - Toss once and serve warm as a side or snack.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 25
 protein_g: 2.3

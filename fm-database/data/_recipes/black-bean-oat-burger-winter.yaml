@@ -55,6 +55,7 @@ steps:
   pan-fry over medium heat for 5–7 minutes per side until well browned.
 - Serve over a steamed salad bowl, with rice and chutney, or in your preferred format.
 servings: '2'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 10
 cook_time_min: 20
 approx_kcal_per_serving: 205

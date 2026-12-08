@@ -47,8 +47,8 @@ const PIECE_DRY_G: [RegExp, number][] = [
   [/\bpuri\b|poori/, 20],
 ];
 /** One katori of cooked dal ≈ 30 g dry; of cooked grain ≈ 45 g dry. */
-const DAL_PER_BOWL_G = 30;
-const GRAIN_PER_BOWL_G = 45;
+export const DAL_PER_BOWL_G = 30;
+export const GRAIN_PER_BOWL_G = 45;
 const KHICHDI_PER_BOWL_G = 60;
 /** One cup of cooked sabzi ≈ 150 g raw vegetable. */
 const VEG_PER_BOWL_G = 150;
@@ -138,8 +138,21 @@ export function menuPortion(portion: string | undefined): Portion | null {
     const head = menuPortion(portion!.slice(0, tilde).replace(/[\s,;]+$/, ""));
     if (head) return head;
   }
+  // "150 g tofu + 1 cup": two portions joined; the first one that names a
+  // unit we read wins. Read whole, the 150 multiplied the cup — 1,300 g of
+  // carbs on one dinner (menu-grams sweep, 8 Dec 2026).
+  if ((portion || "").includes("+")) {
+    for (const part of portion!.split("+")) {
+      const p = menuPortion(part);
+      if (p) return p;
+    }
+    return null;
+  }
   const t = (portion || "").toLowerCase().replace(/½/g, "0.5").replace(/¼/g, "0.25").trim();
   if (!t) return null;
+  // "250 ml" is a glass and a quarter.
+  const ml = t.match(/^(\d+(?:\.\d+)?)\s*ml\b/);
+  if (ml) return { qty: parseFloat(ml[1]) / 200, unit: "glass" };
   const num = (() => {
     const f = t.match(/(\d+)\s*\/\s*(\d+)/);
     if (f) return parseInt(f[1], 10) / parseInt(f[2], 10);
@@ -153,9 +166,17 @@ export function menuPortion(portion: string | undefined): Portion | null {
   if (/\bcups?\b/.test(t)) return { qty: (num ?? 1) * size, unit: "bowl", asGlass: (num ?? 1) * size * 0.8 };
   if (/\b(bowls?|katoris?|plates?|servings?)\b/.test(t)) return { qty: (num ?? 1) * size, unit: "bowl" };
   if (/\b(glass|glasses|mugs?)\b/.test(t)) return { qty: (num ?? 1) * size, unit: "glass" };
+  // "a small handful" of a snack mix: about a quarter cup. (A plain food's
+  // handful is weighed in plain-foods.ts before this is reached.)
+  if (/\bhandfuls?\b/.test(t)) return { qty: (num ?? 1) * size * 0.25, unit: "bowl" };
   if (/\b(tbsp|tablespoons?)\b/.test(t)) return { qty: num ?? 1, unit: "tbsp" };
   if (/\b(tsp|teaspoons?)\b/.test(t)) return { qty: (num ?? 1) / 3, unit: "tbsp" };
   if (/^\d+(?:\.\d+)?$/.test(t) || /\b(pieces?|pcs?|nos?)\b/.test(t)) return num ? { qty: num, unit: "piece" } : null;
+  // "1 medium", "2 small": a count of whole foods (a banana, an apple).
+  if (num && /^\d+(?:\.\d+)?\s+(small|medium|large|big)\b/.test(t)) return { qty: num * size, unit: "piece" };
+  // "2 eggs", "3 rotis", "1 fillet": a count of the named thing — never a
+  // weight or volume ("120 g", "1 l").
+  if (num && /^\d+(?:\.\d+)?\s+(?!(?:g|gm|gms|grams?|kg|mg|ml|l|litres?|liters?|oz|kcal|cal)\b)[a-z]/.test(t)) return { qty: num, unit: "piece" };
   return null;
 }
 
@@ -163,7 +184,16 @@ export function menuPortion(portion: string | undefined): Portion | null {
  *  compared (then the grams are not scaled and the meal reads "about"). */
 export function portionFactor(serving: Portion | null | undefined, menu: Portion | null): number | null {
   if (!serving || !menu) return null;
-  const qty = serving.unit === menu.unit ? menu.qty : serving.unit === "glass" && menu.asGlass ? menu.asGlass : null;
+  // A drink served by the glass, asked for by the bowl ("lassi, 1 small
+  // bowl"): a bowl holds about 0.8 of a glass, as a cup does.
+  const qty =
+    serving.unit === menu.unit
+      ? menu.qty
+      : serving.unit === "glass" && menu.asGlass
+        ? menu.asGlass
+        : serving.unit === "glass" && menu.unit === "bowl"
+          ? menu.qty * 0.8
+          : null;
   if (qty === null) return null;
   const f = qty / serving.qty;
   return Number.isFinite(f) && f > 0 ? f : null;

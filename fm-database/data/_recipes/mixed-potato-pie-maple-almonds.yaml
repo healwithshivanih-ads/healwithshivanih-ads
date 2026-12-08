@@ -80,6 +80,7 @@ steps:
   scatter the chopped maple almonds over the top, and allow to cool slightly before
   slicing.
 servings: '6'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 20
 cook_time_min: 55
 approx_kcal_per_serving: 276

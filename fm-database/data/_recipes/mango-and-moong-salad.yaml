@@ -44,6 +44,7 @@ steps:
 - Add the chilli sauce and salt and toss lightly.
 - Chill, and eat within an hour of mixing.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 123

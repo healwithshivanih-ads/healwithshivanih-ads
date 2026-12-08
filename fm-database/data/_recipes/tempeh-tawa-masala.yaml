@@ -90,6 +90,7 @@ steps:
 - Squeeze lemon juice over the top, garnish with fresh coriander, and serve hot with
   roti or as a bowl with cucumber slices on the side.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 20
 good_for:

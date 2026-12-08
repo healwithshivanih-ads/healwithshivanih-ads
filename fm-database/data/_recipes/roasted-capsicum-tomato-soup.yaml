@@ -55,6 +55,7 @@ steps:
 - Return to the heat, stir in the Worcestershire sauce and salt, and simmer about
   5 minutes. Serve hot, with hot sauce if you like it fiery.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 approx_kcal_per_serving: 72

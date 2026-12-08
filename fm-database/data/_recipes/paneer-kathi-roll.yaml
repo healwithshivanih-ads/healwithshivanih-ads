@@ -58,6 +58,7 @@ steps:
 - Warm the rotis, spread green chutney, and pile the paneer filling along one edge.
 - Roll up tightly, halve and serve hot.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 8
 cook_time_min: 6
 protein_g: 13.5

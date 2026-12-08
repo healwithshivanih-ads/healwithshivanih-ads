@@ -75,6 +75,7 @@ steps:
   lemon juice and tamarind chutney, and toss well.
 - Taste, adjust salt and lemon, and serve immediately at room temperature.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 10
 good_for:

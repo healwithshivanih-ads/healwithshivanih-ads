@@ -38,6 +38,7 @@ steps:
 - Cook uncovered for 1 more minute if needed to reduce any excess liquid.
 - Serve warm.
 servings: '2'
+serving_portion: {qty: 0.5, unit: bowl}
 one_line: Cooked Apple With Nutmeg And Ghee — a simple, home-style Indian recipe.
 attribution:
   author: Shivani Hari

@@ -53,6 +53,7 @@ steps:
   just set.
 - Fold through the coriander off the heat and serve hot.
 servings: '2'
+serving_portion: {qty: 1.5, unit: piece}
 prep_time_min: 6
 cook_time_min: 7
 approx_kcal_per_serving: 141

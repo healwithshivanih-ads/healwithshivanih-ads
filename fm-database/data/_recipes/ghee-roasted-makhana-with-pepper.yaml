@@ -51,6 +51,7 @@ steps:
 - Spread on a plate to cool for 2–3 minutes — they crisp up further as they cool.
   Serve immediately or store in an airtight container for up to 2 days.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 2
 cook_time_min: 12
 good_for:

@@ -72,6 +72,7 @@ steps:
 - Drizzle 1 tsp of honey over each apple just before serving if desired. Eat with
   a steak knife and fork.
 servings: '4'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 30
 approx_kcal_per_serving: 229

@@ -70,6 +70,7 @@ steps:
 - Uncover, raise heat briefly to dry off any moisture. Stir in grated coconut if using.
 - Garnish with fresh coriander and serve warm with roti or rice.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 110

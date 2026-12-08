@@ -69,6 +69,7 @@ steps:
   5-6 min).
 - Finish with fresh coriander. Serve warm with rice or millet.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 15
 approx_kcal_per_serving: 280

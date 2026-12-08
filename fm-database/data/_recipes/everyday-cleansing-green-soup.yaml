@@ -65,6 +65,7 @@ steps:
 - Season with salt and pepper, ladle into bowls, and serve topped with toasted sunflower
   seeds if desired.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 12
 approx_kcal_per_serving: 88

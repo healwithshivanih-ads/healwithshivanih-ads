@@ -46,6 +46,7 @@ steps:
 - Let the salad rest for 20–30 minutes before eating.
 - Serve on its own as a complete light meal.
 servings: '1'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 132

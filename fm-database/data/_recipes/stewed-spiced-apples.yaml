@@ -1,5 +1,6 @@
 slug: stewed-spiced-apples
 name: Stewed Spiced Apples
+serving_portion: {qty: 3, unit: bowl}
 meal_type:
 - breakfast
 - snack

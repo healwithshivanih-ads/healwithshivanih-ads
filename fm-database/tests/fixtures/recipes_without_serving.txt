@@ -1,0 +1,10 @@
+# Recipes that had no serving a menu portion can be compared with on 8 Dec 2026.
+# This list may only SHRINK (test_menu_grams_catalogue.py): give a recipe a
+# serving_portion and remove its line. Never add one.
+calamus-root-ghee-ayurvedic
+everyday-digestive-salts
+fall-salts-herb-blend
+licorice-ghee-ayurvedic
+spring-salts
+winter-salts
+

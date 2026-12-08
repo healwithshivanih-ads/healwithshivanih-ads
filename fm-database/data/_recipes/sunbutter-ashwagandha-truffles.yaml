@@ -76,6 +76,7 @@ steps:
   before the coating sets, if desired.
 - Refrigerate until firm and keep chilled until serving.
 servings: '12'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 20
 cook_time_min: 0
 approx_kcal_per_serving: 152

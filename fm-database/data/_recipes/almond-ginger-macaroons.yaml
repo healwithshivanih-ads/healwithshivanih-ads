@@ -73,6 +73,7 @@ steps:
 - Bake for 8–10 minutes until lightly browned, then cool completely on the sheet before
   removing.
 servings: '12'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 10
 approx_kcal_per_serving: 82

@@ -51,6 +51,7 @@ steps:
 - Spread the egg filling over two bread slices and close with the other two.
 - Press gently, halve and serve; toast lightly if you prefer it warm.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 6
 cook_time_min: 10
 protein_g: 10.1

@@ -43,6 +43,7 @@ steps:
 - Seed sprouts are usually eaten raw. To be on the safe side, dip them in hot water
   for 10–15 seconds first, especially after a few days in the fridge.
 servings: '4'
+serving_portion: {qty: 0.5, unit: bowl}
 prep_time_min: 5
 cook_time_min: 0
 approx_kcal_per_serving: 15

@@ -69,6 +69,7 @@ steps:
 - Reheat and serve topped with spring onion greens, a little grated carrot and a few
   sprouts.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 20
 approx_kcal_per_serving: 181

@@ -63,6 +63,7 @@ steps:
   on medium heat for another 10 minutes.
 - Season with salt and pepper and serve in 2 bowls topped with fresh cilantro.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 30
 approx_kcal_per_serving: 163

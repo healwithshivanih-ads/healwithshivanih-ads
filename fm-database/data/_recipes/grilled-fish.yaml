@@ -55,6 +55,7 @@ steps:
   and flaky.
 - Squeeze the remaining lemon over the top and serve hot.
 servings: '2'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 25
 cook_time_min: 12
 protein_g: 38.4

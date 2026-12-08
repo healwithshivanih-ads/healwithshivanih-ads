@@ -68,6 +68,7 @@ steps:
   cool. Dash with ume plum vinegar and toss to coat.'
 - Serve the soup in wide bowls, garnished with a handful of ume pumpkin seeds.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 45
 approx_kcal_per_serving: 235

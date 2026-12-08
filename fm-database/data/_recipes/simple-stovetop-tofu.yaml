@@ -50,6 +50,7 @@ steps:
   yeast, then the tamari, and toss with the spatula until every cube is well coated.
 - Serve warm over steamed kale or a steamed salad bowl.
 servings: '3'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 5
 cook_time_min: 15
 approx_kcal_per_serving: 186

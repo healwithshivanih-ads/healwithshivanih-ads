@@ -90,6 +90,7 @@ steps:
   Sprinkle in garam masala, adjust salt, and cook for 1 more minute.
 - Finish with fresh coriander and serve hot with roti or rice.
 servings: 3–4
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 30
 cook_time_min: 25
 good_for:

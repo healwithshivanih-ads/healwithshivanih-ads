@@ -82,6 +82,7 @@ steps:
 - Pile the roasted vegetables over the spinach and drizzle with the tahini dressing.
   Serve warm, with extra dressing on the side.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 25
 approx_kcal_per_serving: 381

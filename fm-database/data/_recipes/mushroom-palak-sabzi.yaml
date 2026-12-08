@@ -62,6 +62,7 @@ steps:
 - Add the chopped spinach and toss on high heat till it wilts, about 3 to 4 minutes.
 - Cook off any extra moisture so the sabzi is dry, and serve hot with roti.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 12
 cook_time_min: 15
 protein_g: 7

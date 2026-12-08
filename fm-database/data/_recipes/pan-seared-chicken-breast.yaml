@@ -55,6 +55,7 @@ steps:
   the centre is no longer pink.
 - Rest for 3 minutes off the heat, squeeze over the remaining lemon, slice and serve.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 25
 cook_time_min: 10
 protein_g: 42.8

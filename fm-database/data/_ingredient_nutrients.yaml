@@ -87,6 +87,8 @@ _meta:
   # name and silently drop a safety flag. See `wheat-roti` for the worked example.
   # chaat-masala is a BLEND: its per_100g is an approximation of a mixed masala at
   # the 1-2 g a recipe uses, not a measured figure for any one brand.
+# kcal (360) sits below 4P+4C+9F (461): 39 g of the 43 g carbs is dietary fibre, which is
+# counted in carbs but gives little energy (IFCT 2017 / USDA carom-seed profile). Macros left as authored.
 ajwain:
   category: spice
   basis: dry
@@ -336,6 +338,8 @@ arugula:
     g_per_cup: 20
     g_per_piece: null
     g_per_leaf: 0.5
+# kcal (47) sits below 4P+4C+9F (59): 5.4 g of the 11 g carbs is fibre. 47 kcal / 3.27 P / 10.5 C /
+# 0.15 F / 5.4 fibre is USDA (globe artichoke, raw), so the row is correct.
 artichoke:
   category: vegetable
   basis: raw
@@ -661,6 +665,8 @@ basil-fresh:
     g_per_cup: 24
     g_per_piece: null
     g_per_leaf: 0.5
+# kcal (313) sits below 4P+4C+9F (406): 26.3 g of the 75 g carbs is fibre. 313 kcal is USDA
+# (laurel leaf, dried: 7.61 P / 74.97 C / 8.36 F / 26.3 fibre), so the row is correct.
 bay-leaf:
   category: spice
   basis: dry
@@ -889,6 +895,8 @@ bread-whole-wheat:
   basis: as_consumed
   aliases:
   - whole-wheat bread
+  - whole wheat toast
+  - whole-wheat toast
   - whole wheat bread
   - wholewheat bread
   - whole-grain bread
@@ -1155,6 +1163,8 @@ cabbage:
     g_per_cup: 89
     g_per_piece: null
     g_per_leaf: 20
+# kcal (228) sits below 4P+4C+9F (433): ~37 g of the 58 g carbs is fibre, and the protein is partly
+# indigestible. 228 kcal / 19.6 P / 57.9 C / 13.7 F is USDA (cocoa, dry powder, unsweetened).
 cacao:
   category: other
   basis: dry
@@ -1511,7 +1521,7 @@ makhana:
     vit_c_mg: 0
     omega3_mg: 0
   density:
-    g_per_cup: 25
+    g_per_cup: 14
     g_per_piece: 0.5
     g_per_leaf: null
 mushroom-button:
@@ -1702,7 +1712,6 @@ chickpeas:
   aliases:
   - chickpeas
   - dried chickpeas
-  - roasted chickpeas
   - chana
   per_100g:
     kcal: 378
@@ -3981,6 +3990,8 @@ moong-dal:
     g_per_cup: 200
     g_per_piece: null
     g_per_leaf: null
+# kcal (64) sits below 4P+4C+9F (83): USDA (drumstick leaves, raw) lists exactly 64 kcal with
+# 9.4 P / 8.28 C / 1.4 F / 2.0 fibre, because USDA uses food-specific energy factors. Row is correct.
 moringa-leaves:
   category: leafy
   basis: raw
@@ -5783,6 +5794,8 @@ val-beans:
     g_per_cup: 200
     g_per_piece: null
     g_per_leaf: null
+# kcal (288) sits ABOVE 4P+4C+9F (52): this row is vanilla EXTRACT, ~35 % alcohol by volume, and ethanol
+# carries 7 kcal/g (USDA: 288 kcal / 12.65 C). Macros and kcal are both correct for the extract.
 vanilla:
   category: condiment
   basis: as_consumed
@@ -6761,3 +6774,247 @@ sev:
     g_per_cup: 40
     g_per_piece: null
     g_per_leaf: null
+# 2026-12-08 menu-grams sweep: plain foods that menus serve but the table lacked (sources in each comment).
+# brazil-nuts: USDA SR (nuts, brazilnuts, dried, unblanched); 1 oz = 6 kernels = ~4.7 g. Soaking changes water, not per-kernel macros.
+brazil-nuts:
+  category: nut_seed
+  basis: as_consumed
+  aliases:
+  - brazil nuts
+  - brazil nut
+  - soaked brazil nuts
+  - soaked brazil nut
+  per_100g:
+    kcal: 659
+    protein_g: 14.3
+    carbs_g: 11.7
+    fat_g: 67.1
+    fibre_g: 7.5
+    iron_mg: 2.4
+    calcium_mg: 160
+    magnesium_mg: 376
+    zinc_mg: 4.1
+    potassium_mg: 659
+    folate_ug: 22
+    b12_ug: 0
+    vit_d_ug: 0
+  density:
+    g_per_cup: 133
+    g_per_piece: 4.7
+# guava: USDA SR (guavas, common, raw); a medium Indian guava ~100 g.
+guava:
+  category: fruit
+  basis: raw
+  aliases:
+  - guava
+  - guavas
+  per_100g:
+    kcal: 68
+    protein_g: 2.55
+    carbs_g: 14.3
+    fat_g: 0.95
+    fibre_g: 5.4
+    iron_mg: 0.26
+    calcium_mg: 18
+    magnesium_mg: 22
+    zinc_mg: 0.23
+    potassium_mg: 417
+    folate_ug: 49
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 228
+  density:
+    g_per_cup: 165
+    g_per_piece: 100
+# papaya: USDA SR (papayas, raw); 1 cup of 1-inch pieces = 145 g.
+papaya:
+  category: fruit
+  basis: raw
+  aliases:
+  - papaya
+  - ripe papaya
+  - papaya cubes
+  per_100g:
+    kcal: 43
+    protein_g: 0.47
+    carbs_g: 10.8
+    fat_g: 0.26
+    fibre_g: 1.7
+    iron_mg: 0.25
+    calcium_mg: 20
+    magnesium_mg: 21
+    zinc_mg: 0.08
+    potassium_mg: 182
+    folate_ug: 37
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 61
+  density:
+    g_per_cup: 145
+# kiwi: USDA SR (kiwifruit, green, raw); 1 cup sliced = 177 g; 1 medium = ~75 g.
+kiwi:
+  category: fruit
+  basis: raw
+  aliases:
+  - kiwi
+  - kiwifruit
+  - kiwi fruit
+  per_100g:
+    kcal: 61
+    protein_g: 1.14
+    carbs_g: 14.7
+    fat_g: 0.52
+    fibre_g: 3.0
+    iron_mg: 0.31
+    calcium_mg: 34
+    magnesium_mg: 17
+    zinc_mg: 0.14
+    potassium_mg: 312
+    folate_ug: 25
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 93
+  density:
+    g_per_cup: 177
+    g_per_piece: 75
+# amla (fresh fruit, not amla-powder): NIN/ICMR composition table for Indian gooseberry; a medium fruit ~30 g.
+# Vitamin C is left out on purpose: published figures range ~250-600 mg and none is pinned here.
+amla:
+  category: fruit
+  basis: raw
+  aliases:
+  - amla
+  - fresh amla
+  - indian gooseberry
+  - amla fruit
+  per_100g:
+    kcal: 58
+    protein_g: 0.5
+    carbs_g: 13.7
+    fat_g: 0.1
+    fibre_g: 3.4
+    iron_mg: 1.2
+    calcium_mg: 50
+    b12_ug: 0
+    vit_d_ug: 0
+  density:
+    g_per_piece: 30
+# buttermilk: USDA SR (buttermilk, fluid, cultured, lowfat). This is UNDILUTED; home chaas is often thinned
+# with water, so a glass can read up to ~2x high on protein/carbs.
+buttermilk:
+  category: dairy
+  basis: as_consumed
+  aliases:
+  - buttermilk
+  - chaas
+  - chhaas
+  - chaach
+  - spiced buttermilk
+  - masala chaas
+  - mattha
+  per_100g:
+    kcal: 40
+    protein_g: 3.31
+    carbs_g: 4.79
+    fat_g: 0.88
+    fibre_g: 0
+    iron_mg: 0.03
+    calcium_mg: 116
+    magnesium_mg: 11
+    zinc_mg: 0.42
+    potassium_mg: 151
+    folate_ug: 5
+    b12_ug: 0.46
+    vit_d_ug: 0
+  density:
+    g_per_cup: 245
+# puffed-rice: USDA SR (cereals ready-to-eat, puffed rice, plain). Eaten as served, so basis as_consumed and a
+# cup is ~14 g (never converted from a cooked cup).
+puffed-rice:
+  category: grain
+  basis: as_consumed
+  aliases:
+  - puffed rice
+  - murmura
+  - mamra
+  - kurmura
+  - muri
+  - puffed rice cereal
+  per_100g:
+    kcal: 402
+    protein_g: 6.0
+    carbs_g: 88.8
+    fat_g: 0.6
+    fibre_g: 1.1
+    b12_ug: 0
+    vit_d_ug: 0
+  density:
+    g_per_cup: 14
+# popcorn: USDA SR (popcorn, air-popped); 1 cup = 8 g. Oil/butter popcorn would be higher in fat.
+popcorn:
+  category: grain
+  basis: as_consumed
+  aliases:
+  - popcorn
+  - air-popped popcorn
+  - air popped popcorn
+  - plain popcorn
+  per_100g:
+    kcal: 387
+    protein_g: 12.9
+    carbs_g: 77.8
+    fat_g: 4.5
+    fibre_g: 14.5
+    b12_ug: 0
+    vit_d_ug: 0
+  density:
+    g_per_cup: 8
+# corn-flakes: USDA SR (cereals ready-to-eat, corn flakes, plain); 1 cup = 28 g.
+corn-flakes:
+  category: grain
+  basis: as_consumed
+  aliases:
+  - corn flakes
+  - cornflakes
+  - corn flake cereal
+  per_100g:
+    kcal: 357
+    protein_g: 7.5
+    carbs_g: 84.1
+    fat_g: 0.4
+    fibre_g: 3.3
+    b12_ug: 0
+    vit_d_ug: 0
+  density:
+    g_per_cup: 28
+# roasted-chana: dry-roasting only drives off residual moisture, so per-100 g = the chickpeas entry above.
+# basis as_consumed (eaten as served, NOT a dry weight that a cooked cup converts from); a cup is ~120 g.
+roasted-chana:
+  category: dal_legume
+  basis: as_consumed
+  aliases:
+  - roasted chana
+  - bhuna chana
+  - roasted chickpeas
+  - dry roasted chana
+  - roasted gram
+  - roasted kala chana
+  - roasted bengal gram
+  per_100g:
+    kcal: 378
+    protein_g: 20.5
+    carbs_g: 63.0
+    fat_g: 6.0
+    fibre_g: 12.2
+    iron_mg: 4.3
+    calcium_mg: 57
+    magnesium_mg: 79
+    zinc_mg: 2.8
+    potassium_mg: 718
+    folate_ug: 557
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 4
+    omega3_mg: 100
+  density:
+    g_per_cup: 120

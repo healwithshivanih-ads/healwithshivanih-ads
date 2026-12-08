@@ -23,6 +23,7 @@ import { weeklyGenerationPaused } from "@/lib/fmdb/weekly-generation-pause";
 import { clientIsLapsed, lapsedRefusal } from "@/lib/fmdb/engagement";
 import { withFsRetry } from "@/lib/fmdb/fs-retry";
 import { generateGroceryListAction } from "./grocery";
+import { gramsToReview, type GramsFinding } from "@/lib/fmdb/menu-grams";
 
 export interface PendingWeekMenu {
   week: number;
@@ -30,7 +31,12 @@ export interface PendingWeekMenu {
   change_note: string;
   generated_at: string;
   inputs_summary?: string;
+  /** Meals whose grams don't add up, found by the drafter's grams check
+   *  (scripts/menu_grams_audit.py) — a wrong recipe match or a portion the
+   *  app reads wrong. Shown at review so they are fixed BEFORE approval. */
+  grams_audit?: GramsFinding[];
 }
+
 
 interface PlanDoc {
   slug?: string;
@@ -633,6 +639,7 @@ export async function weeklyMenuQueueAction(withinDays = 3): Promise<
     onTravel: boolean; // target week overlaps a travel/maintenance override
     travelNote?: string;
     changeNote?: string;
+    gramsIssues?: number; // meals whose grams don't add up in the pending draft
     dormantDays?: number; // set when auto-draft is PAUSED (client not opening the app)
     coachPaused?: boolean; // set when the COACH paused weekly generation for them
     firstMenu?: boolean; // plan is live with NO menu at all — build its first two weeks
@@ -767,6 +774,7 @@ export async function weeklyMenuQueueAction(withinDays = 3): Promise<
         onTravel: !!travelNote,
         travelNote: travelNote ?? undefined,
         changeNote: pending?.change_note,
+        gramsIssues: gramsToReview(pending).length || undefined,
         // generate-week-menu.py can only ADD a week to a menu that exists, so
         // an empty one must go through the first-menu build instead (cron).
         firstMenu: weeks.length === 0,

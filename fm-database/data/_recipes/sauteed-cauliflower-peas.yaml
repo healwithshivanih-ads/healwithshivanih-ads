@@ -65,6 +65,7 @@ steps:
 - Uncover, raise the heat and dry off the moisture so the florets brown lightly.
 - Finish with fresh coriander and serve hot.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 12
 cook_time_min: 18
 protein_g: 4.4

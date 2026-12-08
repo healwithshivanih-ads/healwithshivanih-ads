@@ -61,6 +61,7 @@ steps:
 - Add the lemon juice, salt, green chilli and chaat masala and toss well.
 - Serve straight away. A soup and a little paneer make it a full meal.
 servings: '3'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 142

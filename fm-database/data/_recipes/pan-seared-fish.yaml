@@ -52,6 +52,7 @@ steps:
 - Flip once and cook the second side for 2-3 minutes until just cooked through.
 - Finish with a squeeze of lemon and serve straight from the pan.
 servings: '2'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 20
 cook_time_min: 8
 protein_g: 36.5

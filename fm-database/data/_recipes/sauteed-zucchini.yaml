@@ -60,6 +60,7 @@ steps:
   with a little bite.
 - Do not overcook or it will turn watery; finish with fresh coriander and serve hot.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 8
 cook_time_min: 10
 protein_g: 3.1

@@ -69,6 +69,7 @@ steps:
 - Once the quinoa is cool, pour the dressing over it and toss well with a fork.
 - Serve garnished with fresh parsley, on its own or alongside hummus.
 servings: 3-4
+serving_portion: {qty: 1.5, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 approx_kcal_per_serving: 318

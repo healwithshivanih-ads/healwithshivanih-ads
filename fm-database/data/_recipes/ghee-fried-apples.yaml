@@ -45,6 +45,7 @@ steps:
   tender.
 - Transfer to a bowl and serve warm.
 servings: '1'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 5
 cook_time_min: 7
 approx_kcal_per_serving: 206

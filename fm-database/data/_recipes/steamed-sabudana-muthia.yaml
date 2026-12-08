@@ -71,6 +71,7 @@ steps:
   inserted in the centre comes out clean.
 - Rest for 2 minutes before unmoulding. Serve warm with green chutney.
 servings: 3–4 (makes about 12 muthia)
+serving_portion: {qty: 4, unit: piece}
 prep_time_min: 20
 cook_time_min: 20
 good_for:

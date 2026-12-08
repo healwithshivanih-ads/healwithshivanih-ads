@@ -771,3 +771,16 @@ def test_protein_target_with_a_high_flagged_creatinine(tmp_path):
 
 def test_dal_check_knows_val_dal_is_a_lentil():
     assert lc._LENTIL.search("val dal (field beans), soaked")
+
+
+def test_grams_audit_fails_a_meal_the_app_counts_wrong(tmp_path):
+    # cl-911, 8 Dec 2026 / the menu-grams sweep: a "+"-joined portion read as 150 cups.
+    def week(dish_slot):
+        return [{"week": 1, "days": [{"dow": "Mon", "slots": [dish_slot]}]}]
+    bad = {"slot": "Dinner", "components": [{"title": "Toor dal", "portion": "150 bowls"}]}
+    res = lc.check_grams_audit(make_ctx(tmp_path, app={"weekMenus": week(bad)}))
+    assert "FAIL" in statuses(res, "food.grams_audit")
+    good = {"slot": "Dinner", "components": [{"title": "Toor dal", "portion": "1 bowl"}, {"title": "whole-wheat roti", "portion": "2"}]}
+    res = lc.check_grams_audit(make_ctx(tmp_path, app={"weekMenus": week(good)}))
+    assert statuses(res, "food.grams_audit") == ["PASS"]
+    assert statuses(lc.check_grams_audit(make_ctx(tmp_path, app={})), "food.grams_audit") == ["N/A"]

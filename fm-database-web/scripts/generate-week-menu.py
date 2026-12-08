@@ -234,6 +234,38 @@ def _check_days(days: list, target: dict) -> tuple[list[dict], list[str]]:
     return totals, misses
 
 
+def _grams_audit(days: list) -> list[dict]:
+    """Every drafted meal through the grams check (menu_grams_audit.py): a line
+    the app would count wrong — a seasoned recipe for a plain food, a portion
+    it misreads, a meal that adds up to an impossible figure. Recorded on the
+    pending menu for the coach, and the high ones go to the fix-up pass."""
+    try:
+        from menu_grams_audit import audit_components
+
+        mm = _menu_macros()
+        out: list[dict] = []
+        for i, d in enumerate(days):
+            for sl in (d.get("slots") or []) if isinstance(d, dict) else []:
+                if not isinstance(sl, dict):
+                    continue
+                comps = mm.split(str(sl.get("dish") or ""))
+                for f in audit_components(mm, comps, str(sl.get("slot") or "")):
+                    if f["severity"] in ("high", "medium"):
+                        out.append({"day": i + 1, "slot": str(sl.get("slot") or ""), **f})
+        return out
+    except Exception as e:  # noqa: BLE001 — never block a draft on the check itself
+        print(f"[week-menu] grams audit failed: {e}", file=sys.stderr)
+        return []
+
+
+def _grams_misses(findings: list[dict]) -> list[str]:
+    return [
+        f"Day {f['day']} {f['slot']}: '{f['line']}' — {f['detail']}. Rewrite that item with one plain "
+        "portion the app can read (e.g. '1 cup', '2 pieces', '1 small bowl', '2 tbsp') and the food named plainly."
+        for f in findings if f["severity"] == "high"
+    ]
+
+
 def _nutrient_targets_block(client: dict, target_week: int | None = None, pattern: str | None = None) -> list[str]:
     """Prompt lines: protein/fibre floors + lab-driven nutrient emphasis."""
     dt_lines = _day_target_lines(client, target_week, pattern)
@@ -854,6 +886,7 @@ def main() -> None:
     fix_resp = None
     if dt_target:
         totals, misses = _check_days(tool_input["days"], dt_target)
+        misses = misses + _grams_misses(_grams_audit(tool_input["days"]))
         if misses:
             fix_user = (
                 user
@@ -880,6 +913,7 @@ def main() -> None:
                     fix_menu_days(fixed["days"], _cut)
                     if any(isinstance(d, dict) and (d.get("slots") or []) for d in fixed["days"]):
                         new_totals, new_misses = _check_days(fixed["days"], dt_target)
+                        new_misses = new_misses + _grams_misses(_grams_audit(fixed["days"]))
                         if len(new_misses) <= len(misses):
                             tool_input = fixed
                             totals, misses = new_totals, new_misses
@@ -899,6 +933,10 @@ def main() -> None:
             added = []
         target_check = {"days": totals, "misses": misses, "sides_added": added}
 
+    grams_audit = _grams_audit(tool_input["days"])
+    if grams_audit:
+        print(f"[week-menu] {len(grams_audit)} meal(s) with grams that don't add up", file=sys.stderr)
+
     # re-read the plan fresh (avoid clobbering concurrent panel edits)
     plan = yaml.safe_load(pf.read_text()) or {}
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -913,6 +951,10 @@ def main() -> None:
         am["seasonal_refreshed_at"] = now_iso[:10]
         am["synced_from"] = "seasonal_auto"
         am["synced_at"] = now_iso
+        if grams_audit:
+            am["grams_audit"] = grams_audit  # no approval step here: launch check reads it
+        else:
+            am.pop("grams_audit", None)
         plan["app_menu"] = am
         plan.pop("app_menu_pending", None)
         change_note = str(tool_input.get("change_note") or "").strip()
@@ -924,6 +966,7 @@ def main() -> None:
             "generated_at": now_iso,
             "inputs_summary": f"{len(feedback)} feedback signals, {len(edits)} coach edits",
             **({"target_check": target_check} if target_check else {}),
+            **({"grams_audit": grams_audit} if grams_audit else {}),
         }
         change_note = plan["app_menu_pending"]["change_note"]
     write_text_atomic(pf, yaml.safe_dump(plan, sort_keys=False, width=100, allow_unicode=True))

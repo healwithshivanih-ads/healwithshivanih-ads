@@ -73,6 +73,7 @@ steps:
 - Uncover, add the tamarind and roasted coconut, and keep cooking on medium until
   completely dry and clinging.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 20
 cook_time_min: 35
 approx_kcal_per_serving: 587

@@ -59,6 +59,7 @@ steps:
 - Flip and cook the vegetable side for a minute or two until set, then serve hot with
   chutney.
 servings: '2'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 10
 cook_time_min: 15
 protein_g: 0.9

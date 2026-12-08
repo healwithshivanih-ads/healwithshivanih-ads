@@ -64,6 +64,7 @@ steps:
   for 3–4 minutes.
 - Scatter with garam masala and coriander before serving.
 servings: '2'
+serving_portion: {qty: 2, unit: piece}
 prep_time_min: 12
 cook_time_min: 15
 approx_kcal_per_serving: 234

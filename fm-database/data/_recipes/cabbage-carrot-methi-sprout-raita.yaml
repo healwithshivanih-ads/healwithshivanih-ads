@@ -57,6 +57,7 @@ steps:
 - Add salt, cover and cook 1–2 minutes.
 - Cool slightly, then stir into the curd and serve straight away.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 5
 approx_kcal_per_serving: 175

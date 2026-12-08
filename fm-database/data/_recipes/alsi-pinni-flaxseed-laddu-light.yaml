@@ -61,6 +61,7 @@ steps:
 - Arrange on a tray and rest for 15 minutes so they firm up before storing in an airtight
   tin.
 servings: 12–14 small laddus
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 15
 cook_time_min: 20
 good_for:

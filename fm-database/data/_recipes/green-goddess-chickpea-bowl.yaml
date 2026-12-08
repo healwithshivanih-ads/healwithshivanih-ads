@@ -83,6 +83,7 @@ steps:
 - Sprinkle the remaining salt (1/8 tsp) evenly over both bowls.
 - Drizzle the green goddess dressing generously over each bowl and serve immediately.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 15
 good_for:

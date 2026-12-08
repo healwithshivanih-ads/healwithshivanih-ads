@@ -1,5 +1,6 @@
 slug: whole-roast-chicken-portion
 name: Whole-Roast Chicken Portion
+serving_portion: {qty: 1, unit: piece}
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption

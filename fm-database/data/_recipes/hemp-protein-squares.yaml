@@ -60,6 +60,7 @@ steps:
 - Keep refrigerated until ready to eat; wrap individually in wax paper for on-the-go
   snacking.
 servings: '6'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 10
 cook_time_min: 0
 approx_kcal_per_serving: 165

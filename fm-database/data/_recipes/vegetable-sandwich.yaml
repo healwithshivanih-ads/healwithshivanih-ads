@@ -60,6 +60,7 @@ steps:
 - Close with the remaining slices, press gently, halve and serve. Toast in a pan or
   sandwich press if you like.
 servings: '2'
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 8
 cook_time_min: 0
 protein_g: 3.3

@@ -70,6 +70,7 @@ steps:
   10 minutes, stirring occasionally; stir in the mashed tomato and cook a minute more.
 - Blend smooth. Serve topped with a little cream, croutons and spring onion greens.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 30
 approx_kcal_per_serving: 446

@@ -67,6 +67,7 @@ steps:
 - Ladle into 4 bowls, top each with 1/4 cup of Roasted Chickpeas and a small drizzle
   of oil.
 servings: '4'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 approx_kcal_per_serving: 284

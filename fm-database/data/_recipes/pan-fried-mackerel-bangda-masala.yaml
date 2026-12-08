@@ -75,6 +75,7 @@ steps:
   and the flesh is cooked through — it should flake near the backbone.
 - Serve immediately with lime wedges and thinly sliced onion rings.
 servings: 2–3
+serving_portion: {qty: 1, unit: piece}
 prep_time_min: 20
 cook_time_min: 15
 good_for:

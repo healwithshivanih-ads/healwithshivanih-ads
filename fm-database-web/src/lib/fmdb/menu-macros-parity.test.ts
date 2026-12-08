@@ -28,6 +28,9 @@ const MEALS: { title: string; portion?: string }[][] = [
   // cl-911, 8 Dec 2026: a "no … masala" plain snack and a spoonful add-on.
   [{ title: "Pomegranate seeds", portion: "small bowl, ~4 tbsp" }, { title: "plain dry-roasted chana, no salt or chaat masala", portion: "small handful" }],
   [{ title: "Dal fry", portion: "1 bowl" }, { title: "plain curd with 2 tbsp ground flaxseed (alsi)", portion: "1 bowl, no salt" }],
+  // the menu-grams sweep (8 Dec 2026): "+" portions, ml, "1 medium", cooked grain, a light food's cup.
+  [{ title: "Tofu & capsicum sabzi", portion: "150 g tofu + 1 cup" }, { title: "Banana", portion: "1 medium" }],
+  [{ title: "foxtail millet cooked soft", portion: "1 cup" }, { title: "Roasted makhana", portion: "1 cup" }, { title: "milk", portion: "250 ml" }],
 ];
 
 describe("menu grams: app and drafter agree", () => {

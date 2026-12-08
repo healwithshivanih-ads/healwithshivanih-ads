@@ -66,6 +66,7 @@ steps:
   with salt and black pepper.
 - Warm through, finish with a squeeze of lemon and serve hot.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 protein_g: 9.1

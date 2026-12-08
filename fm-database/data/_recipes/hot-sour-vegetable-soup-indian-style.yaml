@@ -96,6 +96,7 @@ steps:
 - Taste and adjust the sourness (more vinegar) or heat (more black pepper) to your
   preference. Ladle into bowls and finish with spring onion greens and coriander.
 servings: 3–4
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 20
 good_for:

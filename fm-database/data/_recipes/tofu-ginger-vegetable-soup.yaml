@@ -102,6 +102,7 @@ steps:
 - Stir in the scallions and cilantro just before serving.
 - Add red pepper flakes to taste for a gentle heat.
 servings: 3–4
+serving_portion: {qty: 2, unit: bowl}
 prep_time_min: 20
 cook_time_min: 50
 good_for:

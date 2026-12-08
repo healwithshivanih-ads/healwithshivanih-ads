@@ -86,6 +86,7 @@ steps:
 - Take off the heat, add the remaining cracked pepper and lemon juice, toss well,
   and finish with fresh coriander. Serve hot.
 servings: 3–4 as a side
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 good_for:

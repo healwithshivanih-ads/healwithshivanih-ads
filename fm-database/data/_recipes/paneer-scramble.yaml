@@ -55,6 +55,7 @@ steps:
 - Toss gently over low heat for 2–3 minutes, just until warmed through.
 - Fold in the coriander off the heat.
 servings: '2'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 6
 cook_time_min: 6
 approx_kcal_per_serving: 331

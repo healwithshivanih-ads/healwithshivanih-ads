@@ -78,6 +78,7 @@ steps:
   will wilt and soften but retain their colour.
 - Taste, adjust salt, and serve hot.
 servings: 3–4
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 15
 cook_time_min: 30
 good_for:

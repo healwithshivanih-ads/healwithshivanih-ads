@@ -50,6 +50,7 @@ steps:
   and toss lightly.
 - Add the salt and toss again only just before eating, so the vegetables stay crisp.
 servings: '1'
+serving_portion: {qty: 1, unit: bowl}
 prep_time_min: 10
 cook_time_min: 5
 approx_kcal_per_serving: 415
