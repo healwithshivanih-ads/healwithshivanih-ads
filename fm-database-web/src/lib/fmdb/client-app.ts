@@ -962,7 +962,7 @@ export function buildLabCheckpoints(a: {
     }
     byWeek.set(w, [...(byWeek.get(w) ?? []), o.name]);
   }
-  const short = (names: string[]) => names.slice(0, 3).map((n) => n.split(/[ (]/)[0]).join(" · ") + (names.length > 3 ? " …" : "");
+  const short = (names: string[]) => names.slice(0, 3).join(" · ") + (names.length > 3 ? " …" : "");
   const weeks = [...byWeek.keys()].sort((x, y) => x - y);
   const nextIdx = weeks.findIndex((w) => w >= a.week);
   const mid: LabCheckpoint[] = weeks.map((w, i) => ({
@@ -979,7 +979,7 @@ export function buildLabCheckpoints(a: {
     ...mid,
     {
       label: `Week ${a.totalWeeks}`,
-      sub: "Full panel",
+      sub: "Final retest",
       value: finalNames.length ? `${short(finalNames)} · full review with your coach` : "Full review with your coach",
       state: "todo",
     },
@@ -1063,7 +1063,11 @@ export function deriveBreathwork(
       return words[w.toLowerCase()] ?? parseInt(w, 10);
     };
     let rounds = 5;
-    const rm = text.match(new RegExp(`(\\d{1,2}|${NUM_WORD})\\s*(?:rounds?|times|cycles|breaths)\\b`, "i"));
+    // "about six breaths a minute" is a RATE, not a count of rounds (cl-911: a
+    // five-minute practice played for one minute because of it).
+    const rm = text.match(
+      new RegExp(`(\\d{1,2}|${NUM_WORD})\\s*(?:rounds?|times|cycles|breaths)\\b(?!\\s*(?:a|per|each|every)\\s+min)`, "i"),
+    );
     const mm = text.match(new RegExp(`(\\d{1,2}|${NUM_WORD})\\s*(?:min\\b|mins\\b|minutes?)`, "i"));
     // Patterns with breath holds (4-7-8, box) stay short; plain slow or
     // extended-exhale breathing runs as long as the plan says (up to 20 min),
@@ -1580,6 +1584,9 @@ export interface ClientAppData {
     accents: PlateItem[];
     oils: { use: string[]; avoid: string[]; note: string };
     foods: { eat: string[]; sometimes: string[]; avoid: string[] };
+    /** The plan's food lines in full (nutrition.add / reduce), for the v2
+     *  "Your plan's rules" sheet: the short pills above drop the reasons. */
+    foodRules?: { eat: string[]; avoid: string[] };
     /** The coach's eating-out guide for THIS plan week (eating-out.ts), or
      *  null when the plan has none for it. Client-facing, printed as written. */
     eatingOut?: AppEatingOut | null;
@@ -3375,7 +3382,8 @@ async function loadRemedyLibrary(): Promise<AppRemedy[]> {
  *  lookup needs every food word intact (e.g. maida inside a paren). */
 function shortFoodName(item: string): string {
   let s = item.split(":")[0].trim();
-  s = s.replace(/\s*[—–-]\s*\d.*$/, "").trim();
+  // a dash before a number starts a quantity ("Eggs — 2 a day"); "omega-3" is a word
+  s = s.replace(/(?:\s*[—–]|\s+-)\s*\d.*$/, "").trim();
   return s;
 }
 
@@ -5707,7 +5715,9 @@ export async function loadClientAppData(
     if (name.length > 30) name = name.slice(0, 28) + "…";
     const due = Number(l.due_in_weeks);
     const dueWeek = Number.isFinite(due) && due > 0 ? Math.round(due) : null;
-    const meta = dueWeek ? `Retest in week ${dueWeek}` : `Retest around ${recheckLabel}`;
+    // a test never done before is a first test, not a "retest"
+    const verb = asStr(l.kind).toLowerCase() === "new" ? "Test" : "Retest";
+    const meta = dueWeek ? `${verb} in week ${dueWeek}` : `${verb} around ${recheckLabel}`;
     return { name, meta, dueWeek, tone: i % 3 === 0 ? "ochre" : "forest" };
   });
 
@@ -5723,7 +5733,7 @@ export async function loadClientAppData(
       week: 0,
       when: fmtDay(startDate),
       date: ymdOf(startDate),
-      title: "Your plan began",
+      title: startDate.getTime() > Date.now() ? "Your plan starts" : "Your plan began",
       note: { who: coachName, text: `Twelve weeks, one day at a time. I'm with you.` },
     });
   }
@@ -5928,7 +5938,8 @@ export async function loadClientAppData(
     .map((m) => `${asStr(m!.marker_name).split(" ")[0]} ${m!.value}`)
     .join(" · ");
   const recheckWeek = startDate && recheck
-    ? Math.max(Math.round((new Date(`${recheck}T00:00:00Z`).getTime() - startDate.getTime()) / 86_400_000 / 7), 1)
+    ? // the same week count as every other "Week N" (floor + 1): a round() put the recheck a week early
+      Math.max(Math.floor((new Date(`${recheck}T00:00:00Z`).getTime() - startDate.getTime()) / 86_400_000 / 7) + 1, 1)
     : 8;
   const labCheckpoints = {
     note: "Bloods are only occasional — we confirm the picture at these points.",
@@ -6912,6 +6923,7 @@ export async function loadClientAppData(
       accents,
       oils,
       foods,
+      foodRules: { eat: addList, avoid: reduceList },
       eatingOut: pickEatingOutGuide(plan.eating_out, week),
       letterFoods: null,
       avoidWhy,

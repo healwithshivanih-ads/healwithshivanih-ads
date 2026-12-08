@@ -694,6 +694,9 @@ function routeAskEn(q: string, ctx: AskContext): AskResult {
       ],
     });
   }
+  // "what are my rules", "what should I avoid": the plan's standing rules sheet
+  if (((data.guidelines ?? []).length > 0 || (data.planRef?.foodRules?.avoid.length ?? 0) > 0) && has(/\b(my|plan'?s?|the) rules\b|what (should|must|do) i (avoid|stay away from)\b/))
+    return { type: "open", sheet: { k: "rules" } };
   if (guide && has(/\b(guide|list)\b/) && has(/eat(ing)? out|restaurant|outside|bahar|dish(es)?|foods?\b/)) return { type: "open", sheet: { k: "eatout" } };
   if (guide) {
     // A dish she names, when the guide settles it: her coach's line for it.

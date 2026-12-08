@@ -52,6 +52,9 @@ export type SqSheet =
   | { k: "start" }
   /** the coach's eating-out guide for this plan week, in full */
   | { k: "eatout"; where?: string }
+  /** the plan's standing rules: guidelines (painkillers, before a blood test)
+   *  and the food lines, which v2 had no screen for (cl-911, 8 Dec 2026) */
+  | { k: "rules" }
   /** a practice, playing (sq-practice.tsx); id from sq-practice-data.ts */
   | { k: "practice"; id: string }
   /** the goodnight screen after the sleep wind-down */

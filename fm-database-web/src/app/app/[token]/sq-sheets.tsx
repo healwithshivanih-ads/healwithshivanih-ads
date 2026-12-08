@@ -386,6 +386,48 @@ export function SqRecipeSheet({ data, slot }: { data: ClientAppData; slot: strin
  * places and cuisines; a tap opens one card. A dozen cards on one long screen
  * is a wall nobody reads at a table. Every line is the coach's, as written.
  */
+// ── Your plan's rules ──────────────────────────────────────────────────────
+
+/** True when the plan has standing rules the rules sheet would show. */
+export function hasPlanRules(data: ClientAppData): boolean {
+  const r = data.planRef?.foodRules;
+  return (data.guidelines ?? []).length > 0 || !!(r && (r.eat.length || r.avoid.length));
+}
+
+/** The plan's standing guidance, as the coach wrote it: the guideline
+ *  practices first (they carry the safety lines), then the food lines. */
+export function SqRulesSheet({ data }: { data: ClientAppData }) {
+  const rules = data.planRef?.foodRules;
+  const list = (items: string[]) => (
+    <ul className="sq-yn">
+      {items.map((t, i) => (
+        <li key={i} className="sq-yn-dot">
+          <span className="sq-dot" aria-hidden="true" />
+          <span>{t}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <>
+      {(data.guidelines ?? []).map((g) => (
+        <SqCard key={g.id} title={g.name}>
+          {g.details
+            ?.split("\n")
+            .filter((l) => l.trim())
+            .map((l, i) => (
+              <p key={i} className="sq-sub">
+                {l}
+              </p>
+            ))}
+        </SqCard>
+      ))}
+      {rules && rules.eat.length > 0 && <SqCard title="Have more of">{list(rules.eat)}</SqCard>}
+      {rules && rules.avoid.length > 0 && <SqCard title="Have less of">{list(rules.avoid)}</SqCard>}
+    </>
+  );
+}
+
 export function SqEatingOutSheet({ guide, where, open }: { guide: AppEatingOut; where?: string; open: (s: SqSheet) => void }) {
   const one = where ? guide.situations.find((s) => s.where === where) : undefined;
   if (one) {
