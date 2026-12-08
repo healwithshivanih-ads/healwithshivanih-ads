@@ -17,6 +17,8 @@ describe("weight and blood pressure", () => {
   });
   it("flags a high reading", () => {
     expect(checkVitals("", "182/96").high).toBe(true);
+    expect(checkVitals("", "160/110").high).toBe(true);
+    expect(checkVitals("", "160/108").high).toBeFalsy();
   });
   it("shows the change in words", () => {
     expect(weightLine([{ date: "2026-11-01", weightKg: 70 }])).toBe("Log it twice to see the change.");

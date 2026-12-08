@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { AppMeal, AppPractice, AppRemedy, AppSupplement, AppTickDay, ClientAppData } from "@/lib/fmdb/client-app";
-import { askChips, dishOnMenu, findRow, looksLikeDishQuestion, notOnListCard, routeAsk, type AskContext, type AskResult } from "./sq-ask";
+import { askChips, bpCard, dishOnMenu, findRow, looksLikeDishQuestion, notOnListCard, routeAsk, type AskContext, type AskResult } from "./sq-ask";
 import { buildMoments, dayRows, rankFloorAt, type SqTicks } from "./sq-day";
 import { ALL_PRACTICES, SOMATIC, eft } from "./sq-practice.fixture";
 
@@ -800,5 +800,13 @@ describe("round 6 fixes (21 Nov 2026)", () => {
   });
   it("which supplements, and when: her own list", () => {
     expect(ask("which supplements do I take and at what times")).toBe("CARD Your supplements today");
+  });
+});
+
+describe("bpCard", () => {
+  it("calls 180 on top or 110 below very high (the plans' same-day line)", () => {
+    expect(bpCard(160, 110).heading).toBe("160/110 is very high");
+    expect(bpCard(182, 96).heading).toBe("182/96 is very high");
+    expect(bpCard(160, 108).heading).toBe("160/108 is on the high side");
   });
 });
