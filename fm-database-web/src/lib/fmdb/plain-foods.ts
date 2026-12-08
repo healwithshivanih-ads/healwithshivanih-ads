@@ -55,6 +55,9 @@ const PIECE_G: Record<string, number> = {
   guava: 100,
   pear: 150,
   amla: 30,
+  // "fresh coconut piece (1 small piece)": a piece of the flesh, not a nut's
+  // 1.5 g (it read 5 kcal — the calorie sweep, 8 Dec 2026).
+  "coconut-fresh": 25,
 };
 const PIECE_BY_CATEGORY: Record<string, number> = { fruit: 100, nut_seed: 1.5, dried_fruit: 5 };
 /** One cup / katori. Leaves and raw veg are light; dairy and cooked dense. */
@@ -77,7 +80,7 @@ function norm(s: string): string {
     .trim();
 }
 
-export type PlainLookup = (title: string, portion: string | undefined) => Macros | null;
+export type PlainLookup = (title: string, portion: string | undefined) => (Macros & { kcal?: number }) | null;
 
 export function buildPlainFoodLookup(entries: Record<string, Entry> | null | undefined): PlainLookup {
   const idx: { alias: string; key: string; e: Entry }[] = [];
@@ -98,12 +101,15 @@ export function buildPlainFoodLookup(entries: Record<string, Entry> | null | und
     const hit = idx.find((x) => ` ${t} `.includes(` ${x.alias} `));
     if (!hit) return null;
     const cat = hit.e.category ?? "";
+    // "Soaked fresh almond milk (1 cup)" is a drink, not a cup of almonds
+    // (it read 880 kcal — the calorie sweep, 8 Dec 2026).
+    if (cat !== "dairy" && new RegExp(`\\b${hit.alias}\\s+milk\\b`).test(t)) return null;
     const hand = (portion ?? "").toLowerCase().match(/\b(?:(\d+(?:\.\d+)?)\s*)?(?:(small|large|big)\s+)?handfuls?\b/);
     if (hand && HANDFUL_G[cat]) {
       const g = (hand[1] ? parseFloat(hand[1]) : 1) * (hand[2] === "small" ? 0.7 : hand[2] ? 1.3 : 1) * HANDFUL_G[cat];
       const per = hit.e.per_100g!;
       const v = (k: string) => (Number.isFinite(per[k]) ? (per[k] * g) / 100 : 0);
-      return { protein_g: v("protein_g"), carbs_g: v("carbs_g"), fat_g: v("fat_g"), fibre_g: v("fibre_g") };
+      return { protein_g: v("protein_g"), carbs_g: v("carbs_g"), fat_g: v("fat_g"), fibre_g: v("fibre_g"), kcal: v("kcal") };
     }
     const p = menuPortion(portion);
     if (!p) return null;
@@ -116,6 +122,6 @@ export function buildPlainFoodLookup(entries: Record<string, Entry> | null | und
     const per = hit.e.per_100g!;
     const f = grams / 100;
     const v = (k: string) => (Number.isFinite(per[k]) ? per[k] * f : 0);
-    return { protein_g: v("protein_g"), carbs_g: v("carbs_g"), fat_g: v("fat_g"), fibre_g: v("fibre_g") };
+    return { protein_g: v("protein_g"), carbs_g: v("carbs_g"), fat_g: v("fat_g"), fibre_g: v("fibre_g"), kcal: v("kcal") };
   };
 }

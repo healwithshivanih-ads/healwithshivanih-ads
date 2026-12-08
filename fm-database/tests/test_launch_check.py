@@ -784,3 +784,11 @@ def test_grams_audit_fails_a_meal_the_app_counts_wrong(tmp_path):
     res = lc.check_grams_audit(make_ctx(tmp_path, app={"weekMenus": week(good)}))
     assert statuses(res, "food.grams_audit") == ["PASS"]
     assert statuses(lc.check_grams_audit(make_ctx(tmp_path, app={})), "food.grams_audit") == ["N/A"]
+
+
+def test_kcal_vs_grams_looks_when_a_meals_calories_disagree_with_its_grams(tmp_path):
+    meals = [{"slot": "Lunch", "kcal": 981, "macros": {"protein_g": 30, "carbs_g": 98, "fat_g": 27, "fibre_g": 22, "complete": True}}]
+    res = lc.check_app_followups(make_ctx(tmp_path, app={"meals": meals}))
+    assert statuses(res, "food.kcal_vs_grams") == ["LOOK"]
+    meals[0]["kcal"] = 760
+    assert statuses(lc.check_app_followups(make_ctx(tmp_path, app={"meals": meals})), "food.kcal_vs_grams") == []

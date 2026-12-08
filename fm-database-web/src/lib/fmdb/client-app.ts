@@ -56,7 +56,7 @@ import { collectMeasurementSnapshots, latestMeasurements } from "@/lib/fmdb/meas
 import { resolveTravelGuide, coerceGuide, type TravelGuide } from "@/lib/fmdb/travel-foods";
 import { stripBrand } from "@/lib/fmdb/supplement-display";
 import { isInternationalClient } from "@/lib/server-actions/supplement-links-match";
-import { estimateDayKcal, estimateDishKcal, calorieAdherence, buildRecipeKcalLookup } from "@/lib/fmdb/calorie-estimate";
+import { estimateComponentKcal, calorieAdherence, buildRecipeKcalLookup } from "@/lib/fmdb/calorie-estimate";
 import { weekNourishment } from "@/lib/fmdb/nourishment";
 import { loadPlanHandouts } from "@/lib/fmdb/plan-handouts";
 import { deriveMindBodyReads, deriveSomatic, excludeSomaticLinked, type AppMindBodyRead, type AppSomatic } from "@/lib/fmdb/somatic";
@@ -346,7 +346,7 @@ async function loadDayTargets(client: Record<string, unknown>, clientId: string,
     return null;
   }
 }
-import { buildMacroLookup, macrosFromServing, mealMacros, nutrientsShown, type Macros, type MealMacros } from "./meal-macros";
+import { buildMacroLookup, macrosFromServing, mealKcal, mealMacros, nutrientsShown, type Macros, type MealMacros } from "./meal-macros";
 import { parsePackSize, unitsPerDay, type ItemSupply, type PackSize } from "./supply";
 import {
   isNonVegPref,
@@ -4314,35 +4314,37 @@ export async function loadClientAppData(
   // dietary_preference would otherwise keep serving the old rules for ever,
   // and the pack is exactly where a dish lands when the library drops out.
   const recipes = recipesAll.map(adaptForClient).filter((r): r is LetterRecipe => r !== null);
-  // recipe-name → accurate kcal/serving (drives per-meal calories + swap maths)
+  // recipe-name → kcal/serving, unscaled: only the FALLBACK for a component
+  // the grams engine can't place (mealKcal below drives meal calories).
   const recipeKcalLookup = buildRecipeKcalLookup(
     libraryRecipes.map((l) => ({ title: l.recipe.title, kcalPerServing: l.recipe.kcalPerServing })),
   );
-  // Grams on each meal (meal-macros.ts) — same recipes the calories come
-  // from, and only while the coach has not switched them off for this client.
-  const portionTable = nutrientsShown(client, diaryGentle(client)) ? await loadNutrientTable() : null;
-  const macroLookup = nutrientsShown(client, diaryGentle(client))
-    ? buildMacroLookup(
-        libraryRecipes.map((l) => ({
-          title: l.recipe.title,
-          aliases: l.recipe.aliases,
-          macros: l.recipe.macros,
-          kcal: l.recipe.kcalPerServing,
-          portion: recipePortion(
-            l.recipe.title,
-            l.recipe.nutrientLines,
-            l.recipe.nutrientServings,
-            (k) => (portionTable?.entries[k] as { category?: string; basis?: string } | undefined) ?? null,
-            l.recipe.servingPortion,
-          ),
-        })),
-      )
-    : null;
-  const plainLookup = macroLookup
-    ? buildPlainFoodLookup(portionTable?.entries as Parameters<typeof buildPlainFoodLookup>[0])
-    : undefined;
+  // Grams on each meal (meal-macros.ts). Built for every client: meal
+  // CALORIES are matched and scaled the same way (mealKcal). The grams
+  // themselves are shown only while the coach has not switched nutrients off.
+  const portionTable = await loadNutrientTable();
+  const gramsLookup = buildMacroLookup(
+    libraryRecipes.map((l) => ({
+      title: l.recipe.title,
+      aliases: l.recipe.aliases,
+      macros: l.recipe.macros,
+      kcal: l.recipe.kcalPerServing,
+      portion: recipePortion(
+        l.recipe.title,
+        l.recipe.nutrientLines,
+        l.recipe.nutrientServings,
+        (k) => (portionTable?.entries[k] as { category?: string; basis?: string } | undefined) ?? null,
+        l.recipe.servingPortion,
+      ),
+    })),
+  );
+  const plainAll = buildPlainFoodLookup(portionTable?.entries as Parameters<typeof buildPlainFoodLookup>[0]);
+  const macroLookup = nutrientsShown(client, diaryGentle(client)) ? gramsLookup : null;
+  const plainLookup = macroLookup ? plainAll : undefined;
   const dishKcal = (dish: string): number | undefined => {
-    const k = estimateDishKcal(dish, recipeKcalLookup);
+    const k = mealKcal(splitDishComponents(dish), gramsLookup, plainAll, (raw) =>
+      estimateComponentKcal(raw, recipeKcalLookup),
+    );
     // Whole numbers only. A per-serving figure can now carry a decimal (an
     // adapted recipe's calories are re-derived, not read off the YAML), and a
     // client should never be shown "691.4000000000001 kcal" — nor a swap
@@ -6657,10 +6659,7 @@ export async function loadClientAppData(
       // recipes carry accurate AI-computed kcal/serving — the shared
       // recipeKcalLookup uses those for matched dishes, table for the rest
       const dayTotals = curWeek.days.map((d) =>
-        estimateDayKcal(
-          d.slots.filter((s) => !/bedtime/i.test(s.slot)).map((s) => s.dish),
-          recipeKcalLookup,
-        ),
+        d.slots.filter((s) => !/bedtime/i.test(s.slot)).reduce((a, s) => a + (dishKcal(s.dish) ?? 0), 0),
       );
       const filled = dayTotals.filter((v) => v > 0);
       if (filled.length) {
