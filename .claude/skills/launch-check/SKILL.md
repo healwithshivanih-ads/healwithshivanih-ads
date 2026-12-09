@@ -1,6 +1,6 @@
 ---
 name: launch-check
-description: Launch quality check for one client before their app link is shared — runs the $0 launch-check runner, walks every LOOK item in the client's real app, and ends with GO or NO-GO. Activate on "/launch-check <client>", "launch check", "is <client> ready to share", "can I send <client> the app", "check <client>'s app before I share it", when a client moves to maintenance, when a programme reaches its end, and as the FINAL step of author-plan and author-assessment.
+description: Launch quality check for one client before their app link is shared — runs the $0 launch-check runner, walks every LOOK item in the client's real app, and ends with GO or NO-GO. Activate on "/launch-check <client>", "launch check", "is <client> ready to share", "can I send <client> the app", "check <client>'s app before I share it", when a client moves to maintenance, when a programme reaches its end, and as the FINAL step of write-plan and author-assessment.
 ---
 
 # Launch check — nothing reaches a client's phone until it passes

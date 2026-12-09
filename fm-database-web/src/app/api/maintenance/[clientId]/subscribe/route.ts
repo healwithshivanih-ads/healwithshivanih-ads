@@ -18,6 +18,8 @@ import {
   type MaintenanceSubscription,
 } from "@/lib/fmdb/maintenance-subscription";
 import { verifyAppClient } from "@/lib/fmdb/app-auth";
+import { loadClientAppData } from "@/lib/fmdb/client-app";
+import { mayBuyMaintenance } from "@/lib/fmdb/app-surfaces";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +42,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ clientId: stri
   const body = (await req.json().catch(() => null)) as { token?: string } | null;
   const auth = await verifyAppClient(body?.token, clientId);
   if (!auth.ok) return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+  // The quarterly auto-debit was dropped (6 Dec 2026): refuse unless the app
+  // offers it again, and only to a client the coach has moved to maintenance.
+  const app = await loadClientAppData(body?.token ?? "");
+  if (!app || !app.endgame?.subscriptionOffer || !mayBuyMaintenance(app.mode, 1)) {
+    return NextResponse.json({ ok: false, error: "This option is not offered." }, { status: 403 });
+  }
   if (!(await allowDaily("maintenance-subscribe", auth.clientId, 8)).ok) {
     return NextResponse.json({ ok: false, error: "too many attempts today" }, { status: 429 });
   }

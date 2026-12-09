@@ -125,3 +125,18 @@ export function shows(mode: AppMode | string | null | undefined, surface: Surfac
   const set = STAGE_SURFACES[(mode ?? "") as AppMode];
   return set ? set.has(surface) : false;
 }
+
+/** May this client pay for maintenance right now? (9 Dec 2026)
+ *
+ * Maintenance must never eat the full programme: a client who is not better
+ * yet must not be able to pick the cheaper option herself. So it is bought
+ * only from a stage that shows "renew" (maintenance and its grace window,
+ * which begin when the COACH moves the client there), and only when the app
+ * offers a price (short engagements never get one). The payment routes check
+ * this on the server, so hiding the button is not the only guard. */
+export function mayBuyMaintenance(
+  mode: AppMode | string | null | undefined,
+  pricingOffered: number,
+): boolean {
+  return shows(mode, "renew") && pricingOffered > 0;
+}

@@ -316,7 +316,7 @@ def _check_eating_out(
         if gated:
             findings.append(Finding(
                 "CRITICAL", "eating_out", "guide",
-                ("no eating-out guide. Write one for THIS client (author-plan "
+                ("no eating-out guide. Write one for THIS client (write-plan "
                  "step 4c): the rules that hold anywhere, then what to choose "
                  "and what to skip at a restaurant, on the road and at a "
                  "celebration. The app answers from it so the client never "
@@ -1298,19 +1298,33 @@ def _check_cycle_phase(
 MAINTENANCE_MAX_SUPPLEMENTS = 3
 
 
-def check_maintenance_shape(plan, client, findings: list) -> None:
+def _load_predecessor_supplements(slug: str) -> set[str] | None:
+    """Supplement slugs on the plan `slug`, or None when it cannot be read."""
+    try:
+        from .storage import load_plan, plans_root
+        prev = load_plan(plans_root(), slug)
+    except Exception:  # noqa: BLE001 — a missing file must not crash plan-check
+        return None
+    return {s.supplement_slug for s in (prev.supplement_protocol or [])}
+
+
+def check_maintenance_shape(plan, client, findings: list, load_predecessor=None) -> None:
     """Maintenance plans are light-touch (coach decisions, 6 Dec 2026).
 
     Months go by with nobody watching, so a maintenance plan
       - carries at most MAINTENANCE_MAX_SUPPLEMENTS supplements, carried over
-        from what already suited the client, nothing new; and
+        from what already suited the client, NOTHING NEW (9 Dec 2026: a new
+        supplement is new clinical work, which belongs in a programme phase,
+        not in maintenance at a fourteenth of the price); and
       - never starts without the client's back on track plan (the self-serve
         flare reset, client.yaml#back_on_track_plan, written at graduation by
         scripts/generate-back-on-track.py).
-    Both are CRITICAL while the plan is draft / ready_to_publish, like the
-    client_fit gate; a published plan is frozen and is not re-judged.
+    All are CRITICAL while the plan is draft / ready_to_publish, like the
+    client_fit gate; a published plan is frozen and is not re-judged. A
+    deliberate exception is acknowledged in the plan, like any finding.
     Duck-typed (plan.is_maintenance, plan.status, plan.supplement_protocol,
-    client.back_on_track_plan) so a test can pass plain objects.
+    plan.supersedes, client.back_on_track_plan) so a test can pass plain
+    objects; `load_predecessor(slug)` returns that plan's supplement slugs.
     """
     if getattr(plan, "is_maintenance", False) is not True:
         return
@@ -1325,6 +1339,33 @@ def check_maintenance_shape(plan, client, findings: list) -> None:
             f"{len(supps)}. Keep the ones that already suited the client and add nothing new.",
             target=str(len(supps)),
         ))
+    prev_slug = getattr(plan, "supersedes", None)
+    if not prev_slug:
+        findings.append(Finding(
+            "CRITICAL", "supersedes", "maintenance_predecessor",
+            "A maintenance plan follows a programme plan, but this one names no plan it replaces "
+            "(supersedes), so nobody can check that its supplements are carried over. Set supersedes.",
+            target="supersedes",
+        ))
+    else:
+        carried = (load_predecessor or _load_predecessor_supplements)(prev_slug)
+        if carried is None:
+            findings.append(Finding(
+                "WARNING", "supersedes", "maintenance_predecessor",
+                f"Could not read the previous plan {prev_slug!r} to check that every supplement is carried over.",
+                target=str(prev_slug),
+            ))
+        else:
+            for s in supps:
+                slug = getattr(s, "supplement_slug", None)
+                if slug and slug not in carried:
+                    findings.append(Finding(
+                        "CRITICAL", "supplement_protocol", "maintenance_new_supplement",
+                        f"{slug!r} was not on the previous plan ({prev_slug}). Maintenance carries over what "
+                        "already suited the client and adds nothing new; a new supplement belongs in a new "
+                        "programme phase.",
+                        target=slug,
+                    ))
     bot = getattr(client, "back_on_track_plan", None) if client is not None else None
     if not bot:
         findings.append(Finding(

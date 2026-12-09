@@ -78,7 +78,7 @@ Each line is a pointer, not the full rule: open the linked file before changing 
 - **One lifecycle resolver** decides who is in care: `lifecycle.ts::resolveLifecycle` ↔ `fmdb/plan/lifecycle.py::resolve_lifecycle` (parity-pinned). Never read `engagement_status`, `lifecycle_state` or "has a published plan" for that. → [v0.87](docs/claude/invariants-v0.81-v0.91.md)
 - **A lapsed client keeps a published plan forever.** Every cron / generator that drafts or nudges off a published plan must also check lapsed; `force` never overrides it. → [v0.84](docs/claude/invariants-v0.81-v0.91.md)
 - **The coach does not chase clients.** No booking links, nudges, polls or broadcasts; `contact-gate.ts::mayContact(lifecycle, purpose)` guards every send, `session_booking` is refused for every state. → [v0.87](docs/claude/invariants-v0.81-v0.91.md)
-- `scripts/client-brief.py <id|name>` is the one briefing; the `/client` skill and the author-* skills start with it. → [v0.87](docs/claude/invariants-v0.81-v0.91.md)
+- `scripts/client-brief.py <id|name>` is the one briefing; `/client`, `/write-plan` (every plan written in chat, maintenance included) and the author-* skills start with it. → [v0.87](docs/claude/invariants-v0.81-v0.91.md)
 - **`/launch-check <client>` before any app link is shared** (new plan, maintenance, programme end); a FAIL is a NO-GO. → [checklist](docs/claude/launch-checklist.md)
 
 **Plans and safety**

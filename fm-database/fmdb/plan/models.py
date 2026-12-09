@@ -1545,7 +1545,7 @@ class EatingOutSituation(BaseModel):
 class EatingOutGuide(BaseModel):
     """What this client does when they eat away from home.
 
-    Written WITH the plan (author-plan step 4c), for the whole plan or for one
+    Written WITH the plan (write-plan step 4c), for the whole plan or for one
     section of it — a 5R protocol's Remove weeks call for a different guide
     from its Repair weeks. The app's ask box answers "I'm at a restaurant,
     what do I order" from this, at once and at no cost, so nobody waits a day
