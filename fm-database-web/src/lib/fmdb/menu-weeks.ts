@@ -19,7 +19,7 @@
  * The ONE thing that is still dropped is a week carried over from a previous
  * phase. A successor plan copies its predecessor's `app_menu` on purpose —
  * otherwise the client has no menu at all between the new plan publishing
- * and its first week being approved (author-plan skill: "CARRY IT"). Those
+ * and its first week being approved (write-plan skill: "CARRY IT"). Those
  * weeks are numbered from the OLD phase (e.g. 11 and 12), and must leave the
  * moment the new phase's own weeks arrive, or the picker shows "Week 12" of a
  * plan that is on week 1. Two signals identify them:

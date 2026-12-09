@@ -702,7 +702,7 @@ def check_lifecycle(ctx: Ctx) -> list[Result]:
     r.append(ok("lifecycle.moment", f"checking for: {ctx.moment}"
                 + (f" · plan {ctx.plan_slug}" if ctx.plan_slug else "")))
     if not ctx.plan:
-        r.append(fail("lifecycle.plan", "no plan found for this client", "author one first (/author-plan)"))
+        r.append(fail("lifecycle.plan", "no plan found for this client", "author one first (/write-plan)"))
         return r
     status = str(ctx.plan.get("status") or "")
     if status == "published":

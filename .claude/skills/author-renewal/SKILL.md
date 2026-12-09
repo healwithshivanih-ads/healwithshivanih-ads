@@ -9,7 +9,7 @@ The end of a plan is the most commercially significant moment in the
 relationship. This writes that letter **in chat, at zero API cost**, from real
 data — and refuses to send anything the coach has not approved.
 
-Companion to `author-plan` and `author-assessment`. Same shape: gather
+Companion to `write-plan` and `author-assessment`. Same shape: gather
 deterministically, author here, gate before it reaches anyone.
 
 ---

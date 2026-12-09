@@ -1,7 +1,9 @@
 /**
  * POST /api/maintenance/[clientId]/pay
  *
- * Client taps "Maintain" at graduation (or "Renew" at the 6-month gate). The
+ * Client taps "Renew" in maintenance. Refused (403) unless the client's stage
+ * shows "renew" and a price is offered: the coach moves a client to
+ * maintenance, the client never picks it herself (9 Dec 2026). The
  * amount is a SERVER CONSTANT for the term (MAINTENANCE_PRICING) — never trusted
  * from the client — so there is no amount to bound-check beyond "is this term
  * offered". Creates a Razorpay Order, stamps razorpay_order_id, returns the public
@@ -21,6 +23,8 @@ import {
   DEFAULT_MAINTENANCE_TERM_MONTHS,
 } from "@/lib/fmdb/maintenance-orders";
 import { verifyAppClient } from "@/lib/fmdb/app-auth";
+import { loadClientAppData } from "@/lib/fmdb/client-app";
+import { mayBuyMaintenance } from "@/lib/fmdb/app-surfaces";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +48,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ clientId: stri
   if (!auth.ok) return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   if (!(await allowDaily("maintenance-pay", auth.clientId, 12)).ok) {
     return NextResponse.json({ ok: false, error: "too many attempts today" }, { status: 429 });
+  }
+  // Only a client the coach has moved to maintenance may buy it (app-surfaces.ts).
+  const app = await loadClientAppData(body?.token ?? "");
+  if (!app || !mayBuyMaintenance(app.mode, app.endgame?.pricing?.length ?? 0)) {
+    return NextResponse.json(
+      { ok: false, error: "Maintenance starts once your coach moves you to it. Message your coach." },
+      { status: 403 },
+    );
   }
   const termMonths = Number(body?.termMonths ?? DEFAULT_MAINTENANCE_TERM_MONTHS);
   if (maintenancePrice(termMonths) == null) {

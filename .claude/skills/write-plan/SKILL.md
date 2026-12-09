@@ -1,6 +1,6 @@
 ---
-name: author-plan
-description: Author or continue a client's PLAN in chat at $0 (no API credits) with the same guardrails the paid path uses — the real predecessor, the real catalogue, the real product file, and plan-check as the gate that can refuse. Activate on "author plan", "write the next phase", "phase 2/3 plan for <client>", "continue <client>'s plan", "follow-up plan without API", "/author-plan", or whenever a plan needs writing and the coach does not want to spend credits.
+name: write-plan
+description: Write a client's PLAN in chat at $0 (no API credits): a new programme plan, the next phase, or a MAINTENANCE plan, with the same guardrails the paid path uses — the real predecessor, the real catalogue, the real product file, and plan-check as the gate that can refuse; it ends with /launch-check. Activate on "/write-plan <client>", "write a plan", "new plan for <client>", "maintenance plan for <client>", "move <client> to maintenance", "author plan", "/author-plan" (the old name), "write the next phase", "phase 2/3 plan for <client>", "continue <client>'s plan", "follow-up plan without API", or whenever a plan needs writing and the coach does not want to spend credits.
 ---
 
 # Author a plan in chat — gated, $0
@@ -303,6 +303,29 @@ echo '{"plan_slug":"<slug>","guides":[{"rules":["..."],"situations":[{"where":"A
 
 The same script adds or replaces the guide on a PUBLISHED plan (one line in `amendments`,
 nothing else touched) — that is how an existing client gets one without a new plan.
+
+### 4d. A MAINTENANCE plan is light-touch: it must never feel like the programme at a lower price
+
+Maintenance is ₹12,000 for six months, about a fourteenth of the programme per month. It holds
+what the programme won; it is not a cheaper way to keep doing the programme (coach, 6–9 Dec
+2026). What each stage SHOWS is decided by `fm-database-web/src/lib/fmdb/app-surfaces.ts`, not
+by the plan: do not try to give a maintenance client a programme screen.
+
+- **Only after the coach decides.** A client moves to maintenance because the coach says she is
+  ready, never because the client asked for the cheaper option. The app will not let a client
+  pay for maintenance until the coach has moved her there (`mayBuyMaintenance`, server-side).
+- **At most 3 supplements, each already on the previous plan.** Set `is_maintenance: true` and
+  `supersedes: <the programme plan>`. plan-check is CRITICAL on a 4th supplement, on any
+  supplement the previous plan did not carry, and on a missing `supersedes`. A new supplement,
+  a new problem or a new lab question means a new programme phase, not maintenance.
+- **Back on track plan first** (`scripts/generate-back-on-track.py`): CRITICAL without it.
+- **No menu, no shopping list, no cook-ahead.** Skip 4b. Food is the plate guide, built from
+  the plan's `nutrition.add` list (vegetables, protein, millets, fats, ferments), plus "Your
+  recipes" from her own past menus. Fill `nutrition.add` with foods she already eats; that list
+  IS her plate.
+- **Fewer practices, monthly rhythm.** A monthly check-in, not weekly; no movement module.
+- **Launch check with `--moment maintenance`**: a menu, a shopping list or no plate guide shows
+  up there.
 
 ### 5. Adversarial self-review before you call it ready ($0)
 

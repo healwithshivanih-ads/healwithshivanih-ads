@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { shows, STAGE_SURFACES } from "./app-surfaces";
+import { mayBuyMaintenance, shows, STAGE_SURFACES } from "./app-surfaces";
 
 // The coach's decisions, pinned. Changing what a stage shows means changing
 // these lines on purpose, not a screen quietly defaulting to the programme.
@@ -58,5 +58,33 @@ describe("screens ask the table instead of checking the stage themselves", () =>
   it.each(files)("%s", (f) => {
     const src = fs.readFileSync(path.join(dir, f), "utf8");
     expect(src).not.toMatch(/mode\s*[!=]==?\s*"(MAINTENANCE|GRACE|ACTIVE|REVIEW|LIBRARY)"/);
+  });
+});
+
+// 9 Dec 2026: maintenance must never eat the full programme. A client in the
+// programme, including its last two weeks, is never offered maintenance or
+// able to pay for it; the coach moves her there.
+describe("maintenance never undercuts the programme", () => {
+  it("the programme, its review weeks and the library never show renew", () => {
+    for (const mode of ["ACTIVE", "REVIEW", "LIBRARY"] as const) {
+      expect(shows(mode, "renew"), `${mode} must not offer maintenance`).toBe(false);
+    }
+  });
+
+  it("only a client already in maintenance, with a price offered, may pay", () => {
+    expect(mayBuyMaintenance("MAINTENANCE", 1)).toBe(true);
+    expect(mayBuyMaintenance("GRACE", 1)).toBe(true);
+    for (const mode of ["ACTIVE", "REVIEW", "LIBRARY", "", null, undefined, "NONSENSE"]) {
+      expect(mayBuyMaintenance(mode, 1), `${String(mode)} may not buy`).toBe(false);
+    }
+    // A short engagement gets no price, so not even maintenance can buy one.
+    expect(mayBuyMaintenance("MAINTENANCE", 0)).toBe(false);
+  });
+
+  it("both payment routes check it on the server", () => {
+    for (const r of ["pay", "subscribe"]) {
+      const src = fs.readFileSync(path.join(process.cwd(), "src/app/api/maintenance/[clientId]", r, "route.ts"), "utf8");
+      expect(src, `${r} route must call mayBuyMaintenance`).toMatch(/mayBuyMaintenance\(/);
+    }
   });
 });

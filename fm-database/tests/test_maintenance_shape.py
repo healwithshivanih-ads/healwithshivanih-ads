@@ -14,14 +14,20 @@ from fmdb.plan.checker import MAINTENANCE_MAX_SUPPLEMENTS, check_maintenance_sha
 RESET = {"title": "Back on track", "intro": "", "steps": ["Gentle meals"], "red_flags": []}
 
 
-def run(plan, client):
+# The programme plan before maintenance carried s0..s5.
+PREVIOUS = {f"s{i}" for i in range(6)}
+
+
+def run(plan, client, carried=PREVIOUS):
     out = []
-    check_maintenance_shape(plan, client, out)
+    check_maintenance_shape(plan, client, out, load_predecessor=lambda slug: carried)
     return {(f.severity, f.field) for f in out}
 
 
-def plan(n, status="draft", maint=True):
-    return NS(is_maintenance=maint, status=status, supplement_protocol=[NS(supplement_slug=f"s{i}") for i in range(n)])
+def plan(n, status="draft", maint=True, supersedes="prog-1", slugs=None):
+    slugs = slugs if slugs is not None else [f"s{i}" for i in range(n)]
+    return NS(is_maintenance=maint, status=status, supersedes=supersedes,
+              supplement_protocol=[NS(supplement_slug=s) for s in slugs])
 
 
 def test_three_supplements_and_a_reset_pass():
@@ -48,3 +54,30 @@ def test_ready_to_publish_is_gated_too():
 def test_published_and_programme_plans_are_left_alone():
     assert run(plan(6, status="published"), None) == set()
     assert run(plan(6, maint=False), None) == set()
+
+
+# 9 Dec 2026: maintenance adds nothing new. A new supplement is new clinical
+# work, which belongs in a programme phase, not in maintenance.
+
+def test_a_supplement_not_on_the_previous_plan_is_critical():
+    p = plan(2, slugs=["s0", "ashwagandha"])
+    assert run(p, NS(back_on_track_plan=RESET)) == {("CRITICAL", "maintenance_new_supplement")}
+
+
+def test_carried_over_supplements_pass():
+    assert run(plan(3, slugs=["s5", "s1", "s2"]), NS(back_on_track_plan=RESET)) == set()
+
+
+def test_no_previous_plan_named_is_critical():
+    assert run(plan(1, supersedes=None), NS(back_on_track_plan=RESET)) == {("CRITICAL", "maintenance_predecessor")}
+
+
+def test_unreadable_previous_plan_is_a_warning_not_a_crash():
+    assert run(plan(1), NS(back_on_track_plan=RESET), carried=None) == {("WARNING", "maintenance_predecessor")}
+
+
+def test_the_real_loader_returns_none_for_a_missing_plan(tmp_path, monkeypatch):
+    from fmdb.plan import checker
+    monkeypatch.setenv("FMDB_PLANS_DIR", str(tmp_path))
+    # An unloadable plan reads as None (a warning upstream), never an exception.
+    assert checker._load_predecessor_supplements("missing-plan") is None
