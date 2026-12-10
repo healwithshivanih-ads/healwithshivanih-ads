@@ -37,7 +37,7 @@ describe("body age report: what the coach card shows", () => {
   });
 
   it("passes the script's refusal on in its own words", () => {
-    const msg = "the report carries the brand name, which is embargoed until Sat 2 Jan 2027, 20:00 IST.";
+    const msg = "the report carries the brand name, which is embargoed until Sat 19 Dec 2026, 20:00 IST.";
     expect(toBodyAgeView("cl-001", "standard", { ok: false, error: msg })).toEqual({ ok: false, error: msg });
   });
 

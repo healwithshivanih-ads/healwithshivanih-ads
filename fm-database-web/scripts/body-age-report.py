@@ -59,7 +59,7 @@ sys.path.insert(0, str(HERE))
 TEST_PROFILE = "cl-900"      # the app's test account: the only record a provisional cut-off table may be used for
 # The report prints the brand name ("from Sequoya by Shivani Hari"), which is embargoed until the launch. No real
 # buyer's report may exist before this moment; the test profile's may, because it never leaves the coach.
-EMBARGO_UNTIL = datetime(2027, 1, 2, 20, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+EMBARGO_UNTIL = datetime(2026, 12, 19, 20, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
 
 
 def now_ist() -> datetime:
@@ -138,7 +138,7 @@ def locked(cid: str) -> str | None:
     if cid == TEST_PROFILE:
         return None
     if now_ist() < EMBARGO_UNTIL:
-        return ("the report carries the brand name, which is embargoed until Sat 2 Jan 2027, 20:00 IST. "
+        return ("the report carries the brand name, which is embargoed until Sat 19 Dec 2026, 20:00 IST. "
                 f"Before then a report can be built for the test profile ({TEST_PROFILE}) only.")
     if not cutoffs_approved():
         return ("the result-level cut-offs are still provisional (fm-database/fmdb/report/cutoffs.yaml). "
@@ -312,7 +312,7 @@ def main(argv: list[str]) -> int:
     person = yaml.safe_load((cdir / "client.yaml").read_text()) or {}
     is_test = cid == TEST_PROFILE
     if not is_test and now_ist() < EMBARGO_UNTIL:
-        return fail("the report carries the brand name, which is embargoed until Sat 2 Jan 2027, 20:00 IST. "
+        return fail("the report carries the brand name, which is embargoed until Sat 19 Dec 2026, 20:00 IST. "
                     f"Before then a report can be built for the test profile ({TEST_PROFILE}) only.")
     if not is_test and not cutoffs_approved():
         return fail("the result-level cut-offs are still provisional (fm-database/fmdb/report/cutoffs.yaml). "

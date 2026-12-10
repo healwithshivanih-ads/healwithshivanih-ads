@@ -18,7 +18,7 @@ from .panel import INDICES_NOTHING_TO_READ, NINE, TABLES, Row, num, rng, small_c
 ASSETS = Path(__file__).with_name("assets")
 BACK = '<p class="back"><a href="#contents">Back to contents</a></p>'
 # No "read by" or "reviewed by" anywhere (Shivani, 19 Nov 2026): the report is "from / prepared by" the brand.
-# The brand name is embargoed until Sat 2 Jan 2027, 20:00 IST; scripts/body-age-report.py refuses to make a real
+# The brand name is embargoed until Sat 19 Dec 2026, 20:00 IST (the Rings launch, moved from 2 Jan on 10 Dec 2026); scripts/body-age-report.py refuses to make a real
 # buyer's report before then, and these two lines plus pdf.HEAD_L are the only places the name is printed.
 PREPARED_BY = "Sequoya by Shivani Hari"
 

@@ -4,15 +4,15 @@
  * Nothing here sends anything: `decideSend` only answers "may this report go, and to which address". The send
  * itself is `server-actions/body-age-report.ts::sendBodyAgeReport`, and only the coach's own click reaches it.
  *
- * Until the launch (Sat 2 Jan 2027, 20:00 IST) the only report that can be sent is the test profile's, and that one
+ * Until the launch (Sat 19 Dec 2026, 20:00 IST; moved from 2 Jan by Shivani on 10 Dec 2026) the only report that can be sent is the test profile's, and that one
  * ALWAYS goes to the coach's own mailbox, never to an address on the record. After the launch the test profile
  * still goes to the coach; a real buyer's report goes to the email on their record, and only once the report has
  * been saved to that record (that is what starts the 14-day session price the report quotes).
  */
 
 export const TEST_PROFILE = "cl-900";
-/** Sat 2 Jan 2027, 20:00 IST. Mirrors EMBARGO_UNTIL in scripts/body-age-report.py. */
-export const EMBARGO_UNTIL_MS = Date.UTC(2027, 0, 2, 14, 30);
+/** Sat 19 Dec 2026, 20:00 IST (her "Open on 19 Dec", 10 Dec 2026). Mirrors EMBARGO_UNTIL in scripts/body-age-report.py. */
+export const EMBARGO_UNTIL_MS = Date.UTC(2026, 11, 19, 14, 30);
 
 /** What scripts/body-age-report.py leaves in <report folder>/report.json. */
 export interface BodyAgeSummary {
@@ -66,7 +66,7 @@ export function decideSend(input: {
   if (input.nowMs < EMBARGO_UNTIL_MS) {
     return {
       ok: false,
-      error: "Reports cannot be sent to anyone before Sat 2 Jan 2027, 8 pm. Until then only the test profile's report can be sent, to your own mailbox.",
+      error: "Reports cannot be sent to anyone before Sat 19 Dec 2026, 8 pm. Until then only the test profile's report can be sent, to your own mailbox.",
     };
   }
   if (!input.recordedReportNos.includes(s.report_no)) {
@@ -146,7 +146,7 @@ export function decideSendTwo(input: {
   if (input.nowMs < EMBARGO_UNTIL_MS) {
     return {
       ok: false,
-      error: "Reports cannot be sent to anyone before Sat 2 Jan 2027, 8 pm. Until then only the test profile's report can be sent, to your own mailbox.",
+      error: "Reports cannot be sent to anyone before Sat 19 Dec 2026, 8 pm. Until then only the test profile's report can be sent, to your own mailbox.",
     };
   }
   const people = s.people ?? [];

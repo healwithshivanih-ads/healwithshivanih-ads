@@ -258,13 +258,13 @@ def test_the_launch_lock_holds_for_both_people(tmp_path, monkeypatch, capsys):
     write_person(tmp_path, "cl-950")
     write_person(tmp_path, "cl-951")
     mod = shim()
-    mod.now_ist = lambda: datetime(2027, 1, 2, 19, 59, tzinfo=IST)
+    mod.now_ist = lambda: datetime(2026, 12, 19, 19, 59, tzinfo=IST)
     for ids in (["cl-900", "cl-950"], ["cl-950", "cl-900"], ["cl-950", "cl-951"]):
         out = run(mod, capsys, client_ids=ids, kind="standard", names=["R.", "M."], html_only=True)
         assert out["ok"] is False and "embargoed" in out["error"], ids
     assert not list(tmp_path.rglob("body-age"))               # refused before a single file is written
-    mod.now_ist = lambda: datetime(2027, 1, 2, 20, 0, tzinfo=IST)
-    out = run(mod, capsys, client_ids=["cl-950", "cl-951"], kind="standard", names=["R.", "M."], report_date="2027-01-02", html_only=True)
+    mod.now_ist = lambda: datetime(2026, 12, 19, 20, 0, tzinfo=IST)
+    out = run(mod, capsys, client_ids=["cl-950", "cl-951"], kind="standard", names=["R.", "M."], report_date="2026-12-19", html_only=True)
     assert out["ok"] is True
     assert "Sample report" not in Path(out["files"]["html"]).read_text()
 
@@ -289,7 +289,7 @@ def test_the_single_command_still_refuses_a_real_buyer_before_the_launch(tmp_pat
     monkeypatch.setenv("FMDB_PLANS_DIR", str(tmp_path))
     write_person(tmp_path, "cl-950")
     mod = shim()
-    mod.now_ist = lambda: datetime(2027, 1, 2, 19, 59, tzinfo=IST)
+    mod.now_ist = lambda: datetime(2026, 12, 19, 19, 59, tzinfo=IST)
     assert "embargoed" in run(mod, capsys, client_id="cl-950", kind="standard", html_only=True)["error"]
 
 
