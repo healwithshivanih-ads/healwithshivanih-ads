@@ -254,6 +254,14 @@ export function canMoveOrder(from: BodyAgeOrderStatus, to: BodyAgeOrderStatus): 
   return (NEXT[from] ?? []).includes(to);
 }
 
+/** The coach's line for a voucher order: which code, how much it took off and what they paid. Null without one. */
+export function voucherNote(o: Pick<BodyAgeOrder, "voucher_code" | "discount_inr" | "amount_inr">): string | null {
+  if (!o.voucher_code) return null;
+  const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  const off = typeof o.discount_inr === "number" && o.discount_inr > 0 ? `${inr(o.discount_inr)} off, so ` : "";
+  return `Voucher ${o.voucher_code}: ${off}they paid ${inr(o.amount_inr)}.`;
+}
+
 export const ORDER_ID = /^ba-\d{8}-[a-z0-9]{8}$/;
 export { LOGISTICS_SLOTS };
 

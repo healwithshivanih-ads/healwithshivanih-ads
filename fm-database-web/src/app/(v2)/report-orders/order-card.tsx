@@ -25,7 +25,7 @@ function whatsappLink(phone: string): string {
 }
 
 export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems }) {
-  const { order: o, unplaced, twoReport = null } = row;
+  const { order: o, unplaced, twoReport = null, voucher = null } = row;
   const router = useRouter();
   const [date, setDate] = useState(o.status === "paid" ? o.visit.preferred_date : "");
   const [busy, setBusy] = useState(false);
@@ -64,6 +64,7 @@ export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems
           Home visit asked for <b>{o.visit.preferred_date}</b>, {SLOT[o.visit.preferred_slot] ?? o.visit.preferred_slot} · {o.visit.address}, {o.visit.pincode}
           {o.visit.notes ? ` · “${o.visit.notes}”` : ""}
         </div>
+        {voucher && <div>{voucher}</div>}
         {o.report_on_whatsapp && (
           <div>
             Asked for the report on <b>WhatsApp too</b>. Email it as usual, then{" "}

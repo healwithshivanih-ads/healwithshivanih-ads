@@ -21,6 +21,7 @@ import {
   patchBodyAgeOrder,
   sanitizeOrderInput,
   saveBodyAgeOrder,
+  voucherNote,
 } from "../body-age-orders";
 import { EMBARGO_UNTIL_MS } from "../body-age-send";
 import { coachEmail, receiptIsGenuine, settleBodyAgePayment } from "../body-age-payment";
@@ -196,5 +197,19 @@ describe("body age order: what is public and what a buyer reads", () => {
       expect(all, String(banned)).not.toMatch(banned);
     }
     expect(all).toMatch(/body age report/i);
+  });
+});
+
+describe("voucherNote (the order card's voucher line)", () => {
+  it("names the code, what it took off and what they paid", () => {
+    expect(voucherNote({ voucher_code: "BA-261224-SEMJCC", discount_inr: 500, amount_inr: 4499 })).toBe(
+      "Voucher BA-261224-SEMJCC: ₹500 off, so they paid ₹4,499.",
+    );
+  });
+  it("is absent without a voucher", () => {
+    expect(voucherNote({ amount_inr: 4999 })).toBeNull();
+  });
+  it("still names the code when the discount was not recorded", () => {
+    expect(voucherNote({ voucher_code: "BA-261224-SEMJCC", amount_inr: 4499 })).toBe("Voucher BA-261224-SEMJCC: they paid ₹4,499.");
   });
 });
