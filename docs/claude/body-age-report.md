@@ -325,9 +325,13 @@ side (this repo, Fly app behind intake.theochretree.com) and the marketing site 
 **In the week before**
 1. Re-read the laboratory's PIN code list (partner site → Order Booking → Pincode Serviceability → Download List)
    into `fm-database/data/lab_providers/thyrocare_pincodes.txt`; keep the header date current. Merge.
-2. A fresh pair of Razorpay TEST keys (`RAZORPAY_TEST_KEY_ID` / `RAZORPAY_TEST_KEY_SECRET`); the pair on the Mac
-   answers "not authorised". Then one full practice payment in test mode: check → code → order → pay → order shows
-   paid → attach to the test profile → build → send to herself.
+2. DONE 10 Dec 2026, locally (a scratch plans folder, `BODY_AGE_ORDER_PAGE=test`, a scratch voucher secret): the
+   Mac's TEST keys work (the "not authorised" note was out of date). Order with a voucher → ₹4,499 → Razorpay test
+   netbanking "Success" (she clicked it: the bank page is a pop-up no browser tool can click) → the signed receipt
+   marked it paid; a cancelled attempt left its order pending → attach to the test profile → booked → collected →
+   results in → build (ready, 18 pages) → send (test copy to the coach mailbox) → report sent. NOT covered locally:
+   the webhook door and the Fly → Mac order mirror; see the "after 20:00" step on the day. The in-app browser blocks
+   the bank pop-up and answers every confirm() with Cancel, so pay in Chrome.
 3. Her 30 to 40 second video into the landing page's photo slot (marketing site, `content/body-age/`).
 4. Rebuild the coach app on the Mac (ask her) so the order list shows the voucher and the WhatsApp line.
 

@@ -15,6 +15,7 @@ import {
   patchBodyAgeOrder,
   type BodyAgeOrder,
   type BodyAgeOrderStatus,
+  voucherNote,
 } from "@/lib/fmdb/body-age-orders";
 import { placeBodyAgeOrder } from "@/lib/fmdb/body-age-order-intake";
 import { TEST_PROFILE } from "@/lib/fmdb/body-age-send";
@@ -27,6 +28,8 @@ export interface OrderRow {
   unplaced: string | null;
   /** For an order for two with its records: the last report for two built for it, or null. */
   twoReport?: BodyAgeTwoView | null;
+  /** "Voucher BA-…: ₹500 off, so they paid ₹4,499." when the buyer used one, else null. */
+  voucher?: string | null;
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,7 +51,7 @@ export async function loadBodyAgeOrderList(): Promise<OrderRow[]> {
     void _secret;
     const twoReport =
       order.people.length === 2 && order.client_ids?.length === 2 ? await latestBodyAgeReportForTwo(order.order_id).catch(() => null) : null;
-    rows.push({ order: safe, unplaced, twoReport });
+    rows.push({ order: safe, unplaced, twoReport, voucher: voucherNote(order) });
   }
   return rows;
 }
