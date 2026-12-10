@@ -19,7 +19,15 @@ import { runShim } from "@/lib/fmdb/shim";
 import { resolvePersonDir } from "@/lib/fmdb/person-dir";
 import { loadClientById } from "@/lib/fmdb/loader-extras";
 import { clientMailer } from "@/lib/fmdb/mail-from";
-import { decideSend, lastSend, type BodyAgeSummary, type SendLogEntry } from "@/lib/fmdb/body-age-send";
+import {
+  decideSend,
+  decideSendTwo,
+  lastSend,
+  TEST_PROFILE,
+  type BodyAgeSummary,
+  type BodyAgeTwoSummary,
+  type SendLogEntry,
+} from "@/lib/fmdb/body-age-send";
 import {
   summaryToView,
   toBodyAgeView,
@@ -27,7 +35,12 @@ import {
   type BodyAgeResult,
   type BodyAgeShimResult,
   type BodyAgeView,
+  toBodyAgeTwoView,
+  twoSummaryToView,
+  type BodyAgeTwoResult,
+  type BodyAgeTwoView,
 } from "@/lib/fmdb/body-age-report-view";
+import { loadBodyAgeOrder, type BodyAgeOrder } from "@/lib/fmdb/body-age-orders";
 
 const SAFE_ID = /^[\w-]+$/;
 
@@ -179,6 +192,173 @@ export async function sendBodyAgeReport(
   const entry: SendLogEntry = { sent_at: new Date().toISOString(), to: verdict.to, test: verdict.test };
   await fs.writeFile(logFile, JSON.stringify([...(Array.isArray(prior) ? prior : []), entry], null, 1), "utf8");
   const view = await viewOf(clientId, reportNo);
+  if (!view) return { ok: false, error: "Sent, but the report could not be read back. Reload the page." };
+  return { ok: true, view };
+}
+
+// ── An order for two ─────────────────────────────────────────────────────────
+//
+// Built from the ORDER, not from one person's page: the order is what knows the two records, the report kind and
+// the buyer's address. One folder under the first person (<first>/files/body-age/<pair report no>/) holds both
+// people's PDFs, the page for two and one email. The same rules as one person, held for both (decideSendTwo).
+
+type PairOrder = { order: BodyAgeOrder; ids: [string, string] };
+
+async function pairOrder(orderId: string): Promise<PairOrder | { ok: false; error: string }> {
+  if (!SAFE_ID.test(orderId)) return { ok: false, error: "bad order id" };
+  const order = await loadBodyAgeOrder(orderId);
+  if (!order) return { ok: false, error: "That order was not found." };
+  if (order.people.length !== 2) return { ok: false, error: "That order is for one person: build the report on their page." };
+  const ids = order.client_ids ?? [];
+  if (ids.length !== 2 || !ids.every((id) => SAFE_ID.test(id))) return { ok: false, error: "Give this order its two records first." };
+  return { order, ids: [ids[0], ids[1]] };
+}
+
+const firstWord = (s: string | undefined): string => (s ?? "").trim().split(/\s+/)[0] ?? "";
+
+/** The test order: one test record stands in for two people. Two different names, and the second person's sugar
+ *  result made up so the pair differs (the script allows this for the test profile only and never records it). */
+function testPairPayload(order: BodyAgeOrder): Record<string, unknown> {
+  let names = order.people.map((p) => firstWord(p.full_name));
+  if (!names[0] || !names[1] || names[0] === names[1]) names = ["R.", "M."];
+  return { names, invented: [null, { values: { HbA1c: 5.8 }, sex: "F", date_of_birth: "1976-03-02" }] };
+}
+
+async function pairRecorded(ids: [string, string], s: BodyAgeTwoSummary | null): Promise<boolean> {
+  if (ids[0] === TEST_PROFILE && ids[1] === TEST_PROFILE) return false; // a test pair is built on made-up results and never saved
+  const people = s?.people ?? [];
+  for (let i = 0; i < 2; i++) {
+    const no = people[i]?.report_no;
+    if (!no || !(await recordedReportNos(ids[i])).nos.includes(no)) return false;
+  }
+  return true;
+}
+
+/** Build both people's reports and the page they share, for one order for two. Never sends. */
+export async function buildBodyAgeReportForTwo(orderId: string, record = false): Promise<BodyAgeTwoResult> {
+  const p = await pairOrder(orderId);
+  if ("ok" in p) return p;
+  const { order, ids } = p;
+  const isTest = ids[0] === TEST_PROFILE && ids[1] === TEST_PROFILE;
+  if (ids.includes(TEST_PROFILE) && !isTest) return { ok: false, error: "The test profile cannot share a report with a real person." };
+  const kind = order.report_kind;
+  if (kind !== "standard" && kind !== "deeper") return { ok: false, error: "This order has no report kind." };
+  const keep = record && !isTest; // a pair built on made-up results is never written to a record
+  try {
+    if (keep) {
+      const { ensureClientAppToken } = await import("./app-token");
+      for (const id of ids) await ensureClientAppToken(id).catch(() => null); // a failure shows up as the script's own blocker
+    }
+    const payload = { client_ids: ids, kind, record: keep, ...(isTest ? testPairPayload(order) : {}) };
+    // Three PDFs and the email images: allow five minutes.
+    const raw = (await runShim("body-age-report.py", payload, 300_000)) as BodyAgeShimResult;
+    const view = toBodyAgeTwoView(ids[0], kind, raw);
+    if (!view.ok) return view;
+    if (keep) {
+      // Each person whose report offers the session needs their own pay page on the public server (see the one-person build).
+      const outcomes = ((raw.report as Record<string, unknown> | undefined)?.people ?? []) as { outcome?: string }[];
+      for (let i = 0; i < 2; i++) {
+        if (outcomes[i]?.outcome !== "foundation" || (await hasSignedUp(ids[i]))) continue;
+        const { startFoundationSession } = await import("./foundation-session");
+        const staged = await startFoundationSession(ids[i]).catch(() => ({ ok: false as const }));
+        if (!staged.ok) {
+          view.warnings.push(
+            `Saved, but ${order.people[i]?.full_name ?? "one person"}'s session pay page could not be prepared. Open the Foundation pay link on their page once before you send.`,
+          );
+        }
+      }
+    }
+    const last = lastSend(await readJson<unknown>(path.join(reportDir(ids[0], view.reportNo), "sent.json")));
+    return { ...view, sentAt: last?.sent_at ?? null, sentTo: last?.to ?? null, sentTest: last?.test === true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "the report could not be built" };
+  }
+}
+
+/** The most recently built report for two for this order, or null. */
+export async function latestBodyAgeReportForTwo(orderId: string): Promise<BodyAgeTwoView | null> {
+  const p = await pairOrder(orderId);
+  if ("ok" in p) return null;
+  const base = path.join(resolvePersonDir(p.ids[0]), "files", "body-age");
+  let newest: { s: BodyAgeTwoSummary; no: string; at: number } | null = null;
+  try {
+    for (const no of await fs.readdir(base)) {
+      if (!SAFE_ID.test(no)) continue;
+      const file = path.join(base, no, "report.json");
+      const st = await fs.stat(file).catch(() => null);
+      if (!st || (newest && st.mtimeMs <= newest.at)) continue;
+      const s = await readJson<BodyAgeTwoSummary>(file);
+      // Only this order's pair: both people, in the same order.
+      if (s?.two === true && s.client_ids?.[0] === p.ids[0] && s.client_ids?.[1] === p.ids[1]) newest = { s, no, at: st.mtimeMs };
+    }
+  } catch {
+    return null;
+  }
+  if (!newest) return null;
+  const last = lastSend(await readJson<unknown>(path.join(base, newest.no, "sent.json")));
+  return twoSummaryToView(p.ids[0], newest.s, await pairRecorded(p.ids, newest.s), last);
+}
+
+/**
+ * Email one built report for two: the approved email, both rings and the mark inline, all three PDFs attached, to
+ * the buyer's address on the order. Coach's click only; decideSendTwo holds the rules. Logged to sent.json.
+ */
+export async function sendBodyAgeReportForTwo(
+  orderId: string,
+  reportNo: string,
+): Promise<{ ok: true; view: BodyAgeTwoView } | { ok: false; error: string }> {
+  if (!SAFE_ID.test(reportNo)) return { ok: false, error: "bad id" };
+  const p = await pairOrder(orderId);
+  if ("ok" in p) return p;
+  const { order, ids } = p;
+  const dir = reportDir(ids[0], reportNo);
+  const summary = await readJson<BodyAgeTwoSummary>(path.join(dir, "report.json"));
+  if (summary && (summary.client_ids?.[0] !== ids[0] || summary.client_ids?.[1] !== ids[1])) {
+    return { ok: false, error: "That report belongs to other records. Build it again from this order." };
+  }
+  const recorded = [(await recordedReportNos(ids[0])).nos, (await recordedReportNos(ids[1])).nos];
+  const verdict = decideSendTwo({
+    clientIds: ids,
+    nowMs: Date.now(),
+    summary,
+    recordedReportNos: recorded,
+    buyerEmail: order.people[0]?.email ?? null,
+    coachEmail: clientMailer()?.user ?? null,
+  });
+  if (!verdict.ok) return verdict;
+
+  const pdfNames = summary!.attachments!;
+  if (pdfNames.some((n) => n.includes("/") || n.includes(".."))) return { ok: false, error: "The report files are incomplete. Build it again." };
+  let html: Buffer, ring1: Buffer, ring2: Buffer, mark: Buffer, pdfs: Buffer[];
+  try {
+    [html, ring1, ring2, mark, ...pdfs] = await Promise.all(
+      ["email.html", "ring-1.png", "ring-2.png", "mark.png", ...pdfNames].map((n) => fs.readFile(path.join(dir, n))),
+    );
+  } catch {
+    return { ok: false, error: "A file of this report is missing. Build it again, then send." };
+  }
+
+  const { sendClientEmailAction } = await import("@/app/api/email/actions");
+  const sent = await sendClientEmailAction({
+    to: verdict.to,
+    purpose: "transactional",
+    clientId: ids[0],
+    subject: summary!.subject!,
+    htmlBody: html.toString("utf8"),
+    attachments: [
+      { filename: "ring-1.png", contentBase64: ring1.toString("base64"), mimeType: "image/png", cid: "ring1" },
+      { filename: "ring-2.png", contentBase64: ring2.toString("base64"), mimeType: "image/png", cid: "ring2" },
+      { filename: "mark.png", contentBase64: mark.toString("base64"), mimeType: "image/png", cid: "mark" },
+      ...pdfNames.map((n, i) => ({ filename: n, contentBase64: pdfs[i].toString("base64"), mimeType: "application/pdf" })),
+    ],
+  });
+  if (!sent.ok) return { ok: false, error: `The email did not go: ${sent.error}` };
+
+  const logFile = path.join(dir, "sent.json");
+  const prior = await readJson<unknown>(logFile);
+  const entry: SendLogEntry = { sent_at: new Date().toISOString(), to: verdict.to, test: verdict.test };
+  await fs.writeFile(logFile, JSON.stringify([...(Array.isArray(prior) ? prior : []), entry], null, 1), "utf8");
+  const view = twoSummaryToView(ids[0], summary, await pairRecorded(ids, summary), entry);
   if (!view) return { ok: false, error: "Sent, but the report could not be read back. Reload the page." };
   return { ok: true, view };
 }

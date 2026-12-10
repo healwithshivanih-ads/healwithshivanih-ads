@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FmPanel } from "@/components/fm";
 import type { OrderRow } from "@/lib/server-actions/body-age-orders";
 import type { LabItems } from "@/lib/fmdb/body-age-lab-items";
+import { TwoReportPanel } from "./two-report-panel";
 
 const STATUS: Record<string, string> = {
   pending: "Payment not confirmed yet",
@@ -24,7 +25,7 @@ function whatsappLink(phone: string): string {
 }
 
 export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems }) {
-  const { order: o, unplaced } = row;
+  const { order: o, unplaced, twoReport = null } = row;
   const router = useRouter();
   const [date, setDate] = useState(o.status === "paid" ? o.visit.preferred_date : "");
   const [busy, setBusy] = useState(false);
@@ -126,6 +127,9 @@ export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems
       </div>
       {error && (
         <p role="alert" style={{ fontSize: 13, color: "#9a3412", margin: "8px 0 0" }}>{error}</p>
+      )}
+      {o.people.length === 2 && ids.length === 2 && (o.status === "results_in" || o.status === "report_sent") && (
+        <TwoReportPanel orderId={o.order_id} isTest={o.test} initial={twoReport} />
       )}
     </FmPanel>
   );

@@ -91,7 +91,7 @@ approved, no personal Foundation link, a broken link in the PDF.
   couples, 19 Nov 2026: "Yes, flat 7,000"): it sits on each buyer's own record and never passes to a partner.
 - Fonts (OFL) and the ring mark are in `fmdb/report/assets/` and inlined into the page, so a render needs no network.
 
-## The page for two (21 Nov 2026) — built, not wired to the coach app
+## The page for two (21 Nov 2026) — built; in the coach app since 10 Dec 2026
 
 Her choice for two-person orders ("Joint report first"): the approved four-page "page for two" goes WITH each
 person's own full report, all on one email. `fmdb/report/two.py::make_two(report_a, report_b)` takes two finished
@@ -128,9 +128,16 @@ One folder (`<first person>/files/body-age/<report no>/`): both people's PDFs, t
   true for every pair and stay as approved. The order page's wording should say so (`order-copy.ts`, still a draft).
 - **Launch lock**: both ids go through the same lock as one (`locked()`), before anything is read or written.
   `invented` (made-up results so one test record can be two people) is for `cl-900` only and is never recorded.
-- **Not done**: the coach app does not call it. The order list needs a "build for two" action that passes the
-  order's two `client_ids`, the report card needs to show three PDFs, and `sendBodyAgeReport` needs to attach all
-  three and send one email (to the buyer's address on the order; `decideSend` rules unchanged).
+- **In the coach app (10 Dec 2026)**: built and sent from the ORDER card on `/report-orders`, not from a person's
+  page (the order knows both records, the kind and the buyer). `buildBodyAgeReportForTwo(orderId, record)` →
+  `latestBodyAgeReportForTwo` → `sendBodyAgeReportForTwo(orderId, reportNo)` in `server-actions/body-age-report.ts`;
+  the card is `report-orders/two-report-panel.tsx`, shown for a two-person order with both records once it is
+  `results_in` or `report_sent`. A test order (both ids `cl-900`) builds with two names and made-up results for the
+  second person and is never saved. Rules in `body-age-send.ts::decideSendTwo`: one email, both rings + the mark
+  inline (`cid:ring1`, `cid:ring2`, `cid:mark`), all three PDFs; to the buyer's address on the order (the first
+  person); test pair → coach's mailbox only; a real pair only after the launch and only once EACH person's own
+  report number is saved to their own record. Each person offered the session is staged to Fly (their own pay page).
+  The two-person sentence groups in `wording.DRAFT` (`two.*`) still keep a pair `ready: false` until she approves them.
 
 ## Not built yet
 

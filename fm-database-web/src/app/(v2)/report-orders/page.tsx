@@ -21,7 +21,7 @@ export default async function ReportOrdersPage() {
     <FmAppShell activeNavId="report-orders" crumbs={[{ label: "Report orders" }]}>
       <FmPageHeader
         title="Body age report orders"
-        subtitle={`${open.length} open. Nothing here is sent to the buyer: you book the visit, and the report goes from the person's page.`}
+        subtitle={`${open.length} open. Nothing is sent to a buyer until you press Send: you book the visit; one person's report goes from their own page, a report for two from its order here.`}
       />
       {rows.length === 0 && (
         <FmPanel title="No orders yet">
