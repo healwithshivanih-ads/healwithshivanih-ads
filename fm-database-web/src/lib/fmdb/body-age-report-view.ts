@@ -6,7 +6,7 @@
  * not send; `blockers` says why in the coach's words.
  */
 
-import type { BodyAgeSummary, SendLogEntry } from "./body-age-send";
+import type { BodyAgeSummary, BodyAgeTwoSummary, SendLogEntry } from "./body-age-send";
 
 export type BodyAgeKind = "standard" | "deeper";
 
@@ -132,6 +132,106 @@ export function summaryToView(
     pdfUrl,
     emailUrl: bodyAgeFileUrl(clientId, s.report_no, "email-preview.html"),
     pdfName: pdfUrl ? (s.attachment ?? null) : null,
+    sentAt: last?.sent_at ?? null,
+    sentTo: last?.to ?? null,
+    sentTest: last?.test === true,
+  };
+}
+
+// ── An order for two ─────────────────────────────────────────────────────────
+
+export interface BodyAgeTwoView {
+  ok: true;
+  ready: boolean;
+  blockers: string[];
+  /** Sentence groups Shivani has not approved yet (wording keys). */
+  drafts: string[];
+  warnings: string[];
+  soon: string[];
+  /** The pair's report number: the folder under the first person's files/body-age/. */
+  reportNo: string;
+  kind: BodyAgeKind;
+  /** "R. and M." */
+  names: string;
+  /** Whose report offers the Foundation session, by name. */
+  offeredTo: string[];
+  recorded: boolean;
+  /** Each person's own PDF, then the page for two. */
+  pdfs: { label: string; url: string }[];
+  emailUrl: string | null;
+  sentAt: string | null;
+  sentTo: string | null;
+  sentTest: boolean;
+}
+
+export type BodyAgeTwoResult = BodyAgeTwoView | { ok: false; error: string };
+
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const fileName = (p: unknown): string => (typeof p === "string" ? (p.split("/").pop() ?? "") : "");
+
+function pdfLinks(ownerId: string, reportNo: string, names: string[], files: string[]): { label: string; url: string }[] {
+  const out: { label: string; url: string }[] = [];
+  files.forEach((f, i) => {
+    const url = bodyAgeFileUrl(ownerId, reportNo, f);
+    if (!url) return;
+    out.push({ label: i < 2 ? `${names[i] || `Person ${i + 1}`}: own report` : "Page for two", url });
+  });
+  return out;
+}
+
+/** The shim's answer for an order for two, as the order card shows it. `ownerId` is the first person's id. */
+export function toBodyAgeTwoView(ownerId: string, kind: BodyAgeKind, raw: BodyAgeShimResult & { files?: unknown }): BodyAgeTwoResult {
+  if (!raw || raw.ok !== true) return { ok: false, error: (raw && raw.error) || "the report could not be built" };
+  const report = (raw.report ?? {}) as Record<string, unknown>;
+  const files = (raw.files ?? {}) as Record<string, unknown>;
+  const reportNo = typeof report.report_no === "string" ? report.report_no : "";
+  const people = Array.isArray(files.people) ? (files.people as Record<string, unknown>[]) : [];
+  const names = people.map((p) => (typeof p?.name === "string" ? p.name : ""));
+  const pdfFiles = [...people.map((p) => fileName(p?.pdf)), fileName(files.pdf)].filter(Boolean);
+  return {
+    ok: true,
+    ready: raw.ready === true,
+    blockers: raw.blockers ?? [],
+    drafts: raw.drafts ?? [],
+    warnings: raw.warnings ?? [],
+    soon: raw.soon ?? [],
+    reportNo,
+    kind,
+    names: typeof report.names === "string" ? report.names : names.join(" and "),
+    offeredTo: strs(report.session_offered_to),
+    recorded: raw.recorded === true,
+    pdfs: pdfFiles.length === 3 ? pdfLinks(ownerId, reportNo, names, pdfFiles) : [],
+    emailUrl: bodyAgeFileUrl(ownerId, reportNo, fileName(files.email_preview ?? files.email_html) || undefined),
+    sentAt: null,
+    sentTo: null,
+    sentTest: false,
+  };
+}
+
+/** The same view rebuilt from the report.json a past build left (so the card shows the last pair and whether it went). */
+export function twoSummaryToView(
+  ownerId: string,
+  s: BodyAgeTwoSummary | null,
+  recorded: boolean,
+  last: SendLogEntry | null,
+): BodyAgeTwoView | null {
+  if (!s || s.two !== true || !s.report_no || !SAFE_ID.test(s.report_no) || (s.kind !== "standard" && s.kind !== "deeper")) return null;
+  const names = (s.people ?? []).map((p) => (typeof p?.name === "string" ? p.name : ""));
+  const files = strs(s.attachments);
+  return {
+    ok: true,
+    ready: s.ready === true,
+    blockers: s.blockers ?? [],
+    drafts: s.drafts ?? [],
+    warnings: s.warnings ?? [],
+    soon: [],
+    reportNo: s.report_no,
+    kind: s.kind,
+    names: s.names ?? names.join(" and "),
+    offeredTo: strs(s.session_offered_to),
+    recorded,
+    pdfs: files.length === 3 ? pdfLinks(ownerId, s.report_no, names, files) : [],
+    emailUrl: bodyAgeFileUrl(ownerId, s.report_no, "email-preview.html"),
     sentAt: last?.sent_at ?? null,
     sentTo: last?.to ?? null,
     sentTest: last?.test === true,

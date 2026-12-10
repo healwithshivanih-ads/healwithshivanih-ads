@@ -18,11 +18,15 @@ import {
 } from "@/lib/fmdb/body-age-orders";
 import { placeBodyAgeOrder } from "@/lib/fmdb/body-age-order-intake";
 import { TEST_PROFILE } from "@/lib/fmdb/body-age-send";
+import type { BodyAgeTwoView } from "@/lib/fmdb/body-age-report-view";
+import { latestBodyAgeReportForTwo } from "./body-age-report";
 
 export interface OrderRow {
   order: Omit<BodyAgeOrder, "access_key">;
   /** Why a paid order has no records yet, in the coach's words. Null when it has them (or is not paid). */
   unplaced: string | null;
+  /** For an order for two with its records: the last report for two built for it, or null. */
+  twoReport?: BodyAgeTwoView | null;
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -42,7 +46,9 @@ export async function loadBodyAgeOrderList(): Promise<OrderRow[]> {
     }
     const { access_key: _secret, ...safe } = order;
     void _secret;
-    rows.push({ order: safe, unplaced });
+    const twoReport =
+      order.people.length === 2 && order.client_ids?.length === 2 ? await latestBodyAgeReportForTwo(order.order_id).catch(() => null) : null;
+    rows.push({ order: safe, unplaced, twoReport });
   }
   return rows;
 }
