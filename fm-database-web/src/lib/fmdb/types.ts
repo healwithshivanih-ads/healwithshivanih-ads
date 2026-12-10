@@ -389,6 +389,10 @@ export interface PlanFields {
    *  the dashboard guard flags any maintenance-mode client whose published plan
    *  lacks this. */
   is_maintenance?: boolean;
+  /** The coach's recorded decision to let this ONE maintenance plan past the
+   *  light-touch supplement rules (mirror of fmdb.plan.models.MaintenanceException).
+   *  plan-check then warns instead of refusing. Never carried to a successor. */
+  maintenance_exception?: { reason: string; approved_by?: string; approved_on?: string | null } | null;
   plan_period_start?: string;
   plan_period_weeks?: number;
   plan_period_recheck_date?: string;

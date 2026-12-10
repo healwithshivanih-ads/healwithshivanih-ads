@@ -1308,6 +1308,17 @@ def _load_predecessor_supplements(slug: str) -> set[str] | None:
     return {s.supplement_slug for s in (prev.supplement_protocol or [])}
 
 
+def _maintenance_exception_reason(plan) -> str:
+    """The coach's recorded reason for letting this maintenance plan past the
+    supplement rules, or "" when there is none (an exception that gives no
+    reason is no exception)."""
+    exc = getattr(plan, "maintenance_exception", None)
+    if exc is None:
+        return ""
+    reason = exc.get("reason") if isinstance(exc, dict) else getattr(exc, "reason", "")
+    return str(reason or "").strip()
+
+
 def check_maintenance_shape(plan, client, findings: list, load_predecessor=None) -> None:
     """Maintenance plans are light-touch (coach decisions, 6 Dec 2026).
 
@@ -1321,8 +1332,10 @@ def check_maintenance_shape(plan, client, findings: list, load_predecessor=None)
         scripts/generate-back-on-track.py).
     All are CRITICAL while the plan is draft / ready_to_publish, like the
     client_fit gate; a published plan is frozen and is not re-judged. A
-    deliberate exception is acknowledged in the plan, like any finding.
-    Duck-typed (plan.is_maintenance, plan.status, plan.supplement_protocol,
+    deliberate exception is recorded on the plan as `maintenance_exception`
+    (reason, approved_by, approved_on): the two supplement rules then report
+    as WARNING quoting the reason; the predecessor and back-on-track rules
+    stay CRITICAL. Duck-typed (plan.is_maintenance, plan.status, plan.supplement_protocol,
     plan.supersedes, client.back_on_track_plan) so a test can pass plain
     objects; `load_predecessor(slug)` returns that plan's supplement slugs.
     """
@@ -1332,11 +1345,14 @@ def check_maintenance_shape(plan, client, findings: list, load_predecessor=None)
     if status not in _GATED_STATUSES:
         return
     supps = list(getattr(plan, "supplement_protocol", None) or [])
+    reason = _maintenance_exception_reason(plan)
+    sev = "WARNING" if reason else "CRITICAL"
+    why = f" Exception recorded by the coach: {reason}" if reason else ""
     if len(supps) > MAINTENANCE_MAX_SUPPLEMENTS:
         findings.append(Finding(
-            "CRITICAL", "supplement_protocol", "maintenance_count",
+            sev, "supplement_protocol", "maintenance_count",
             f"A maintenance plan carries at most {MAINTENANCE_MAX_SUPPLEMENTS} supplements; this one has "
-            f"{len(supps)}. Keep the ones that already suited the client and add nothing new.",
+            f"{len(supps)}. Keep the ones that already suited the client and add nothing new.{why}",
             target=str(len(supps)),
         ))
     prev_slug = getattr(plan, "supersedes", None)
@@ -1360,10 +1376,10 @@ def check_maintenance_shape(plan, client, findings: list, load_predecessor=None)
                 slug = getattr(s, "supplement_slug", None)
                 if slug and slug not in carried:
                     findings.append(Finding(
-                        "CRITICAL", "supplement_protocol", "maintenance_new_supplement",
+                        sev, "supplement_protocol", "maintenance_new_supplement",
                         f"{slug!r} was not on the previous plan ({prev_slug}). Maintenance carries over what "
                         "already suited the client and adds nothing new; a new supplement belongs in a new "
-                        "programme phase.",
+                        f"programme phase.{why}",
                         target=slug,
                     ))
     bot = getattr(client, "back_on_track_plan", None) if client is not None else None
