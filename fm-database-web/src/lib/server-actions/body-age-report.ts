@@ -4,7 +4,7 @@
  * Body age report (coach-side): build one person's report PDF and the email it arrives in, as DRAFT files.
  *
  * Runs `scripts/body-age-report.py` ($0, no API, no sends). The script itself refuses a real buyer before the
- * launch (Sat 2 Jan 2027, 20:00 IST) and builds the test profile only until then, so this action adds no gate of
+ * launch (Sat 19 Dec 2026, 20:00 IST) and builds the test profile only until then, so this action adds no gate of
  * its own: it passes the script's answer on. Building never emails anyone; `sendBodyAgeReport` below does, on the coach's click only.
  *
  * `record: true` also writes the report to the person's record (report entry, the 14-day Foundation credit, the
