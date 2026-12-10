@@ -110,8 +110,8 @@ One folder (`<first person>/files/body-age/<report no>/`): both people's PDFs, t
 - **Three sources, and the code says which** (`two.Said`, `Two.sources`): `sample` = the approved sample's own words
   (`two.SAMPLE`; `tests/fixtures/body_age/approved_two_sample.txt` is the sample PDF as text and a test fails if a
   `SAMPLE` entry is not in it) · `own` = a sentence already approved in that person's own report, printed after
-  their name in bold · `draft` = one of the four `two.*` keys in `wording.DRAFT`, which keep `ready` false until
-  her own yes puts the key in `APPROVED_DRAFTS`.
+  their name in bold · `draft` = one of the four `two.*` keys in `wording.DRAFT`, which kept `ready` false until
+  her yes put them in `APPROVED_DRAFTS` ("Approve all four", 10 Dec 2026).
 - **The next step is each person's own `decide.py` outcome.** A session is offered by name ("A Foundation session
   for R., online"), at that person's own price and date, with that person's own pay link; the partner is only "welcome
   to join". A pair with no offer prints no price. Doctor wording is always the person's own approved sentence.
@@ -137,7 +137,7 @@ One folder (`<first person>/files/body-age/<report no>/`): both people's PDFs, t
   inline (`cid:ring1`, `cid:ring2`, `cid:mark`), all three PDFs; to the buyer's address on the order (the first
   person); test pair → coach's mailbox only; a real pair only after the launch and only once EACH person's own
   report number is saved to their own record. Each person offered the session is staged to Fly (their own pay page).
-  The two-person sentence groups in `wording.DRAFT` (`two.*`) still keep a pair `ready: false` until she approves them.
+  The four two-person sentences (`two.*`) were approved on 10 Dec 2026, so a pair is `ready` once its own blockers clear.
 
 ## Not built yet
 

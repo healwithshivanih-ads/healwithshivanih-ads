@@ -169,6 +169,18 @@ phrase: {names} {sit} just outside {its_their} range. Nothing to do now. {it_is}
 [todo.work.also]
 phrase:  The same changes work on {others}.
 
+[two.alike.none]
+phrase: Nothing is marked in both of your reports.
+
+[two.alike.other]
+phrase: It is marked “{status}” in both your reports.
+
+[two.next.one_steady]
+phrase: {whose} report has things to work on, so {his} date is four months after this test. {other}, yours could wait a year, but most couples would rather test on the same morning.
+
+[two.step.neither]
+phrase: Neither of you needs anything more from me.
+
 [finding.albumin.A]
 head: Your albumin sits just below its range.
 today: Nothing you would feel.

@@ -108,6 +108,9 @@ APPROVED_DRAFTS: set[str] = {
     "finding.hb_high.A", "finding.hb_high.B", "finding.hb_high.C",
     "finding.platelets_high.A", "finding.platelets_high.B", "finding.platelets_high.C",
     "finding.phosphorus_low.A", "finding.phosphorus_low.B", "finding.phosphorus_low.C",
+    # The four page-for-two sentences, shown to her word for word in the coach-app session (with the sample page for
+    # two): her "Approve all four", 10 Dec 2026. "most couples" kept as written.
+    "two.alike.other", "two.alike.none", "two.next.one_steady", "two.step.neither",
 }
 
 # key: (where it prints and when, the sentence). {slots} are filled from the person's results.

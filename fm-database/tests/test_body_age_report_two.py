@@ -129,18 +129,20 @@ def test_outside_the_samples_case_the_letter_is_each_persons_own():
 @pytest.mark.parametrize("a,b,draft", [("nothing", "nothing", "two.step.neither"), ("nothing", "nothing", "two.alike.none"),
                                        ("foundation", "nothing", "two.next.one_steady"), ("foundation_work", "foundation_work", "two.alike.other")])
 def test_a_new_sentence_is_a_draft_until_she_approves_it(a, b, draft, monkeypatch):
+    unapproved = W.APPROVED_DRAFTS - {k for k in W.DRAFT if k.startswith("two.")}
+    monkeypatch.setattr(W, "APPROVED_DRAFTS", unapproved)     # as before her yes: the mechanism itself
     t = pair(a, b)
     assert draft in t.drafts and not t.ready
     assert W.DRAFT[draft][1].split("{")[0] in page(t)
-    monkeypatch.setattr(W, "APPROVED_DRAFTS", W.APPROVED_DRAFTS | {k for k in W.DRAFT if k.startswith("two.")})
+    monkeypatch.undo()                                        # with her yes of 10 Dec 2026
     t = pair(a, b)
     assert t.drafts == [] and t.ready
 
 
-def test_the_drafts_are_the_only_new_sentences_and_none_is_approved_yet():
+def test_the_four_new_sentences_are_approved():
     new = {k for k in W.DRAFT if k.startswith("two.")}
     assert new == {"two.alike.other", "two.alike.none", "two.next.one_steady", "two.step.neither"}
-    assert not new & W.APPROVED_DRAFTS                        # only Shivani's own yes moves one across
+    assert new <= W.APPROVED_DRAFTS                           # her "Approve all four", 10 Dec 2026
 
 
 # ── her rules, across every pair of outcomes ─────────────────────────────────
