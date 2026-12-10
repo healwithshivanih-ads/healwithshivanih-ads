@@ -1237,6 +1237,10 @@ export async function generateFollowUpPlan(
     // may order in Repair). plan-check refuses the draft until the new phase
     // has its own; the predecessor's guide is there to start from.
     eating_out: [],
+    // Never carried: a maintenance exception is the coach's decision about ONE
+    // plan (fmdb/plan/models.py::MaintenanceException). A successor that needs
+    // one gets it recorded afresh, or plan-check refuses it again.
+    maintenance_exception: null,
     // Prepend AI summary + protocols-carried note to notes_for_coach.
     // Header reflects intent so coach can scan and see whether this
     // draft is a next-phase continuation or a maintenance graduation.

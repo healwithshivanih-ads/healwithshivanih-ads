@@ -1458,7 +1458,12 @@ def check_supplements(ctx: Ctx) -> list[Result]:
     supps = p.get("supplement_protocol") or []
     r: list[Result] = []
     if ctx.is_maintenance:
-        if len(supps) > MAINTENANCE_MAX_SUPPLEMENTS:
+        exc = p.get("maintenance_exception") or {}
+        reason = str((exc.get("reason") if isinstance(exc, dict) else "") or "").strip()
+        if len(supps) > MAINTENANCE_MAX_SUPPLEMENTS and reason:
+            r.append(look("supp.maintenance_count", f"maintenance plan carries {len(supps)} supplements (rule: at most "
+                          f"{MAINTENANCE_MAX_SUPPLEMENTS}); the coach recorded an exception: {reason}"))
+        elif len(supps) > MAINTENANCE_MAX_SUPPLEMENTS:
             r.append(fail("supp.maintenance_count", f"maintenance plan carries {len(supps)} supplements; at most "
                           f"{MAINTENANCE_MAX_SUPPLEMENTS}, carried over, nothing new"))
         else:

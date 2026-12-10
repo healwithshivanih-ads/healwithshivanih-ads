@@ -81,3 +81,48 @@ def test_the_real_loader_returns_none_for_a_missing_plan(tmp_path, monkeypatch):
     monkeypatch.setenv("FMDB_PLANS_DIR", str(tmp_path))
     # An unloadable plan reads as None (a warning upstream), never an exception.
     assert checker._load_predecessor_supplements("missing-plan") is None
+
+
+# 10 Dec 2026: the coach may let ONE maintenance plan past the supplement rules
+# by recording why on the plan. The rule still speaks (WARNING, quoting her
+# reason); the predecessor and back-on-track rules do not bend.
+
+def exc_plan(n, reason, slugs=None):
+    p = plan(n, slugs=slugs)
+    p.maintenance_exception = NS(reason=reason, approved_by="Shivani", approved_on=None)
+    return p
+
+
+def test_a_recorded_exception_turns_the_supplement_rules_into_warnings():
+    p = exc_plan(5, "New supplements after the 10 Dec retest", slugs=["s0", "s1", "s2", "psyllium-husk", "vitamin-d3"])
+    assert run(p, NS(back_on_track_plan=RESET)) == {
+        ("WARNING", "maintenance_count"),
+        ("WARNING", "maintenance_new_supplement"),
+    }
+
+
+def test_the_warning_quotes_the_coach_reason():
+    out = []
+    check_maintenance_shape(exc_plan(4, "retest showed low vitamin D"), NS(back_on_track_plan=RESET), out,
+                            load_predecessor=lambda slug: PREVIOUS)
+    assert out and all("retest showed low vitamin D" in f.detail for f in out)
+
+
+def test_an_exception_without_a_reason_is_no_exception():
+    assert run(exc_plan(4, "   "), NS(back_on_track_plan=RESET)) == {("CRITICAL", "maintenance_count")}
+
+
+def test_an_exception_does_not_excuse_a_missing_reset_or_predecessor():
+    p = exc_plan(4, "reason")
+    p.supersedes = None
+    assert run(p, NS(back_on_track_plan=None)) == {
+        ("WARNING", "maintenance_count"),
+        ("CRITICAL", "maintenance_predecessor"),
+        ("CRITICAL", "back_on_track_plan"),
+    }
+
+
+def test_the_plan_model_accepts_the_exception_field():
+    from fmdb.plan.models import MaintenanceException, Plan
+    assert "maintenance_exception" in Plan.model_fields
+    assert MaintenanceException(reason="x").reason == "x"

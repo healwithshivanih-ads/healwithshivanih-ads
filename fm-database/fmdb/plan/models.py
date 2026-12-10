@@ -1900,6 +1900,20 @@ class ClientFitItem(BaseModel):
     risk_check: str = ""
 
 
+class MaintenanceException(BaseModel):
+    """The coach's recorded decision to let ONE maintenance plan go past the
+    light-touch rules (more than three supplements, or one the programme plan
+    did not carry). Without it those are CRITICAL in plan-check and a FAIL in
+    launch-check; with it they are a WARNING / LOOK naming this reason, so the
+    exception is visible to every later reader instead of silently allowed.
+    Added 10 Dec 2026 for cl-022 (new supplements after her 10 Dec retest)."""
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str                           # why this client, in the coach's terms
+    approved_by: str = ""                 # who decided (the coach)
+    approved_on: Optional[date] = None
+
+
 class Plan(BaseModel):
     """A specific client's plan, assembled from catalogue entities + client context."""
     model_config = ConfigDict(extra="forbid")
@@ -1913,6 +1927,10 @@ class Plan(BaseModel):
     # this marker is what distinguishes "a maintenance plan" from "a full plan a
     # maintenance client happens to be on" — the dashboard guard flags the latter.
     is_maintenance: bool = False
+    # Set only when the coach decides this maintenance plan may break the
+    # light-touch supplement rules (see MaintenanceException). Never carried to
+    # a successor: each plan's exception is its own decision.
+    maintenance_exception: Optional[MaintenanceException] = None
 
     # plan period
     plan_period_start: date
