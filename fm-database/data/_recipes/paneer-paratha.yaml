@@ -57,7 +57,7 @@ steps:
 - Dust with flour and roll gently into a paratha, keeping the filling evenly spread.
 - Cook on a hot tawa, flip, and drizzle ghee on both sides until golden and lightly
   crisp.
-- Serve hot with curd or pickle.
+- Serve hot with plain curd.
 servings: '2'
 prep_time_min: 20
 cook_time_min: 18
@@ -152,4 +152,4 @@ translations:
     - थोड़ा सूखा आटा लगाकर हल्के हाथ से पराठा बेलें, भरावन बराबर फैला रहे।
     - गरम तवे पर सेकें, पलटें, और दोनों तरफ घी लगाकर सुनहरा और हल्का कुरकुरा होने
       तक सेकें।
-    - दही या अचार के साथ गरम परोसें।
+    - सादे दही के साथ गरम परोसें।
