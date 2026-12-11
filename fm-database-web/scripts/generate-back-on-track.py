@@ -12,6 +12,7 @@ Output (stdout JSON): {"ok": bool, "card": {title, intro, steps} | null, "error"
 """
 import sys
 import json
+import re
 import os
 import glob
 from pathlib import Path
@@ -70,7 +71,7 @@ _RED_FLAGS = [
     "A high fever that won't settle, severe or fast-worsening pain, persistent "
     "vomiting, or blood where there shouldn't be — please see a doctor.",
     "If things are getting sharply worse instead of easing, you're frightened, "
-    "or you're pregnant and unsure — reach out to Shivani or a doctor rather "
+    "or you're pregnant and unsure — reach out to your coach or a doctor rather "
     "than finishing the reset on your own.",
 ]
 
@@ -81,6 +82,12 @@ def _build_card(client: dict, plan: dict) -> dict:
     steps: list[str] = []
 
     pattern = str(nut.get("pattern") or "").strip()
+    # `pattern` is meant to be a short label ("gentle anti-inflammatory"), but a
+    # coach may write prose about the client in it: cl-022's reset read "built
+    # around the one dinner menu she cooks … She works in food" (11 Dec 2026).
+    # Only a short label in no one's voice goes to the client.
+    if len(pattern) > 60 or re.search(r"\b(?:she|he|her|his|they|their|client)\b", pattern, re.I):
+        pattern = ""
     steps.append(
         f"Back to your plate — {pattern}. Protein and veg first, kept simple."
         if pattern
@@ -110,7 +117,7 @@ def _build_card(client: dict, plan: dict) -> dict:
         steps.append(f"Ease back off {', '.join(eases)} for a few days.")
 
     steps.append(
-        "Give it 5–7 days. If it isn't settling, book a re-check with Shivani rather than pushing on — "
+        "Give it 5–7 days. If it isn't settling, book a re-check with your coach rather than pushing on — "
         "that's what the reset is for, not a substitute for being seen."
     )
 

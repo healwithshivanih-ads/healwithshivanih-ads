@@ -1098,6 +1098,12 @@ def _gluten_hits(text: str) -> list[str]:
     return out
 
 
+_GLUTEN_FREE_RULE = re.compile(
+    r"gluten[- ]free|\bno (?:wheat|gluten)\b|\b(?:avoid|without|cut(?:ting)?(?: out)?|drop) (?:all )?(?:wheat|gluten)\b",
+    re.I,
+)
+
+
 def _check_gluten_in_autoimmune(
     plan: Plan, client: Client | None, findings: list[Finding]
 ) -> None:
@@ -1137,6 +1143,11 @@ def _check_gluten_in_autoimmune(
         for w in _gluten_hits(item):
             _flag("nutrition", "add", w, "recommends")
     for prac in plan.lifestyle_practices:
+        # A practice that IS the gluten-free rule names the foods it rules out
+        # ("Gluten-free, fully: no wheat, barley or rye"): that is the advice
+        # this check asks for, not a recommendation (cl-022, 11 Dec 2026).
+        if _GLUTEN_FREE_RULE.search(prac.name):
+            continue
         for w in _gluten_hits(f"{prac.name} {prac.details}"):
             _flag("lifestyle_practices", "name", w, f"practice {prac.name!r} references")
     for w in _gluten_hits(plan.nutrition.pattern):
