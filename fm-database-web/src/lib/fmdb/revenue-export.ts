@@ -23,7 +23,8 @@ import yaml from "js-yaml";
 import { hasPlanStarted } from "./plan-timing";
 
 export type RevenueEventType = "payment" | "programme_completed" | "active_client_count" | "client_sync";
-export type RevenueProduct = "lab" | "maintenance" | "programme" | "consultation" | "triage" | "other";
+/** `body_age` = the body age report, a one-off product (a buyer is a prospect, not a client). */
+export type RevenueProduct = "lab" | "maintenance" | "programme" | "consultation" | "triage" | "body_age" | "other";
 
 // ── Client-sync (CRM contact tagging) ────────────────────────────────────────
 // Every fm-coach client mirrors into the ochre-funnel contact DB, tagged by the

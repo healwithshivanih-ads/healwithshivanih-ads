@@ -24,7 +24,7 @@ import {
   voucherNote,
 } from "../body-age-orders";
 import { EMBARGO_UNTIL_MS } from "../body-age-send";
-import { coachEmail, receiptIsGenuine, settleBodyAgePayment } from "../body-age-payment";
+import { bodyAgeRevenueEvent, coachEmail, receiptIsGenuine, settleBodyAgePayment } from "../body-age-payment";
 import { isPublicPath } from "../middleware-policy";
 import { COPY } from "../../../app/order/body-age/order-copy";
 
@@ -120,6 +120,7 @@ describe("body age order: getting paid", () => {
     process.env.GMAIL_USER = "ops@example.com";
     process.env.GMAIL_APP_PASSWORD = "x";
     delete process.env.COACH_DIGEST_EMAIL;
+    delete process.env.OCHRE_FUNNEL_REVENUE_URL; // the revenue feed stays in the outbox, never posts from a test
     sentMail.length = 0;
   });
   afterEach(() => {
@@ -170,6 +171,27 @@ describe("body age order: getting paid", () => {
     await patchBodyAgeOrder(o.order_id, { status: "cancelled" });
     expect((await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_1" })).ok).toBe(false);
     expect(sentMail).toHaveLength(0);
+  });
+
+  it("a test order never reaches the mailing list's buyer feed", async () => {
+    const o = await placed();
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_1" });
+    expect(bodyAgeRevenueEvent({ ...(await loadBodyAgeOrder(o.order_id))! })).toBeNull();
+    expect(fs.existsSync(path.join(process.env.FMDB_PLANS_DIR!, "_revenue_export_outbox.yaml"))).toBe(false);
+  });
+
+  it("a real paid order goes on the revenue feed once, as body_age, naming every buyer (11 Dec 2026)", async () => {
+    const o = await placed(false);
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_9" });
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_9" });
+    const outbox = fs.readFileSync(path.join(process.env.FMDB_PLANS_DIR!, "_revenue_export_outbox.yaml"), "utf-8");
+    expect(outbox.match(/event_id: payment:pay_9/g)).toHaveLength(1);
+    const ev = bodyAgeRevenueEvent((await loadBodyAgeOrder(o.order_id))!)!;
+    expect(ev.event_id).toBe("payment:pay_9");
+    expect(ev.data.product).toBe("body_age");
+    expect(ev.data.amount_paisa).toBe(o.amount_inr * 100);
+    expect(ev.data.client).toEqual({ client_id: null, email: "asha@example.com", phone_e164: "919820000000" });
+    expect(ev.data.buyers).toEqual(o.people.map((p) => p.email.toLowerCase()));
   });
 
   it("a real order's coach email is not marked test and says nothing was sent", async () => {

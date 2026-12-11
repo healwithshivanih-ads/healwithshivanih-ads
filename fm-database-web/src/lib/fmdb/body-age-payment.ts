@@ -4,9 +4,14 @@
  * (an HMAC only the holder of the key secret can produce, so it is not "the browser's word").
  *
  * The buyer is sent nothing from here (no automatic sends). The coach gets one plain email, best-effort.
+ *
+ * A real (not test) paid order also goes to ochre-funnel on the revenue feed (revenue-export.ts) as product
+ * `body_age`, naming every buyer, so the mailing list can leave buyers out of the emails selling the report
+ * (Shivani, 11 Dec 2026). Same outbox and daily retry as every other payment; it never sends anyone anything.
  */
 import crypto from "node:crypto";
 import { loadBodyAgeOrder, patchBodyAgeOrder, type BodyAgeOrder } from "./body-age-orders";
+import { buildPaymentEvent, emitRevenueEvent, type RevenueEventInput } from "./revenue-export";
 
 /** Razorpay's Checkout receipt: HMAC-SHA256 of "<razorpay order id>|<payment id>" with the key secret. */
 export function receiptIsGenuine(rzpOrderId: string, rzpPaymentId: string, signature: string, keySecret: string): boolean {
@@ -44,7 +49,33 @@ export async function settleBodyAgePayment(input: {
   });
   if (!next) return { ok: false, skipped: "order gone" };
   await tellCoach(next).catch((e) => console.error("[body-age-order] coach email failed:", e));
+  const ev = bodyAgeRevenueEvent(next);
+  if (ev) await emitRevenueEvent(ev); // never throws
   return { ok: true, order: next, already: false };
+}
+
+/** Digits with the country code, no `+` (the revenue contract's phone key); null when it cannot be told. */
+function phoneE164(phone: string | undefined): string | null {
+  const d = (phone ?? "").replace(/\D/g, "");
+  if (d.length === 10) return `91${d}`;
+  return d.length >= 11 ? d : null;
+}
+
+/**
+ * The revenue-feed event for a paid order: product `body_age`, the payer as `client` (no client id: a buyer
+ * is a prospect), and `buyers` = every person on the order. Null for a test order or one with no payment id.
+ */
+export function bodyAgeRevenueEvent(order: BodyAgeOrder): RevenueEventInput | null {
+  if (order.test || !order.razorpay_payment_id || order.people.length === 0) return null;
+  const payer = order.people[0];
+  const ev = buildPaymentEvent({
+    product: "body_age",
+    amountPaisa: order.amount_inr * 100,
+    razorpayPaymentId: order.razorpay_payment_id,
+    paidAt: order.paid_at ?? null,
+    client: { client_id: null, email: payer.email.trim().toLowerCase(), phone_e164: phoneE164(payer.phone) },
+  });
+  return { ...ev, data: { ...ev.data, buyers: order.people.map((p) => p.email.trim().toLowerCase()) } };
 }
 
 export function coachEmail(order: BodyAgeOrder): { subject: string; text: string } {
