@@ -66,3 +66,18 @@ describe("Calm Gut store app", () => {
   });
 });
 
+describe("Android ownership file", () => {
+  it("names the Calm Gut package with Play's app-signing key", () => {
+    const links = JSON.parse(fs.readFileSync(path.join(PUBLIC, ".well-known/assetlinks.json"), "utf8")) as {
+      target: { package_name: string; sha256_cert_fingerprints: string[] };
+    }[];
+    const t = links[0].target;
+    expect(t.package_name).toBe("com.theochretree.calmgut");
+    // Play App Signing key (Play Console → App signing, 11 Dec 2026)
+    expect(t.sha256_cert_fingerprints).toContain(
+      "0B:43:51:C3:0B:15:F2:97:B5:7C:5E:95:BF:3E:36:0C:F4:7A:C6:40:ED:4C:AE:93:6A:4D:04:96:8F:B6:1B:73",
+    );
+    for (const f of t.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+});
+

@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.theochretree.calmgut",
+      "sha256_cert_fingerprints": [
+        "0B:43:51:C3:0B:15:F2:97:B5:7C:5E:95:BF:3E:36:0C:F4:7A:C6:40:ED:4C:AE:93:6A:4D:04:96:8F:B6:1B:73",
+        "7E:AA:C3:D1:96:19:2A:F7:AD:C0:F0:7D:6C:B6:56:AC:A5:BA:12:30:CB:48:17:70:C8:5B:4A:68:48:5E:DC:E6"
+      ]
+    }
+  }
+]
