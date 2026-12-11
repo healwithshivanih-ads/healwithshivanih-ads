@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Calm Gut app icon, option A "Still water" (chosen 11 Dec 2026). Full-bleed square:
+       launchers, iOS and Play apply their own rounding. Ripples sit inside the 80% safe zone. -->
+  <rect width="120" height="120" fill="#F5F0EB"/>
+  <circle cx="60" cy="60" r="40" fill="none" stroke="#A0673F" stroke-width="2" opacity=".35"/>
+  <circle cx="60" cy="60" r="29" fill="none" stroke="#A0673F" stroke-width="2.5" opacity=".6"/>
+  <circle cx="60" cy="60" r="18" fill="none" stroke="#A0673F" stroke-width="3"/>
+  <circle cx="60" cy="60" r="6" fill="#557A43"/>
+</svg>

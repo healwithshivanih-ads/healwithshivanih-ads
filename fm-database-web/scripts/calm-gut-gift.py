@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Give one person a free Calm Gut place (the pilot) and print their app link.
+
+    fm-database/.venv/bin/python fm-database-web/scripts/calm-gut-gift.py \
+        --name "Asha Rao" --email asha@example.com [--phone +9198...] \
+        [--start 2026-12-15] [--dry-run] [--even-if-client]
+
+What it writes: one `guided/<gd-id>/subscriber.yaml` in the Fly-synced tree
+(FMDB_STAGING_DIR, default ~/fm-plans-staging), the same record
+`/api/guided-enroll` writes for a gift (`guided-tier.ts::createGuidedSubscriber`):
+product course, courses [calm-gut], reason gift, amount 0, a `gift-<uuid>` key.
+Mutagen carries it to Fly within seconds; the link then works.
+
+It sends nothing. You send the link yourself. Never open the link to check it:
+the first two devices to open a course link take its two phone slots.
+
+Refuses:
+- an email that already has an active Calm Gut place (prints that link instead),
+- an email on a client record in FMDB_PLANS_DIR (default ~/fm-plans): the pilot
+  is for people outside Sequoya. `--even-if-client` overrides, for a past client
+  you mean to include,
+- a start date in the future (every track would show locked until then:
+  enrol on the day instead) or more than 7 days back.
+
+The record shape is pinned by `src/lib/fmdb/calm-gut-gift.test.ts`, which reads
+what this script writes through the app's own code.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import os
+import re
+import secrets
+import sys
+import uuid
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import yaml
+
+COURSE = "calm-gut"
+TZ = "Asia/Kolkata"
+APP_BASE = os.environ.get("GUIDED_APP_BASE_URL", "https://intake.theochretree.com").rstrip("/")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def staging_root() -> Path:
+    return Path(os.environ.get("FMDB_STAGING_DIR") or Path.home() / "fm-plans-staging")
+
+
+def plans_root() -> Path:
+    return Path(os.environ.get("FMDB_PLANS_DIR") or Path.home() / "fm-plans")
+
+
+def read_yaml(p: Path) -> dict:
+    try:
+        d = yaml.safe_load(p.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def emails_in(d: dict) -> set[str]:
+    """Top-level `email` and any `<section>.email` one level down."""
+    out = set()
+    for k, v in d.items():
+        if k == "email" and isinstance(v, str):
+            out.add(v.strip().lower())
+        elif isinstance(v, dict) and isinstance(v.get("email"), str):
+            out.add(v["email"].strip().lower())
+    return out
+
+
+def client_with_email(email: str) -> str | None:
+    for f in sorted((plans_root() / "clients").glob("*/client.yaml")):
+        if email in emails_in(read_yaml(f)):
+            return f.parent.name
+    return None
+
+
+def existing_place(email: str) -> dict | None:
+    for f in sorted((staging_root() / "guided").glob("*/subscriber.yaml")):
+        d = read_yaml(f)
+        if (
+            d.get("product") == "course"
+            and COURSE in (d.get("courses") or [])
+            and d.get("status", "active") == "active"
+            and str(d.get("email", "")).strip().lower() == email
+        ):
+            return d
+    return None
+
+
+def iso_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Give a free Calm Gut pilot place.")
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--email", required=True)
+    ap.add_argument("--phone", default="")
+    ap.add_argument("--start", default="", help="YYYY-MM-DD, today or up to 7 days back; default today (IST)")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--even-if-client", action="store_true")
+    a = ap.parse_args()
+
+    name = a.name.strip()[:120]
+    email = a.email.strip().lower()[:200]
+    phone = a.phone.strip().replace(" ", "")[:20]
+    if not name:
+        sys.exit("A name is needed.")
+    if not EMAIL_RE.match(email):
+        sys.exit(f"'{a.email}' is not an email address. It is needed: a third phone's code goes there.")
+
+    today = dt.datetime.now(ZoneInfo(TZ)).date()
+    if a.start:
+        try:
+            start = dt.date.fromisoformat(a.start)
+        except ValueError:
+            sys.exit(f"--start must be YYYY-MM-DD, not '{a.start}'.")
+        if start > today:
+            sys.exit(f"--start {start} is in the future: the app would show every track locked. Enrol on the day.")
+        if start < today - dt.timedelta(days=7):
+            sys.exit(f"--start {start} is more than 7 days before today ({today}).")
+    else:
+        start = today
+
+    if not staging_root().is_dir():
+        sys.exit(f"{staging_root()} does not exist: nothing would reach the live app.")
+
+    have = existing_place(email)
+    if have:
+        print(f"{email} already has a Calm Gut place ({have.get('subscriber_id')}, started {have.get('start_date')}).")
+        print(f"Link: {APP_BASE}/app/{have.get('app_token')}")
+        return 0
+
+    cid = client_with_email(email)
+    if cid and not a.even_if_client:
+        sys.exit(
+            f"{email} is on client record {cid}. The pilot is for people outside Sequoya. "
+            "If you mean to include this person, run again with --even-if-client."
+        )
+
+    now = iso_now()
+    sub_id = f"gd-{secrets.token_hex(5)}"
+    token = secrets.token_hex(16)
+    record = {
+        "subscriber_id": sub_id,
+        "product": "course",
+        "courses": [COURSE],
+        "display_name": name,
+        "email": email,
+        "phone": phone,
+        "app_token": token,
+        "protocol_slug": "",
+        "dietary_preference": "",
+        "extra_protocols": [],
+        "start_date": start.isoformat(),
+        "payment_id": f"gift-{uuid.uuid4()}",
+        "amount_paisa": 0,
+        "source": "web",
+        "reason": "gift",
+        "status": "active",
+        "timezone": TZ,
+        "purchased_at": now,
+        "created_at": now,
+        "updated_at": now,
+        "version": 1,
+    }
+    target = staging_root() / "guided" / sub_id / "subscriber.yaml"
+    if a.dry_run:
+        print(f"Dry run: would write {target}")
+        print(yaml.safe_dump(record, sort_keys=False, allow_unicode=True), end="")
+        return 0
+
+    target.parent.mkdir(parents=True, exist_ok=False)
+    target.write_text(yaml.safe_dump(record, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    print(f"Calm Gut place for {name} <{email}>, week 1 opens {start.isoformat()} ({sub_id}).")
+    print(f"Link: {APP_BASE}/app/{token}")
+    print("Send it yourself. Don't open it first: each link works on two phones.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

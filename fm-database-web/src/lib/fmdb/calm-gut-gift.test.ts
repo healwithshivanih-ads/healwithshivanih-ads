@@ -1,0 +1,119 @@
+/**
+ * scripts/calm-gut-gift.py writes a Calm Gut pilot place straight into the
+ * Fly-synced tree, bypassing /api/guided-enroll. These tests run the real
+ * script and read its record back through the app's own code, so a change to
+ * the subscriber shape on either side fails here.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { spawnSync } from "node:child_process";
+import { promises as fs } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { PY_TEST_TIMEOUT_MS, TEST_PYTHON } from "./test-python";
+
+vi.mock("server-only", () => ({}));
+
+const SCRIPT = path.resolve(__dirname, "../../../scripts/calm-gut-gift.py");
+const OLD = { ...process.env };
+let staging: string;
+let plans: string;
+
+function run(args: string[]) {
+  const r = spawnSync(TEST_PYTHON, [SCRIPT, ...args], {
+    encoding: "utf-8",
+    env: { ...process.env, FMDB_STAGING_DIR: staging, FMDB_PLANS_DIR: plans, GUIDED_APP_BASE_URL: "https://app.test" },
+  });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+function tokenFrom(out: string): string {
+  const m = out.match(/https:\/\/app\.test\/app\/([0-9a-f]{32})/);
+  if (!m) throw new Error(`no link in: ${out}`);
+  return m[1];
+}
+
+function ymd(daysFromToday: number): string {
+  return new Date(Date.now() + daysFromToday * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+beforeAll(async () => {
+  staging = await fs.mkdtemp(path.join(os.tmpdir(), "calm-gut-gift-staging-"));
+  plans = await fs.mkdtemp(path.join(os.tmpdir(), "calm-gut-gift-plans-"));
+  await fs.mkdir(path.join(plans, "clients", "cl-777"), { recursive: true });
+  await fs.writeFile(path.join(plans, "clients", "cl-777", "client.yaml"), "id: cl-777\nemail: Client@Example.com\n");
+  // The app reads guided/ from FMDB_PLANS_DIR; on Fly that IS the staging tree.
+  process.env.FMDB_PLANS_DIR = staging;
+});
+
+afterAll(async () => {
+  process.env = OLD;
+  await fs.rm(staging, { recursive: true, force: true });
+  await fs.rm(plans, { recursive: true, force: true });
+});
+
+describe("calm-gut-gift.py", () => {
+  it("writes a gift place the app reads as a Calm Gut course with week 1 open", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const r = run(["--name", "Asha Rao", "--email", "Asha@Example.com", "--phone", "+91 98200 00000"]);
+    expect(r.err).toBe("");
+    expect(r.code).toBe(0);
+    const token = tokenFrom(r.out);
+
+    const { resolveGuidedSubscriberByToken } = await import("./guided-tier");
+    const sub = await resolveGuidedSubscriberByToken(token);
+    expect(sub).toMatchObject({
+      product: "course",
+      courses: ["calm-gut"],
+      display_name: "Asha Rao",
+      email: "asha@example.com",
+      phone: "+919820000000",
+      reason: "gift",
+      amount_paisa: 0,
+      status: "active",
+      start_date: ymd(0),
+      timezone: "Asia/Kolkata",
+    });
+    expect(sub!.payment_id).toMatch(/^gift-[A-Za-z0-9-]{8,}$/);
+
+    const { getCourse } = await import("./courses");
+    const { buildCourseAppData } = await import("./course-app");
+    const app = await buildCourseAppData(sub!, getCourse("calm-gut")!, "Asia/Kolkata");
+    expect(app.course?.only).toBe(true);
+    const sessions = app.course!.tracks.filter((t) => t.kind === "session");
+    expect(sessions.filter((t) => t.unlocked)).toHaveLength(1);
+  });
+
+  it("gives the same link again instead of a second place for the same email", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const first = tokenFrom(run(["--name", "Ravi", "--email", "ravi@example.com"]).out);
+    const again = run(["--name", "Ravi K", "--email", "RAVI@example.com"]);
+    expect(again.code).toBe(0);
+    expect(again.out).toContain("already has a Calm Gut place");
+    expect(tokenFrom(again.out)).toBe(first);
+    const dirs = await fs.readdir(path.join(staging, "guided"));
+    expect(dirs).toHaveLength(2); // Asha + Ravi
+  });
+
+  it("refuses a client's email unless told to include them", { timeout: PY_TEST_TIMEOUT_MS }, () => {
+    const no = run(["--name", "C", "--email", "client@example.com"]);
+    expect(no.code).not.toBe(0);
+    expect(no.err).toContain("cl-777");
+    const yes = run(["--name", "C", "--email", "client@example.com", "--even-if-client"]);
+    expect(yes.code).toBe(0);
+  });
+
+  it("refuses a future start and one more than a week back; takes a recent past one", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    expect(run(["--name", "F", "--email", "f@example.com", "--start", ymd(1)]).code).not.toBe(0);
+    expect(run(["--name", "F", "--email", "f@example.com", "--start", ymd(-8)]).code).not.toBe(0);
+    const ok = run(["--name", "F", "--email", "f@example.com", "--start", ymd(-7)]);
+    expect(ok.code).toBe(0);
+    const { resolveGuidedSubscriberByToken } = await import("./guided-tier");
+    expect((await resolveGuidedSubscriberByToken(tokenFrom(ok.out)))?.start_date).toBe(ymd(-7));
+  });
+
+  it("dry run writes nothing", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const before = (await fs.readdir(path.join(staging, "guided"))).length;
+    const r = run(["--name", "D", "--email", "d@example.com", "--dry-run"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("Dry run");
+    expect((await fs.readdir(path.join(staging, "guided"))).length).toBe(before);
+  });
+});
