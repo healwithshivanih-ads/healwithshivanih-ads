@@ -1,5 +1,6 @@
 slug: coconut-rice-pudding
 name: Coconut Rice Pudding
+serving_portion: {qty: 1, unit: bowl}
 meal_type:
 - snack
 diet:

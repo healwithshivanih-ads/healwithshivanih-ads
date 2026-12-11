@@ -1,5 +1,6 @@
 slug: sprout-platter-broccoli-methi
 name: Broccoli and methi sprout platter
+serving_portion: {qty: 0.5, unit: bowl}
 meal_type:
 - salad
 - side

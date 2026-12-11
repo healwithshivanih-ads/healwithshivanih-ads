@@ -1,5 +1,6 @@
 slug: ashwagandha-bedtime-milk
 name: Ashwagandha Bedtime Milk
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - lunch
 - dinner

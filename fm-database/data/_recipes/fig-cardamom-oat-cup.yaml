@@ -1,5 +1,6 @@
 slug: fig-cardamom-oat-cup
 name: Fig Cardamom Oat Cup
+serving_portion: {qty: 1, unit: bowl}
 meal_type:
 - breakfast
 diet:

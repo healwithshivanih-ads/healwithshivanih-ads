@@ -1,5 +1,6 @@
 slug: jeera-water
 name: Jeera Water
+serving_portion: {qty: 1, unit: glass}
 good_for:
 - digestion-and-nutrient-absorption
 one_line: Cumin seed water — a gentle digestive kick-start for the morning.

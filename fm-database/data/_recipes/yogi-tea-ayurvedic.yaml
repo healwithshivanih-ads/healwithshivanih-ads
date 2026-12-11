@@ -1,5 +1,6 @@
 slug: yogi-tea-ayurvedic
 name: Yogi Tea
+serving_portion: {qty: 1.5, unit: glass}
 meal_type:
 - drink
 diet:

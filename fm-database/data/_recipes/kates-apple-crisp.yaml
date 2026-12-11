@@ -1,5 +1,6 @@
 slug: kates-apple-crisp
 name: Kate's Apple Crisp
+serving_portion: {qty: 1, unit: bowl}
 meal_type:
 - snack
 - breakfast

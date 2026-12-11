@@ -1,5 +1,6 @@
 slug: lemongrass-tulsi-tea
 name: Lemongrass Tulsi Tea
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - drink
 diet:

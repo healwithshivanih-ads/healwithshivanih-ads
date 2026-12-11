@@ -1,5 +1,6 @@
 slug: yam-oat-muffins-winter
 name: Yam and Oat Muffins
+serving_portion: {qty: 1, unit: piece}
 meal_type:
 - breakfast
 - snack

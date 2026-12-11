@@ -85,7 +85,7 @@ steps:
 - Turn off the heat and let it rest, covered, for 5 minutes, then fluff gently with
   a fork and garnish with coriander.
 servings: '2'
-serving_portion: {qty: 1.5, unit: bowl}
+serving_portion: {qty: 2.5, unit: bowl}
 prep_time_min: 15
 cook_time_min: 20
 protein_g: 15.3

@@ -1,5 +1,6 @@
 slug: ghee-jeera-chana
 name: Ghee jeera chana
+serving_portion: {qty: 1, unit: bowl}
 meal_type:
 - snack
 - side

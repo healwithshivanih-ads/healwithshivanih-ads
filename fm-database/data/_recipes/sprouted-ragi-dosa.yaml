@@ -1,5 +1,6 @@
 slug: sprouted-ragi-dosa
 name: Sprouted ragi dosa
+serving_portion: {qty: 3, unit: piece}
 meal_type:
 - breakfast
 - dinner

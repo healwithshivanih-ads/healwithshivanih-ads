@@ -1,5 +1,6 @@
 slug: sol-kadhi-with-steamed-rice
 name: Sol Kadhi with Steamed Rice
+serving_portion: {qty: 2, unit: bowl}
 meal_type:
 - lunch
 diet:

@@ -70,7 +70,7 @@ steps:
 - Simmer uncovered on low for 8-10 minutes until the fish is just cooked; finish with
   a squeeze of lemon and serve warm.
 servings: '2'
-serving_portion: {qty: 1, unit: bowl}
+serving_portion: {qty: 2, unit: bowl}
 prep_time_min: 15
 cook_time_min: 20
 protein_g: 39.6

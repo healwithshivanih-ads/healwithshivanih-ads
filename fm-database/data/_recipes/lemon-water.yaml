@@ -1,5 +1,6 @@
 slug: lemon-water
 name: Lemon Water
+serving_portion: {qty: 1, unit: glass}
 good_for:
 - hydration-and-brain-function
 one_line: Warm lemon water to gently wake up digestion and hydrate first thing.

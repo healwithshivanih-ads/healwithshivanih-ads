@@ -1,5 +1,6 @@
 slug: everyday-almond-milk
 name: Everyday Almond Milk
+serving_portion: {qty: 1, unit: glass}
 aliases:
 - Soaked fresh almond milk
 meal_type:

@@ -1,5 +1,6 @@
 slug: spinach-dosa-with-moong-sprout-filling
 name: Spinach dosa with moong sprout filling
+serving_portion: {qty: 3, unit: piece}
 meal_type:
 - breakfast
 - lunch

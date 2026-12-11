@@ -1,5 +1,6 @@
 slug: kheer-light
 name: Kheer Light (Spring Rice Pudding)
+serving_portion: {qty: 1, unit: bowl}
 meal_type:
 - snack
 - breakfast
