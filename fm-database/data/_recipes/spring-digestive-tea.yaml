@@ -1,5 +1,6 @@
 slug: spring-digestive-tea
 name: Spring Digestive Tea
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - drink
 diet:

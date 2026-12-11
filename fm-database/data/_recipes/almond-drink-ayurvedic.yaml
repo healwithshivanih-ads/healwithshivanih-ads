@@ -1,5 +1,6 @@
 slug: almond-drink-ayurvedic
 name: Almond Drink
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - breakfast
 - drink

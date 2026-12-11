@@ -45,7 +45,7 @@ steps:
   top with a spoon and discard.
 - Pour into two 8-ounce glasses and serve — most beneficial after the midday meal.
 servings: '2'
-serving_portion: {qty: 1, unit: glass}
+serving_portion: {qty: 0.5, unit: glass}
 prep_time_min: 3
 cook_time_min: 0
 approx_kcal_per_serving: 20

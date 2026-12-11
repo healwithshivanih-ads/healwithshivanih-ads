@@ -58,8 +58,10 @@ steps:
   powder if using; mix well.
 - Store in an airtight glass jar. Offer as a 1-teaspoon after-meal digestive or a
   small snack pinch.
-servings: about 20 teaspoon-size servings
-serving_portion: {qty: 0.33, unit: tbsp}
+servings: 20 (one teaspoon each)
+serving_portion:
+  qty: 0.33
+  unit: tbsp
 prep_time_min: 5
 cook_time_min: 10
 good_for:
@@ -79,39 +81,33 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler for omega-3 and calcium seed condiment; coach to
   review jaggery inclusion for specific dietary protocols.
-approx_kcal_per_serving: 350
+approx_kcal_per_serving: 35
 kcal_is_estimate: true
-protein_g: 11.7
-kcal_per_serving: 350
+protein_g: 1.2
+kcal_per_serving: 35
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-12-08'
+kcal_computed_at: '2026-12-11'
 nutrients_per_serving:
-  kcal: 350
-  protein_g: 11.7
-  carbs_g: 21.4
-  fat_g: 27.1
-  fibre_g: 15.8
-  iron_mg: 6.5
-  calcium_mg: 368
-  magnesium_mg: 247
-  zinc_mg: 3.4
-  potassium_mg: 552
-  folate_ug: 53.9
+  kcal: 35.0
+  protein_g: 1.2
+  carbs_g: 2.1
+  fat_g: 2.7
+  fibre_g: 1.6
+  iron_mg: 0.7
+  calcium_mg: 36.8
+  magnesium_mg: 24.7
+  zinc_mg: 0.3
+  potassium_mg: 55.2
+  folate_ug: 5.4
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 1.5
-  omega3_mg: 9195
+  vit_c_mg: 0.2
+  omega3_mg: 920
 nutrient_coverage_pct: 100.0
 rich_in:
-- fibre
-- iron
-- calcium
-- magnesium
-- zinc
-- potassium
 - omega-3
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -145,7 +141,7 @@ nutrient_lines:
 - i: 6
   key: jaggery
   g: 4.166666666666667
-nutrient_servings: 2.0
+nutrient_servings: 20.0
 cycle_phases:
 - menstrual
 - follicular

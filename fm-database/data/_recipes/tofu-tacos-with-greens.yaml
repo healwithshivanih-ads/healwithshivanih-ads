@@ -1,5 +1,6 @@
 slug: tofu-tacos-with-greens
 name: Tofu Tacos with Greens
+serving_portion: {qty: 2, unit: piece}
 meal_type:
 - lunch
 - dinner

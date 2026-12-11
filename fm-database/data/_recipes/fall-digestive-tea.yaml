@@ -1,5 +1,6 @@
 slug: fall-digestive-tea
 name: Fall Digestive Tea
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - drink
 diet:

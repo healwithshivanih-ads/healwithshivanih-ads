@@ -58,7 +58,7 @@ const TBSP_G = 15;
 
 const SOUP_RE = /\bsoup\b|rasam|shorba|broth|\bstock\b|chowder|consomm/;
 const SALAD_RE = /salad|slaw|kachumber|koshimbir|raita|dressing|vinaigrette/;
-const GLASS_RE = /smoothie|lassi|chaas|buttermilk|\bmilk\b|juice|kanji|shake|\bdrink\b|latte|kadha|\btea\b|infusion|sharbat|\bwater\b/;
+const GLASS_RE = /smoothie|lassi|chaas|buttermilk|\bmilk\b|juice|kanji|shake|\bdrink\b|\blatte\b|kadha|\btea\b|infusion|sharbat|\bwater\b/;
 const SPOON_RE = /chutney|\bpodi\b|pickle|\bdip\b|thokku|achar|gunpowder|spice mix|masala powder|pesto/;
 const KHICHDI_RE = /khichdi|khichri|pongal|bisi bele/;
 const SABZI_RE = /sabzi|sabji|bhaji|palya|poriyal|thoran|\bsaag\b|stir.?fry|subzi|usal|curry|kootu|avial/;

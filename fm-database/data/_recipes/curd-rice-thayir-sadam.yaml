@@ -77,7 +77,7 @@ steps:
 - Scatter fresh coriander on top and add pomegranate arils or grapes if using. Serve
   at room temperature — not chilled.
 servings: '2'
-serving_portion: {qty: 1, unit: bowl}
+serving_portion: {qty: 2, unit: bowl}
 prep_time_min: 10
 cook_time_min: 20
 good_for:

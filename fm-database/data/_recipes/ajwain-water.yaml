@@ -1,5 +1,6 @@
 slug: ajwain-water
 name: Ajwain Water
+serving_portion: {qty: 1, unit: glass}
 good_for:
 - digestion-and-nutrient-absorption
 one_line: Carom seed water — traditional relief for bloating and sluggish digestion.

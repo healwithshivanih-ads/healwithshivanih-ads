@@ -1,5 +1,6 @@
 slug: ginger-tulsi-kadha
 name: Ginger Tulsi Kadha
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - drink
 diet:

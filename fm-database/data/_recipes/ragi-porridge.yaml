@@ -1,5 +1,6 @@
 slug: ragi-porridge
 name: Ragi porridge
+serving_portion: {qty: 1, unit: bowl}
 meal_type:
 - breakfast
 diet:

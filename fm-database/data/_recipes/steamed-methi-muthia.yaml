@@ -1,5 +1,6 @@
 slug: steamed-methi-muthia
 name: Steamed Methi Muthia
+serving_portion: {qty: 6, unit: piece}
 meal_type:
 - breakfast
 - snack

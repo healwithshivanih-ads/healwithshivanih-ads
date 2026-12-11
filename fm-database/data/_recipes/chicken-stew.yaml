@@ -80,7 +80,7 @@ steps:
 - Rest the stew off the heat for 10 minutes before serving — it settles and thickens
   slightly.
 servings: '2'
-serving_portion: {qty: 1, unit: bowl}
+serving_portion: {qty: 2.5, unit: bowl}
 prep_time_min: 15
 cook_time_min: 35
 approx_kcal_per_serving: 546

@@ -1,5 +1,6 @@
 slug: methi-water
 name: Methi Water
+serving_portion: {qty: 1, unit: glass}
 good_for:
 - anti-inflammatory-diet
 - hydration-and-brain-function

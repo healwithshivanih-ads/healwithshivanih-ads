@@ -1,5 +1,6 @@
 slug: sabja-seed-water
 name: Sabja Seed Water
+serving_portion: {qty: 1, unit: glass}
 meal_type:
 - drink
 - snack
