@@ -910,3 +910,13 @@ def test_no_clash_passes(tmp_path):
     plan = {"supplement_protocol": [{"supplement_slug": "creatine-monohydrate", "dose": "3 g"}]}
     ctx = make_ctx(tmp_path, plan=plan, client={"active_conditions": ["Perimenopause"]})
     assert statuses(lc.check_supplement_record(ctx), "supp.record_clash") == ["PASS"]
+
+
+def test_a_topic_that_fits_through_one_recorded_concept_only_looks_at_the_others(tmp_path):
+    # Naz, 11 Dec 2026: 'anxiety-palpitations-panic' with anxiety on the record and no palpitations
+    topic = {"primary_topics": ["anxiety-palpitations-panic"]}
+    fits = lc.check_record(make_ctx(tmp_path, client={"active_conditions": ["Anxiety"]}, plan=topic))
+    assert not FAIL_IN(fits, "record.conditions")
+    assert [x for x in fits if x.id == "record.conditions" and x.status == "LOOK" and "arrhythmia" in x.message]
+    # with nothing on the record, the topic still FAILs
+    assert FAIL_IN(lc.check_record(make_ctx(tmp_path / "empty", plan=topic)), "record.conditions")
