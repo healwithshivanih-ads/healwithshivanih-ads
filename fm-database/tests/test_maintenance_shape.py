@@ -126,3 +126,15 @@ def test_the_plan_model_accepts_the_exception_field():
     from fmdb.plan.models import MaintenanceException, Plan
     assert "maintenance_exception" in Plan.model_fields
     assert MaintenanceException(reason="x").reason == "x"
+
+
+def test_the_exception_never_reaches_the_public_app():
+    """The reason is coach-private (lab values, her decision): staging strips it
+    like notes_for_coach before the plan goes to Fly."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "fm-database-web" / "scripts" / "app-staging-action.py"
+    spec = importlib.util.spec_from_file_location("app_staging_action", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert "maintenance_exception" in mod._PLAN_PRIVATE_KEYS

@@ -243,7 +243,10 @@ _APP_CLIENT_KEYS = (
 
 # Coach-only fields stripped from the plan before it reaches the public Fly box —
 # never client-facing, and would otherwise serialise into the app's RSC payload.
-_PLAN_PRIVATE_KEYS = ("notes_for_coach", "ai_sanity_check", "status_history", "catalogue_snapshot")
+# maintenance_exception is the coach's own reasoning (lab values, her decision)
+# for letting one maintenance plan past the supplement rules; no app surface reads it.
+_PLAN_PRIVATE_KEYS = ("notes_for_coach", "ai_sanity_check", "status_history", "catalogue_snapshot",
+                      "maintenance_exception")
 
 #: The ONLY keys projected for an ancestor (superseded / revoked) plan.
 #
