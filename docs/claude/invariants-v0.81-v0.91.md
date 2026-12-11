@@ -504,3 +504,20 @@ as text, with no player, no level and no screen.
   Maintenance plans are exempt. The chat assessment gate REFUSES an empty `exercise_suggestions`
   unless a `synthesis_notes` line starts "No movement session:", and warns on an exercise written as
   a lifestyle line. `generate-draft.py` turns `exercise_suggestions` into the Movement session.
+
+## Every email to a client lands on their record (11 Dec 2026)
+
+Rohini Chandra's (cl-913) intake email was sent from chat by a one-off nodemailer script: it reached
+her and left nothing on her client page. The app's own email buttons were already fine
+(`sendClientEmailAction` + `recordOutboundMessageAction({channel: "email"})`); the gap was chat.
+
+- `fm-database-web/scripts/send-client-email.py <client> --subject … --body-file …` is the one door
+  for an email written in chat. Dry run by default; `--send` sends from the coach's own mailbox
+  (same choice as `mail-from.ts`: `COACH_GMAIL_*`, else the ops `GMAIL_*`) and appends
+  `[source: email_outbound] [subject: …] [sent_at: …]` to the rolling thread via `save-session.py`.
+  `--record-only --sent-at <ISO>` files an email already sent some other way. Credentials come from
+  the environment or `.env.local` (`FMDB_ENV_FILE` to point a worktree at the main one).
+- Contact gate: `mayContact` for `reply` / `transactional` (default) / `plan` only; archived is
+  refused, declined gets reply/transactional only. Automated purposes stay in the app.
+- The thread marker (`[plan: …] [window: …]`) is now pure in `src/lib/fmdb/thread-marker.ts` with a
+  Python twin `scripts/thread_marker.py`; `thread-marker.test.ts` pins marker + gate to the TS rules.
