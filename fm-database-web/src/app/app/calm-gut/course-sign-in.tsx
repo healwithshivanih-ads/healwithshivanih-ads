@@ -138,7 +138,9 @@ export function CourseSignIn() {
             )}
             {msg && <div className="cg-error">{msg}</div>}
             <p style={{ fontSize: 13, color: "var(--cg-muted)" }}>
-              Not joined yet? Calm Gut is on <strong>theochretree.com</strong>.
+              <a href="/app/calm-gut/privacy" style={{ color: "inherit" }}>
+                Privacy
+              </a>
             </p>
           </div>
         </div>

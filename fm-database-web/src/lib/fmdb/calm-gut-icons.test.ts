@@ -81,3 +81,17 @@ describe("Android ownership file", () => {
   });
 });
 
+describe("Calm Gut store app pages (Google Play rules)", () => {
+  const APP = path.resolve(__dirname, "../../app/app/calm-gut");
+  it("the sign-in never points people to buy outside Play", () => {
+    const src = fs.readFileSync(path.join(APP, "course-sign-in.tsx"), "utf8");
+    expect(src).not.toMatch(/Not joined|price|₹|\bbuy\b|join (it )?(at|on) |www\.theochretree/i);
+  });
+  it("the privacy and delete-your-data pages exist and are public on Fly", () => {
+    for (const p of ["privacy", "delete"]) {
+      expect(fs.existsSync(path.join(APP, p, "page.tsx"))).toBe(true);
+      expect(isPublicPath(`/app/calm-gut/${p}`)).toBe(true);
+    }
+  });
+});
+
