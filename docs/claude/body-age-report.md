@@ -339,7 +339,9 @@ side (this repo, Fly app behind intake.theochretree.com) and the marketing site 
 Steps 1 and 3 were DONE early, on 10 Dec 2026: both apps deployed with the 19 Dec moment, the voucher secret is the
 same on both (checked), live Razorpay keys and `RAZORPAY_WEBHOOK_SECRET` are on the order side, and
 `BODY_AGE_ORDER_PAGE=live` / `BODY_AGE_PAGES=live` are set (every page still answered 404 afterwards, as it should).
-Still to do: step 2 (the webhook, her Razorpay dashboard), step 4 after 20:00 on 19 Dec, step 5.
+Step 2 done 11 Dec: the webhook is on the Ochre Life account (live mode, events `order.paid` + `payment.captured`,
+the shared `RAZORPAY_WEBHOOK_SECRET`); a signed test event got 200 and a wrong signature 400.
+Still to do: step 4 after 20:00 on 19 Dec, step 5.
 1. Order side: deploy. Set on Fly: `BODY_AGE_VOUCHER_SECRET` (a new long random value), `BODY_AGE_ORDER_PAGE=live`
    (it stays closed until 20:00 by itself), and confirm the LIVE Razorpay keys and `RAZORPAY_WEBHOOK_SECRET` are set.
 2. Razorpay dashboard (live mode): add the webhook `https://intake.theochretree.com/api/body-age/webhook`.
