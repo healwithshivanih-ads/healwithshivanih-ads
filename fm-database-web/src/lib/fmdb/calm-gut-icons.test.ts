@@ -48,3 +48,21 @@ describe("Calm Gut app icons", () => {
     }
   });
 });
+
+describe("Calm Gut store app", () => {
+  it("the Play manifest starts at the sign-in and its icons are public", () => {
+    const m = JSON.parse(fs.readFileSync(path.join(PUBLIC, "ochre-app/calm-gut-play.webmanifest"), "utf8")) as {
+      start_url: string;
+      icons: { src: string }[];
+    };
+    expect(m.start_url).toBe("/app/calm-gut");
+    expect(isPublicPath(m.start_url)).toBe(true);
+    for (const i of m.icons) expect(isPublicPath(i.src)).toBe(true);
+  });
+
+  it("Android's ownership file is reachable on Fly", () => {
+    expect(isPublicPath("/.well-known/assetlinks.json")).toBe(true);
+    expect(isPublicPath("/.well-known/other.json")).toBe(false);
+  });
+});
+
