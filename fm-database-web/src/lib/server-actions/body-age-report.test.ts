@@ -103,6 +103,10 @@ describe("sending a body age report", () => {
   });
 
   it("before the launch nobody else's report is sent, whatever is on the record", async () => {
+    // Pinned before the launch: it used the real clock and went red the
+    // moment the launch passed (11 Dec 2026, 09:00 IST).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(EMBARGO_UNTIL_MS - 60_000));
     person("cl-123", { body_age_reports: [{ report_no: NO }] });
     const out = await sendBodyAgeReport("cl-123", NO);
     expect(out.ok).toBe(false);
