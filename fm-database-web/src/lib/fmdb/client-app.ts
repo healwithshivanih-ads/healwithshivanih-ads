@@ -33,7 +33,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import yaml from "js-yaml";
 import { getPlansRoot, getCataloguePath } from "@/lib/fmdb/paths";
-import { resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
+import { courseAccessEnded, resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
 import { buildGuidedAppData } from "@/lib/fmdb/guided-app";
 import { buildClientCourse, buildCourseAppData, type AppCourse } from "@/lib/fmdb/course-app";
 import { getCourse } from "@/lib/fmdb/courses";
@@ -4220,7 +4220,9 @@ export async function loadClientAppData(
       //    (guided-tier.ts). Additive exactly like the discovery branch —
       //    only reached where we'd have returned null.
       const sub = await resolveGuidedSubscriberByToken(token);
-      if (sub && sub.status === "active") {
+      // A course place closes after its year (guided-tier.ts::courseAccessEnded);
+      // the page then shows the year-ended screen.
+      if (sub && sub.status === "active" && !courseAccessEnded(sub)) {
         // 4a. A course-only buyer (Calm Gut): no protocol, the course is the app.
         const courseOnly = sub.product === "course" ? getCourse(sub.courses[0] ?? "") : null;
         if (courseOnly) {
