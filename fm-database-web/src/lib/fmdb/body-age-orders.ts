@@ -11,7 +11,7 @@
  * 21 Nov 2026 (a change needs her yes again), and the page is OFF unless `BODY_AGE_ORDER_PAGE` says otherwise:
  *   off  (default) the page and its routes answer 404.
  *   test           the page works with Razorpay TEST keys only; a live key is refused. Orders are marked `test`.
- *   live           real orders. Refused before the launch moment (Sat 19 Dec 2026, 20:00 IST) whatever the setting.
+ *   live           real orders. Refused before the launch moment (Fri 11 Dec 2026, 09:00 IST) whatever the setting.
  *
  * Pure core first (prices, mode, validation, build); fs helpers below import paths lazily (vitest convention).
  */

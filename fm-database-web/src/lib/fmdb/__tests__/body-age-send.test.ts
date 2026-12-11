@@ -16,8 +16,8 @@ const AFTER = EMBARGO_UNTIL_MS;
 const base = { summary: READY, recordedReportNos: [] as string[], recordEmail: "buyer@example.com", coachEmail: "coach@example.com" };
 
 describe("body age report: who a report may be emailed to", () => {
-  it("the launch moment is Sat 19 Dec 2026, 20:00 in India", () => {
-    expect(new Date(EMBARGO_UNTIL_MS).toISOString()).toBe("2026-12-19T14:30:00.000Z");
+  it("the launch moment is Fri 11 Dec 2026, 09:00 in India", () => {
+    expect(new Date(EMBARGO_UNTIL_MS).toISOString()).toBe("2026-12-11T03:30:00.000Z");
   });
 
   it("before the launch a real buyer's report is refused, even when ready and saved", () => {
