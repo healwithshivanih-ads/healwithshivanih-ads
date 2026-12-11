@@ -33,7 +33,7 @@ export function firstSentence(text: string): string {
 }
 
 const DOSE_QTY_RE =
-  /\b\d+(?:[.,\-–/]\d+)?\s?(?:(?:level|heaped|rounded|flat|small|large)\s)?(?:ml|mg|mcg|µg|g|IU|drops?|tsp|tbsp|teaspoons?|tablespoons?|capsules?|caps?|tablets?|tabs?|pills?|scoops?|sachets?|billion(?:\s?CFU)?)\b/i;
+  /(?:(?:\b\d+)?[½¼¾⅓⅔]|\b\d+(?:[.,\-–/]\d+)?)\s?(?:(?:level|heaped|rounded|flat|small|large)\s)?(?:ml|mg|mcg|µg|g|IU|drops?|tsp|tbsp|teaspoons?|tablespoons?|capsules?|caps?|tablets?|tabs?|pills?|scoops?|sachets?|billion(?:\s?CFU)?)\b/i;
 
 /** `head` (a prefix of `full`) with a bracket it opened closed again: the
  *  dose is never cut inside "( … )". The bracket stays when the result fits
@@ -65,7 +65,9 @@ export function shortDose(dose: string): string {
   // ("300-400mg", "1-2 capsules") pass through untouched.
   const qty = d.match(DOSE_QTY_RE);
   if (qty && (d.length > 40 || /\b(?:alternate days?|if\b|push to|increase to|week \d|FORM SWAP|OTC|pharmac|client reported|titrat|ALTERNATE)/i.test(d)))
-    return closeBracket(d.slice(0, (qty.index ?? 0) + qty[0].length), d).slice(qty.index ?? 0).trim();
+    // `|| qty[0]`: never blank a dose the coach wrote (11 Dec 2026: "1½ level tsp of the
+    // powder (about 200 mg …)" reached the app empty when ½ was not read as a quantity).
+    return closeBracket(d.slice(0, (qty.index ?? 0) + qty[0].length), d).slice(qty.index ?? 0).trim() || qty[0].trim();
   const cut = d.split(/(?<=mg|mcg|g|IU)\b/i)[0];
   const out = closeBracket(cut && cut.length >= 4 ? cut : d, d);
   return out.length > 44 ? (qty ? qty[0].trim() : `${out.slice(0, 42).trim()}…`) : out;
