@@ -181,13 +181,37 @@ export async function verifyCourseCode(
     return left <= 0 ? { ok: false, reason: "used_up" } : { ok: false, reason: "wrong", triesLeft: left };
   }
   delete doc.code;
+  return { ok: true, rawId: await admitDevice(subscriberId, doc, rawId, now, env) };
+}
+
+/** Add this device and drop the least-recently-used ones past the limit. */
+async function admitDevice(
+  subscriberId: string,
+  doc: DeviceDoc,
+  rawId: string | null | undefined,
+  now: Date,
+  env: Record<string, string | undefined>,
+): Promise<string> {
   const id = validRawId(rawId) ? rawId : newDeviceId();
   const iso = now.toISOString();
   const others = doc.devices.filter((d) => d.id !== sha(id)).sort((a, b) => a.last_seen.localeCompare(b.last_seen));
   const keep = others.slice(Math.max(0, others.length - (maxCourseDevices(env) - 1)));
   doc.devices = [...keep, { id: sha(id), first_seen: iso, last_seen: iso }];
   await writeDoc(subscriberId, doc);
-  return { ok: true, rawId: id };
+  return id;
+}
+
+/**
+ * The store reviewers' demo login only (course-signin.ts::isReviewLogin has
+ * already checked the fixed code): admit this device as a right code would.
+ */
+export async function admitReviewDevice(
+  subscriberId: string,
+  rawId: string | null | undefined,
+  now = new Date(),
+  env: Record<string, string | undefined> = process.env,
+): Promise<string> {
+  return admitDevice(subscriberId, await readDoc(subscriberId), rawId, now, env);
 }
 
 /** "priya.rao@gmail.com" → "p•••o@gmail.com" — enough to recognise, not to harvest. */
@@ -213,7 +237,14 @@ export function deviceCookieOptions(secure: boolean) {
 }
 
 /** The 6-digit code email: plain, transactional, from the ops mailbox. */
-export async function sendCourseCodeEmail(to: string, firstName: string, courseTitle: string, code: string): Promise<boolean> {
+export async function sendCourseCodeEmail(
+  to: string,
+  firstName: string,
+  courseTitle: string,
+  code: string,
+  /** "sign-in" = the store app's front door (course-signin.ts). */
+  purpose: "new-phone" | "sign-in" = "new-phone",
+): Promise<boolean> {
   const user = process.env.GMAIL_USER;
   const pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
   if (!user || !pass || !to) return false;
@@ -227,9 +258,13 @@ export async function sendCourseCodeEmail(to: string, firstName: string, courseT
     text: [
       hi,
       "",
-      `Your code to open ${courseTitle} on a new phone is ${code}. It works for 15 minutes.`,
+      purpose === "sign-in"
+        ? `Your code to sign in to ${courseTitle} is ${code}. It works for 15 minutes.`
+        : `Your code to open ${courseTitle} on a new phone is ${code}. It works for 15 minutes.`,
       "",
-      "Your oldest phone will be signed out, so the course stays on two phones at most.",
+      purpose === "sign-in"
+        ? "The course stays on two phones at most: if it is already on two, the one you use least will be signed out."
+        : "Your oldest phone will be signed out, so the course stays on two phones at most.",
       "",
       "If you didn't ask for this, you can ignore this email: nothing changes until the code is entered.",
       "",

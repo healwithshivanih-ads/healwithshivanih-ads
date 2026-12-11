@@ -53,6 +53,9 @@ export const PUBLIC_PATH_PREFIXES = [
   // routes are the app's write-backs + co-pilot — all re-verify the token
   // server-side before doing anything.
   "/app/",
+  // Android's proof that the Calm Gut Play app (com.theochretree.calmgut)
+  // belongs to this site; without it the app shows a browser bar on top.
+  "/.well-known/assetlinks.json",
   "/api/app-checkin",
   "/api/app-msq",
   "/api/app-feedback",
