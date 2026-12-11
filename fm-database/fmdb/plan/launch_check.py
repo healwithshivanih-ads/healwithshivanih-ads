@@ -1404,6 +1404,15 @@ def _ritual_entries(ctx: Ctx) -> list[tuple[str, Optional[dict], str]]:
     return out
 
 
+_STAGE_HEAD = re.compile(r"^\s*(?:during\s+)?(?:pregnan\w*|breastfeed\w*|lactat\w*|nursing)\b"
+                         r"(?:\s*(?:,|or|and|/)\s*(?:pregnan\w*|breastfeed\w*|lactat\w*|nursing))*\s*(?:\(|—|–|-|$)", re.I)
+
+
+def _stage_only(text: str) -> bool:
+    """True when a contraindication is only about pregnancy / breastfeeding."""
+    return bool(_STAGE_HEAD.match(text or ""))
+
+
 def check_rituals(ctx: Ctx) -> list[Result]:
     r: list[Result] = []
     entries = _ritual_entries(ctx)
@@ -1418,6 +1427,11 @@ def check_rituals(ctx: Ctx) -> list[Result]:
         import food_cautions as fc
     except Exception:  # noqa: BLE001
         fc = None
+    # A line that is about pregnancy or breastfeeding ("pregnancy (fenugreek is a
+    # uterine stimulant …)") is stage.safety's question. The word match matched
+    # "uterine" to cl-022's fibroid and failed methi water for a woman of 45.
+    pregnant = str(client.get("pregnancy_status") or "").strip().lower() in ("pregnant", "pregnancy", "yes", "trying", "expecting", "lactating", "breastfeeding") \
+        or any(re.search(r"pregnan|breastfeed|lactat", str(c), re.I) for c in client.get("active_conditions") or [])
     morning = False
     topics_blob = _fold(" ".join(str(t) for t in _as_list((ctx.plan or {}).get("primary_topics"))
                                  + _as_list((ctx.plan or {}).get("contributing_topics"))
@@ -1432,7 +1446,7 @@ def check_rituals(ctx: Ctx) -> list[Result]:
         hits = [f"{h['concept']} ({h['record']})" for h in condition_clashes(contra, rec)]
         if fc is not None:
             hits += [f"'{t}'" for t in fc.remedy_contraindication_hits(entry, client)
-                     if not any(t in h for h in hits)]
+                     if not any(t in h for h in hits) and not (_stage_only(t) and not pregnant)]
         if hits:
             r.append(fail("ritual.contra", f"{name!r} is contraindicated for this client: " + "; ".join(sorted(set(hits))[:4]),
                           f"data/home_remedies/{entry.get('slug')}.yaml contraindications — remove it AND record "
@@ -1451,6 +1465,74 @@ def check_rituals(ctx: Ctx) -> list[Result]:
 
 _NON_DAILY = re.compile(r"fortnight|every (?:two|2|other|alternate) (?:weeks?|days?)|alternate days?|once (?:a )?week|weekly"
                         r"|per week|a week|once a month|monthly|every \d+ (?:days|weeks)", re.I)
+
+
+def _app_supplement(app_s: dict[str, dict], name: str, slug: str) -> dict | None:
+    """The app's row for one plan supplement. A plan row with no display_name
+    is named by its slug ("magnesium-glycinate"), while the app shows the
+    catalogue name ("Magnesium glycinate"), so match on the words."""
+    hit = app_s.get(name) or next((v for k, v in app_s.items() if k and (k in name or name in k)), None)
+    if hit is not None:
+        return hit
+    words = [w for w in re.findall(r"[a-z0-9]+", (slug or name).lower()) if len(w) > 1]
+    if not words:
+        return None
+    for k, v in app_s.items():
+        have = set(re.findall(r"[a-z0-9]+", k.lower()))
+        if all(w in have for w in words):
+            return v
+    return None
+
+
+def check_supplement_record(ctx: Ctx) -> list[Result]:
+    """Each supplement's catalogue contraindications against the client's record
+    TODAY. A client_fit row answers a clash only if it names it: rows written
+    before a diagnosis (or laid on another person, as the launch sandbox does)
+    otherwise hide it. Found 11 Dec 2026: a CKD 3a profile carrying cl-022's
+    rows was never told creatine lists kidney disease."""
+    from types import SimpleNamespace
+    from fmdb.plan.supplement_clash import condition_clashes, fold, has_term, load_concepts
+    concepts = {c["id"]: c for c in load_concepts()}
+    p = ctx.plan or {}
+    supps = p.get("supplement_protocol") or []
+    if not supps:
+        return []
+    # The record as written, not augmented_client(): that one adds conditions
+    # implied by the plan's own topics, and a plan cannot vouch for a diagnosis.
+    client = ctx.client or {}
+    rec = SimpleNamespace(active_conditions=client.get("active_conditions") or [],
+                          medical_history=client.get("medical_history") or [],
+                          known_allergies=client.get("known_allergies") or [])
+    rows = {str(r.get("item")): r for r in p.get("client_fit") or [] if isinstance(r, dict)}
+    cat = ctx.raw_dir("supplements")
+    r: list[Result] = []
+    for s in supps:
+        slug = str(s.get("supplement_slug") or "")
+        entry = cat.get(slug) or {}
+        contra = (entry.get("contraindications") or {}).get("conditions") or []
+        if not contra:
+            continue
+        name = str(s.get("display_name") or slug)
+        row = rows.get(slug) or {}
+        said = fold(f"{row.get('risk_check') or ''} {row.get('client_evidence') or ''}")
+        for hit in condition_clashes(contra, rec):
+            # The row answers it only if it names the condition itself, in the
+            # concept's own terms: "no kidney stones" is not about kidney disease.
+            concept = concepts.get(hit["concept"]) or {}
+            terms = list(concept.get("client") or []) + list(concept.get("contra") or [])
+            answered = any(has_term(said, t) for t in terms) or fold(hit["record"]) in said
+            line = (f"{name}: the catalogue lists '{_short(hit['contraindication'], 90)}' and the record has "
+                    f"'{hit['record']}'")
+            if answered:
+                r.append(look("supp.record_clash", line + ": the client_fit row speaks to it. Still right?"))
+            elif hit.get("soft"):
+                r.append(look("supp.record_clash", line + " (soft): ask whether it applies"))
+            else:
+                r.append(fail("supp.record_clash", line + ", and no client_fit row addresses it",
+                              f"plan.client_fit[{slug}].risk_check — or take {slug} out (coach decision)"))
+    if not r:
+        r.append(ok("supp.record_clash", "no supplement's catalogue contraindications match the record"))
+    return r
 
 
 def check_supplements(ctx: Ctx) -> list[Result]:
@@ -1479,7 +1561,10 @@ def check_supplements(ctx: Ctx) -> list[Result]:
     for s in supps:
         name = str(s.get("display_name") or s.get("supplement_slug") or "?")
         slug = str(s.get("supplement_slug") or "")
-        link = str(s.get("buy_link") or "")
+        app = _app_supplement(app_s, name, slug)
+        # The app fills the Reorder link from supplement_links.yaml when the plan
+        # pins none; only a supplement with NO link in the app is unorderable.
+        link = str(s.get("buy_link") or (app or {}).get("buyUrl") or "")
         if not link and not s.get("no_buy_link"):
             r.append(fail("supp.buy_link", f"{name}: no buy link and no_buy_link is not set: the client cannot order it"))
         elif "fmnutrition" in link and slug in vita_covers:
@@ -1491,7 +1576,6 @@ def check_supplements(ctx: Ctx) -> list[Result]:
                           link))
         # what the app shows
         text = f"{s.get('dose') or ''} {s.get('timing') or ''}"
-        app = app_s.get(name) or next((v for k, v in app_s.items() if k and (k in name or name in k)), None)
         if ctx.app is not None and app is None:
             r.append(fail("supp.app", f"{name} is on the plan but not in the app's supplements"))
             continue
@@ -1581,6 +1665,21 @@ def _app_client_keys() -> tuple[str, ...]:
     return ()
 
 
+def _staged_view(key: str, value: Any) -> Any:
+    """A client.yaml value as app-staging-action.py publishes it: coach notes are
+    stripped on the way to Fly, so comparing the raw Mac value reported a
+    difference that is by design (cl-022's weight entry, 11 Dec 2026)."""
+    if key == "measurements_log" and isinstance(value, list):
+        return [{k: v for k, v in e.items() if k != "notes"} if isinstance(e, dict) else e for e in value]
+    if key == "weight_loss" and isinstance(value, dict):
+        wl = {k: v for k, v in value.items() if k != "notes_for_coach"}
+        if isinstance(wl.get("week_overrides"), list):
+            wl["week_overrides"] = [{k: v for k, v in o.items() if k != "reason"} if isinstance(o, dict) else o
+                                    for o in wl["week_overrides"]]
+        return wl
+    return value
+
+
 def check_staging(ctx: Ctx) -> list[Result]:
     """The Fly app reads ~/fm-plans-staging: the client, the plan and every
     client.yaml key in _APP_CLIENT_KEYS must be there and current."""
@@ -1593,7 +1692,7 @@ def check_staging(ctx: Ctx) -> list[Result]:
                      "app-staging-action.py runs per minute; check pm2 fm-coach-cron")]
     stale = []
     for k in _app_client_keys():
-        if k in ctx.client and ctx.client.get(k) not in (None, "", [], {}) and sc.get(k) != ctx.client.get(k):
+        if k in ctx.client and ctx.client.get(k) not in (None, "", [], {}) and sc.get(k) != _staged_view(k, ctx.client.get(k)):
             stale.append(k)
     if stale:
         r.append(fail("app.staged", f"{len(stale)} app keys differ between the Mac and Fly staging: "
@@ -2677,6 +2776,7 @@ CHECKS: list[tuple[Callable[[Ctx], list[Result]], tuple[str, ...]]] = [
     (check_practices, MOMENTS),
     (check_rituals, MOMENTS),
     (check_supplements, MOMENTS),
+    (check_supplement_record, MOMENTS),
     (check_labs, MOMENTS),
     (check_staging, MOMENTS),
     (check_app, MOMENTS),

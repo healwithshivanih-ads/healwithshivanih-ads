@@ -4894,7 +4894,10 @@ export async function loadClientAppData(
         const link = await resolveSupplementLink(name, slug, { international });
         if (link.source !== "search") {
           if (!buyUrl) buyUrl = link.url;
-          suppImageUrl = link.image_url;
+          // The label photo, like the pack size below, belongs to the product the
+          // client actually buys: cl-022's FMN gluten enzyme showed VitaOne's
+          // "with every meal daily" label beside the FMN link (11 Dec 2026).
+          suppImageUrl = buyUrl === link.url ? link.image_url : undefined;
           // Pack size only when the client buys THIS product: a coach-pinned
           // buy_link to another product would count the wrong pack.
           if (buyUrl === link.url) {
@@ -4917,7 +4920,9 @@ export async function loadClientAppData(
         suppOptions = undefined;
       }
     }
-    const asNeeded = /as.?needed|at.?risk meals?|prn\b|immediately before at.?risk|as a precaution|precaution only/i.test(timing);
+    // "…with gluten you can't avoid" is as-needed too: cl-022's gluten enzyme was
+    // ticked every morning because only "as needed" counted (11 Dec 2026).
+    const asNeeded = /as.?needed|at.?risk meals?|prn\b|immediately before at.?risk|as a precaution|precaution only|when(?:ever)? needed|as required|can[’']?t (?:be )?avoid/i.test(timing);
     const emptyStomach = !asNeeded && /empty stomach|before breakfast|first thing in the morning|on empty|upon waking/i.test(timing);
     const chronoRank = timingRank(timing, dose, emptyStomach, asNeeded);
     // Auto-tier: a supplement is "core" when the coach's rationale frames it as
@@ -6232,12 +6237,18 @@ export async function loadClientAppData(
 
   // ---- co-pilot canned chips (templated from real plan data) -------------------
   const dinner = meals.find((m) => m.slot.toLowerCase().includes("dinner"));
-  const dinnerSwaps = dinner ? mealExtra[dinner.slot]?.swaps ?? [] : [];
+  // Swaps are screened against the client's avoid list here too: the chip
+  // quotes them as "good swaps from your plan", and a gluten-free client was
+  // offered a wrap and a pizza (cl-022, 11 Dec 2026).
+  const swapSafe = buildAvoidFilter(asStr(client.foods_to_avoid)).safe;
+  const dinnerSwaps = (dinner ? mealExtra[dinner.slot]?.swaps ?? [] : []).filter((s) =>
+    swapSafe({ title: s.name, ingredients: [s.name] }),
+  );
   const snackRow = table?.rows.find((r) => /evening/i.test(r.slot));
   const snackOptions = [...new Set(snackRow?.cells ?? [])].slice(0, 3);
   const methylLesson = lessons.find((l) => /homocysteine|b-vitamins/i.test(l.title));
   const aiSuggested: { q: string; a: string }[] = [];
-  if (dinner) {
+  if (dinner && dinnerSwaps.length) {
     aiSuggested.push({
       q: "Can I swap tonight’s dinner?",
       a: `Yes — keep the shape of the plate: vegetables, a protein and a millet. Tonight is ${dinner.components.map((c) => c.title).join(", ").toLowerCase()}. Good swaps from your plan: ${dinnerSwaps.slice(0, 2).map((s) => s.name.toLowerCase()).join(", or ")}. Try to finish by about 7:45.`,
@@ -6962,7 +6973,9 @@ export async function loadClientAppData(
     mealsNote: sampleWeekNote,
     lessons,
     resources,
-    aiSuggested,
+    // The dinner chip talks about tonight's menu: a stage with no menu
+    // (maintenance) must not show it (app-surfaces.ts).
+    aiSuggested: shows(appMode, "menu") ? aiSuggested : aiSuggested.filter((a) => !/tonight’s dinner/.test(a.q)),
     account: {
       name: displayName,
       contact: asStr(client.mobile_number) || asStr(client.email),

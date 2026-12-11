@@ -844,3 +844,69 @@ def test_maintenance_print_page_printing_a_week_fails(tmp_path):
                            app=app_with(mode="MAINTENANCE", planSlug="test-plan")),
                   {"": (200, "Your menu … Back to your app")})
     assert statuses(lc.check_app(ctx), "print.page") == ["FAIL"]
+
+
+# ── cl-022 launch check, 11 Dec 2026: four false alarms and one gap ─────────────
+
+def test_plan_supplement_named_by_slug_is_found_in_the_app_with_its_link(tmp_path):
+    """A plan row with no display_name is named by its slug; the app shows the
+    catalogue name and fills the Reorder link from supplement_links.yaml."""
+    app = app_with(allSupplements=[
+        {"name": "Magnesium glycinate", "dose": "200 mg", "timing": "Bedtime", "buyUrl": "https://x/mag"},
+        {"name": "Omega-3 (fish oil, EPA+DHA)", "dose": "2 g", "timing": "With dinner", "buyUrl": "https://x/o3"},
+    ])
+    ctx = make_ctx(tmp_path, app=app, plan={"supplement_protocol": [
+        {"supplement_slug": "magnesium-glycinate", "dose": "200 mg", "timing": "before bed"},
+        {"supplement_slug": "fish-oil-epa-dha", "dose": "2 g", "timing": "with dinner"},
+    ]})
+    res = lc.check_supplements(ctx)
+    assert "FAIL" not in statuses(res, "supp.app")
+    assert "FAIL" not in statuses(res, "supp.buy_link")
+
+
+def test_a_supplement_with_no_link_anywhere_still_fails(tmp_path):
+    app = app_with(allSupplements=[{"name": "Magnesium glycinate", "dose": "200 mg", "timing": "Bedtime"}])
+    ctx = make_ctx(tmp_path, app=app, plan={"supplement_protocol": [
+        {"supplement_slug": "magnesium-glycinate", "dose": "200 mg", "timing": "before bed"}]})
+    assert "FAIL" in statuses(lc.check_supplements(ctx), "supp.buy_link")
+
+
+def test_staging_compares_what_staging_publishes():
+    raw = [{"date": "2026-07-23", "weight_kg": 75.6, "notes": "Client-reported via WhatsApp"}]
+    assert lc._staged_view("measurements_log", raw) == [{"date": "2026-07-23", "weight_kg": 75.6}]
+    wl = {"goal": 70, "notes_for_coach": "x", "week_overrides": [{"from": "a", "reason": "trip"}]}
+    assert lc._staged_view("weight_loss", wl) == {"goal": 70, "week_overrides": [{"from": "a"}]}
+
+
+def test_pregnancy_only_lines_are_recognised():
+    assert lc._stage_only("pregnancy (fenugreek is a uterine stimulant in larger amounts — consult clinician)")
+    assert lc._stage_only("Pregnancy and breastfeeding — avoid")
+    assert not lc._stage_only("Gallbladder disease")
+    assert not lc._stage_only("Kidney stones (oxalate) and pregnancy")
+
+
+def test_a_fit_row_written_for_someone_else_does_not_hide_a_clash(tmp_path):
+    """The sandbox lays one client's client_fit rows on a CKD profile: creatine's
+    kidney contraindication must still FAIL."""
+    plan = {"supplement_protocol": [{"supplement_slug": "creatine-monohydrate", "dose": "3 g"}],
+            "client_fit": [{"item": "creatine-monohydrate", "kind": "supplement",
+                            "client_evidence": "Strength and muscle in perimenopause.",
+                            "risk_check": "No kidney stones, no bipolar history on record.", "decision": "keep"}]}
+    ctx = make_ctx(tmp_path, plan=plan, client={"active_conditions": ["Chronic kidney disease stage 3a"]})
+    assert "FAIL" in statuses(lc.check_supplement_record(ctx), "supp.record_clash")
+
+
+def test_a_fit_row_that_names_the_clash_is_a_look(tmp_path):
+    plan = {"supplement_protocol": [{"supplement_slug": "creatine-monohydrate", "dose": "3 g"}],
+            "client_fit": [{"item": "creatine-monohydrate", "kind": "supplement",
+                            "client_evidence": "Sarcopenia risk.",
+                            "risk_check": "Kidney disease stage 3a: nephrologist agreed 3 g on 2 Dec.",
+                            "decision": "keep"}]}
+    ctx = make_ctx(tmp_path, plan=plan, client={"active_conditions": ["Chronic kidney disease stage 3a"]})
+    assert statuses(lc.check_supplement_record(ctx), "supp.record_clash") == ["LOOK"]
+
+
+def test_no_clash_passes(tmp_path):
+    plan = {"supplement_protocol": [{"supplement_slug": "creatine-monohydrate", "dose": "3 g"}]}
+    ctx = make_ctx(tmp_path, plan=plan, client={"active_conditions": ["Perimenopause"]})
+    assert statuses(lc.check_supplement_record(ctx), "supp.record_clash") == ["PASS"]
