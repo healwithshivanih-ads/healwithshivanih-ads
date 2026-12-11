@@ -36,6 +36,24 @@ function ymd(daysFromToday: number): string {
   return new Date(Date.now() + daysFromToday * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
+/** YYYY-MM-DD `months` calendar months (and `extraDays` days) before today, IST. */
+function monthsAgo(months: number, extraDays = 0): string {
+  const [y, m, d] = ymd(0).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 - months, d) - extraDays * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Move the start date of the place whose link is `token` (the script only takes the last week). */
+async function setStart(token: string, start: string) {
+  for (const id of await fs.readdir(path.join(staging, "guided"))) {
+    const f = path.join(staging, "guided", id, "subscriber.yaml");
+    const raw = await fs.readFile(f, "utf-8").catch(() => "");
+    if (!raw.includes(token)) continue;
+    await fs.writeFile(f, raw.replace(/^start_date: .*$/m, `start_date: '${start}'`));
+    return;
+  }
+  throw new Error(`no place for ${token}`);
+}
+
 beforeAll(async () => {
   staging = await fs.mkdtemp(path.join(os.tmpdir(), "calm-gut-gift-staging-"));
   plans = await fs.mkdtemp(path.join(os.tmpdir(), "calm-gut-gift-plans-"));
@@ -107,6 +125,45 @@ describe("calm-gut-gift.py", () => {
     expect(ok.code).toBe(0);
     const { resolveGuidedSubscriberByToken } = await import("./guided-tier");
     expect((await resolveGuidedSubscriberByToken(tokenFrom(ok.out)))?.start_date).toBe(ymd(-7));
+  });
+
+  it("keeps the app's year length (COURSE_ACCESS_MONTHS)", async () => {
+    const { COURSE_ACCESS_MONTHS } = await import("./guided-tier");
+    const py = await fs.readFile(SCRIPT, "utf-8");
+    expect(py).toMatch(new RegExp(`^COURSE_ACCESS_MONTHS = ${COURSE_ACCESS_MONTHS}$`, "m"));
+  });
+
+  it("on a place's last day it still gives the same link", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const tier = await import("./guided-tier");
+    const start = monthsAgo(tier.COURSE_ACCESS_MONTHS);
+    if (tier.courseAccessLastDay(start) !== ymd(0)) return; // month-end edge: covered in course-access.test.tsx
+    const first = tokenFrom(run(["--name", "L", "--email", "last@example.com"]).out);
+    await setStart(first, start);
+    expect(tier.courseEndReason(await tier.resolveGuidedSubscriberByToken(first))).toBeNull();
+    const again = run(["--name", "L", "--email", "last@example.com"]);
+    expect(again.out).toContain("already has a Calm Gut place");
+    expect(tokenFrom(again.out)).toBe(first);
+  });
+
+  it("once a place's year is over, a new gift is a new place with a new link", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const tier = await import("./guided-tier");
+    const old = tokenFrom(run(["--name", "Y", "--email", "year@example.com"]).out);
+    await setStart(old, monthsAgo(tier.COURSE_ACCESS_MONTHS, 1));
+    // The app and the script agree: this place has ended.
+    expect(tier.courseEndReason(await tier.resolveGuidedSubscriberByToken(old))).toBe("year");
+    const r = run(["--name", "Y", "--email", "year@example.com"]);
+    expect(r.err).toBe("");
+    expect(r.code).toBe(0);
+    expect(r.out).not.toContain("already has");
+    expect(r.out).toContain("ended after");
+    const fresh = tokenFrom(r.out.slice(r.out.indexOf("Link:")));
+    expect(fresh).not.toBe(old);
+    const sub = await tier.resolveGuidedSubscriberByToken(fresh);
+    expect(sub?.start_date).toBe(ymd(0));
+    expect(tier.courseEndReason(sub)).toBeNull();
+    // The sign-in finds the new, open place.
+    const { findCourseBuyerByEmail } = await import("./course-signin");
+    expect((await findCourseBuyerByEmail("year@example.com"))?.app_token).toBe(fresh);
   });
 
   it("dry run writes nothing", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
