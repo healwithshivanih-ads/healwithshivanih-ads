@@ -148,6 +148,55 @@ def test_high_bp_salt_in_menu_fails_but_unsalted_and_negated_pass(tmp_path):
     assert len(salt) == 1 and "Masala roasted chana" in salt[0].message
 
 
+def _recipe_app(method, tip=None, hi=None, where="pack"):
+    rec = {"title": "Methi paratha", "ingredients": ["1 cup whole-wheat flour"], "method": method}
+    if tip:
+        rec["tip"] = tip
+    if hi:
+        rec["translations"] = {"hi": {"name": "मेथी पराठा", "method": hi}}
+    if where == "pack":
+        return app_with(recipePack=[rec])
+    if where == "more":  # an alternate recipe under a menu slot
+        return app_with(weekMenus=[{"week": 1, "days": [{"slots": [
+            {"slot": "Lunch", "dish": "Dal + rice", "recipe": {"title": "Dal", "ingredients": [], "method": [], "more": [rec]}}]}]}])
+    return app_with(mealExtra={"Lunch": {"swaps": [{"name": "x", "recipe": rec}]}})
+
+
+def test_high_bp_salt_in_recipe_method_fails(tmp_path):
+    # cl-911, 11 Dec 2026: four paratha methods ended "Serve hot with curd or pickle".
+    for where in ("pack", "more", "swap"):
+        ctx = make_ctx(tmp_path, client=HIGH_BP, plan={"app_menu": _menu("Methi paratha (2)")},
+                       app=_recipe_app(["Roll and roast.", "Serve hot with curd or pickle."], where=where))
+        salt = [r for r in lc.check_menu_safety(ctx) if r.id == "food.salt"]
+        assert len(salt) == 1 and "pickle" in salt[0].message and "method" in salt[0].message, where
+    ctx = make_ctx(tmp_path, client=HIGH_BP, plan={"app_menu": _menu("Methi paratha (2)")},
+                   app=_recipe_app(["Serve hot with plain curd."], tip="Sprinkle chaat masala before serving."))
+    assert FAIL_IN(lc.check_menu_safety(ctx), "food.salt")
+    ctx = make_ctx(tmp_path, client=HIGH_BP, plan={"app_menu": _menu("Methi paratha (2)")},
+                   app=_recipe_app(["Serve hot with plain curd."], hi=["दही या अचार के साथ गरम परोसें।"]))
+    assert FAIL_IN(lc.check_menu_safety(ctx), "food.salt")
+
+
+def test_recipe_method_hindi_read_from_the_pack_copy(tmp_path):
+    # The menu slot's copy has no Hindi method; the recipe pack's copy does.
+    slot = {"title": "Methi paratha", "ingredients": [], "method": ["Serve hot with plain curd."]}
+    pack = dict(slot, translations={"hi": {"method": ["दही या अचार के साथ गरम परोसें।"]}})
+    app = app_with(recipePack=[pack], weekMenus=[{"week": 1, "days": [{"slots": [
+        {"slot": "Lunch", "dish": "Methi paratha (2)", "recipe": slot}]}]}])
+    ctx = make_ctx(tmp_path, client=HIGH_BP, plan={"app_menu": _menu("Methi paratha (2)")}, app=app)
+    assert len([r for r in lc.check_menu_safety(ctx) if r.id == "food.salt"]) == 1
+
+
+def test_recipe_method_salt_negated_or_not_high_bp_passes(tmp_path):
+    ok_method = ["Serve with plain curd, no pickle or papad.", "Serve without chaat masala."]
+    ctx = make_ctx(tmp_path, client=HIGH_BP, plan={"app_menu": _menu("Methi paratha (2)")},
+                   app=_recipe_app(ok_method, hi=["अचार के बिना परोसें।", "चाट मसाला न डालें।"]))
+    assert not FAIL_IN(lc.check_menu_safety(ctx), "food.salt")
+    ctx = make_ctx(tmp_path, plan={"app_menu": _menu("Methi paratha (2)")},
+                   app=_recipe_app(["Serve hot with curd or pickle."]))
+    assert not FAIL_IN(lc.check_menu_safety(ctx), "food.salt")
+
+
 def test_salt_is_not_flagged_without_high_bp(tmp_path):
     ctx = make_ctx(tmp_path, plan={"app_menu": _menu("Masala roasted chana (small handful)")})
     assert not FAIL_IN(lc.check_menu_safety(ctx), "food.salt")
