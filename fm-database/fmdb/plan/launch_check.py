@@ -563,22 +563,79 @@ def diet_flags(client: dict) -> tuple[str, bool, bool, bool]:
     return label, veg, veg and not egg_ok, jain
 
 
-def recipe_ingredient_strings(ctx: Ctx) -> list[tuple[str, str]]:
-    """(where, text) for every ingredient line of every recipe the client can open."""
+def client_recipes(ctx: Ctx) -> list[dict]:
+    """Every recipe card the client can open, once each (by title): menu slots
+    and their "more" alternates, the recipe pack, and the meal-extra cards with
+    their swaps and component recipes."""
     if ctx.app is None:
         return []
-    out: list[tuple[str, str]] = []
-    seen: set[str] = set()
-    recs = [s.get("recipe") for w in ctx.app.get("weekMenus") or [] for d in w.get("days") or []
-            for s in d.get("slots") or []] + list(ctx.app.get("recipePack") or [])
-    for rec in recs:
-        if not isinstance(rec, dict) or not rec.get("title") or rec["title"] in seen:
+    found: list = []
+
+    def add(rec) -> None:
+        if isinstance(rec, dict):
+            found.append(rec)
+            for alt in rec.get("more") or []:
+                add(alt)
+
+    for w in ctx.app.get("weekMenus") or []:
+        for d in w.get("days") or []:
+            for s in d.get("slots") or []:
+                add(s.get("recipe"))
+    for rec in ctx.app.get("recipePack") or []:
+        add(rec)
+    for extra in (ctx.app.get("mealExtra") or {}).values():
+        if not isinstance(extra, dict):
             continue
-        seen.add(rec["title"])
+        add(extra.get("recipe"))
+        for c in extra.get("componentRecipes") or []:
+            add(c)
+        for sw in extra.get("swaps") or []:
+            if isinstance(sw, dict):
+                add(sw.get("recipe"))
+    # One card per title; a later copy fills what the first lacks (the menu
+    # slot's copy has no Hindi method, the recipe pack's does).
+    by_title: dict[str, dict] = {}
+    for rec in found:
+        title = rec.get("title")
+        if not title:
+            continue
+        if title not in by_title:
+            by_title[title] = dict(rec)
+            continue
+        kept = by_title[title]
+        for k in ("translations", "tip", "method", "ingredients"):
+            if not kept.get(k) and rec.get(k):
+                kept[k] = rec[k]
+    return list(by_title.values())
+
+
+def recipe_ingredient_strings(ctx: Ctx) -> list[tuple[str, str]]:
+    """(where, text) for every ingredient line of every recipe the client can open."""
+    out: list[tuple[str, str]] = []
+    for rec in client_recipes(ctx):
         for ing in rec.get("ingredients") or []:
             txt = ing if isinstance(ing, str) else " ".join(str(v) for v in (ing or {}).values() if isinstance(v, str))
             if txt.strip():
                 out.append((f"recipe {_short(rec['title'], 40)!r}", txt))
+    return out
+
+
+def recipe_method_strings(ctx: Ctx) -> list[tuple[str, str]]:
+    """(where, text) for every method step and tip of every recipe the client
+    can open, the Hindi method included: "Serve hot with curd or pickle" sat in
+    four paratha methods and no check read it (cl-911, 11 Dec 2026)."""
+    out: list[tuple[str, str]] = []
+    for rec in client_recipes(ctx):
+        where = f"recipe {_short(rec['title'], 40)!r} method"
+        steps = list(rec.get("method") or [])
+        for tr in (rec.get("translations") or {}).values():
+            if isinstance(tr, dict):
+                steps += list(tr.get("method") or [])
+        if rec.get("tip"):
+            steps.append(rec["tip"])
+        for st in steps:
+            if isinstance(st, str) and st.strip():
+                out.append((where, st))
     return out
 
 
@@ -978,8 +1035,12 @@ def check_menu(ctx: Ctx) -> list[Result]:
 _SALTY = re.compile(
     r"kala namak|black salt|chaat masala|\bpickle|\bachar\b|\bpapad|namkeen|bhujia|baking soda|soda bicarb"
     r"|sodium bicarbonate|\beno\b|soy sauce|instant noodle|maggi|masala (?:roasted )?chana|(?<!un)salted (?:peanuts|nuts|cashews)|\btamari\b"
-    r"|processed cheese|stock cube|bouillon", re.I)
+    r"|processed cheese|stock cube|bouillon"
+    # Hindi recipe text (translations.hi.method)
+    r"|अचार|पापड़|काला नमक|चाट मसाला|सोया सॉस", re.I)
 _SALT_NEGATED = re.compile(r"\b(?:no|without|skip|minus|omit)\b[^+,;()]{0,30}$", re.I)
+# Hindi puts the negation after the food: "अचार के बिना", "अचार न डालें", "अचार नहीं".
+_HINDI_NEGATED = re.compile(r"[^।,;.]{0,12}(?:बिना|नहीं|न डाल|मत )")
 # Herbs and medicinal preparations do not belong in a meal slot.
 _HERB_IN_MEAL = re.compile(
     r"ashwagandha|brahmi|shatavari|triphala|giloy|guduchi|aloe(?: vera)? (?:gel|juice|drink)|mulethi|licorice|liquorice"
@@ -1096,6 +1157,16 @@ def check_menu_safety(ctx: Ctx) -> list[Result]:
             if m and _not_negated(text, m.start()):
                 r.append(fail("food.salt", f"high-BP client, {m.group(0)!r} in {where}: {_short(text, 90)}",
                               "High-BP food rule (invariants 7 Dec)"))
+        # The method too: "serve with pickle", "sprinkle chaat masala" are
+        # salt the client is told to add, even when no ingredient names it.
+        seen_method: set[str] = set()
+        for where, text in recipe_method_strings(ctx):
+            m = _SALTY.search(text)
+            if (m and _not_negated(text, m.start()) and not _HINDI_NEGATED.match(text[m.end():])
+                    and where not in seen_method):
+                seen_method.add(where)
+                r.append(fail("food.salt", f"high-BP client, {m.group(0)!r} in {where}: {_short(text, 90)}",
+                              "High-BP food rule — edit the recipe's method (catalogue) or swap the dish"))
     for a in avoid:
         for where, text in strings:
             if _has_term(_fold(text), _fold(a)) and not re.search(r"\bno\b|without", text, re.I):
