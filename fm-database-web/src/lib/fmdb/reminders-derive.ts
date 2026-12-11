@@ -245,7 +245,19 @@ export function deriveReminders(
     const d = new Date(`${nc}T00:00:00Z`);
     if (!Number.isNaN(d.getTime())) weekday = d.getUTCDay();
   }
-  out.push({ id: "checkin", label: "Weekly check-in", time: "10:00", cadence: "weekly", weekday });
+  // Maintenance checks in once a month, not weekly (app-surfaces.ts: the
+  // maintenance app has a monthly check-in and no weekly one; Naz, 11 Dec
+  // 2026, was still offered "Weekly check-in"). A month is a 30-day rhythm
+  // from the plan's start, so the app and the cron agree on the day.
+  const maintStart = plan.is_maintenance === true ? firstYmd(plan.plan_period_start) : null;
+  if (maintStart) {
+    out.push({
+      id: "checkin", label: "Monthly check-in", time: "10:00", cadence: "every",
+      everyDays: EVERY_DAYS.monthly, anchor: maintStart,
+    });
+  } else {
+    out.push({ id: "checkin", label: "Weekly check-in", time: "10:00", cadence: "weekly", weekday });
+  }
 
   // Growing-tree clients get a daily nudge to tend their tree. ON by default
   // since 2026-08-05: it shipped opt-in behind a settings screen nobody
