@@ -1,0 +1,50 @@
+/**
+ * The Calm Gut app's icons ("still water", picked 11 Dec 2026) must exist,
+ * be the size the manifest claims, and be reachable on Fly — a file outside
+ * PUBLIC_PATH_PREFIXES 404s there and the installed app shows a blank tile.
+ */
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { isPublicPath } from "./middleware-policy";
+
+const PUBLIC = path.resolve(__dirname, "../../../public");
+
+function pngSize(file: string): [number, number] {
+  const b = fs.readFileSync(file);
+  expect(b.subarray(1, 4).toString("ascii")).toBe("PNG");
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+
+describe("Calm Gut app icons", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(PUBLIC, "ochre-app/calm-gut.webmanifest"), "utf8"),
+  ) as { icons: { src: string; sizes: string; purpose?: string }[] };
+
+  it("every manifest icon exists, matches its size and is public on Fly", () => {
+    expect(manifest.icons.length).toBeGreaterThan(0);
+    for (const icon of manifest.icons) {
+      expect(icon.src.startsWith("/ochre-app/calm-gut/")).toBe(true);
+      expect(isPublicPath(icon.src)).toBe(true);
+      const [w, h] = pngSize(path.join(PUBLIC, icon.src));
+      expect(`${w}x${h}`).toBe(icon.sizes);
+    }
+  });
+
+  it("has a maskable icon for Android launchers and the Play build", () => {
+    expect(manifest.icons.some((i) => i.purpose === "maskable")).toBe(true);
+  });
+
+  it("ships the iOS, favicon and Play Store sizes", () => {
+    const want: Record<string, number> = {
+      "apple-touch-icon.png": 180,
+      "favicon-32.png": 32,
+      "play-store-icon-512.png": 512,
+    };
+    for (const [name, size] of Object.entries(want)) {
+      const src = `/ochre-app/calm-gut/${name}`;
+      expect(isPublicPath(src)).toBe(true);
+      expect(pngSize(path.join(PUBLIC, src))).toEqual([size, size]);
+    }
+  });
+});

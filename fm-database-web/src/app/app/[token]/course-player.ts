@@ -278,8 +278,8 @@ function setMediaSession(t: PlayerTrack) {
       artwork: t.artwork
         ? [{ src: t.artwork, sizes: "512x512", type: "image/jpeg" }]
         : [
-            { src: "/sq-app/icon-192.png", sizes: "192x192", type: "image/png" },
-            { src: "/sq-app/icon-512.png", sizes: "512x512", type: "image/png" },
+            { src: "/ochre-app/calm-gut/icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "/ochre-app/calm-gut/icon-512.png", sizes: "512x512", type: "image/png" },
           ],
     });
     const set = (a: MediaSessionAction, h: MediaSessionActionHandler | null) => {

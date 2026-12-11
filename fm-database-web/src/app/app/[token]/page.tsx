@@ -50,12 +50,18 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const data = await loadOnce(token);
   if (data?.course?.only) {
-    // Course buyers install "Calm Gut" with the tree-ring icon (no lettering).
+    // Course buyers install "Calm Gut" with its own "still water" icon (picked 11 Dec 2026).
     return {
       title: "Calm Gut — The Ochre Tree",
       description: "Your Calm Gut course.",
       manifest: "/ochre-app/calm-gut.webmanifest",
-      icons: { icon: "/sq-app/icon-192.png", apple: "/sq-app/apple-touch-icon.png" },
+      icons: {
+        icon: [
+          { url: "/ochre-app/calm-gut/favicon-32.png", sizes: "32x32", type: "image/png" },
+          { url: "/ochre-app/calm-gut/icon-192.png", sizes: "192x192", type: "image/png" },
+        ],
+        apple: "/ochre-app/calm-gut/apple-touch-icon.png",
+      },
       appleWebApp: { capable: true, statusBarStyle: "default", title: "Calm Gut" },
     };
   }
