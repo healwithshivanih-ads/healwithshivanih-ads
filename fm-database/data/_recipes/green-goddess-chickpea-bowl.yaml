@@ -83,7 +83,9 @@ steps:
 - Sprinkle the remaining salt (1/8 tsp) evenly over both bowls.
 - Drizzle the green goddess dressing generously over each bowl and serve immediately.
 servings: '2'
-serving_portion: {qty: 1, unit: bowl}
+serving_portion:
+  qty: 1
+  unit: bowl
 prep_time_min: 15
 cook_time_min: 15
 good_for:
@@ -104,29 +106,29 @@ attribution:
 parse_notes: No cooking required; quinoa assumed to be pre-cooked or quick-cooked
   ahead (not included in 20-min total). Salt listed separately in two quantities in
   source (1/4 + 1/8 tsp) — both recorded for accuracy.
-approx_kcal_per_serving: 429
+approx_kcal_per_serving: 476
 kcal_is_estimate: true
 protein_g: 18.3
-kcal_per_serving: 429
+kcal_per_serving: 476
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-12-08'
+kcal_computed_at: '2026-12-11'
 nutrients_per_serving:
-  kcal: 429
+  kcal: 476
   protein_g: 18.3
-  carbs_g: 67.4
-  fat_g: 11.4
+  carbs_g: 67.5
+  fat_g: 16.6
   fibre_g: 17.0
   iron_mg: 5.9
   calcium_mg: 161
   magnesium_mg: 147
-  zinc_mg: 3.5
-  potassium_mg: 985
+  zinc_mg: 3.6
+  potassium_mg: 986
   folate_ug: 320
   b12_ug: 0.1
   vit_d_ug: 0.0
   vit_c_mg: 34.0
-  omega3_mg: 184
-nutrient_coverage_pct: 97.0
+  omega3_mg: 514
+nutrient_coverage_pct: 97.9
 rich_in:
 - protein
 - fibre
@@ -137,8 +139,9 @@ rich_in:
 - potassium
 - folate
 - vitamin-c
+- omega-3
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-12-08'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -162,8 +165,8 @@ nutrient_lines:
   key: null
   g: 7.5
 - i: 4
-  key: null
-  g: 7.5
+  key: mayonnaise
+  g: 13.75
 - i: 5
   key: lemon-juice
   g: 15.25

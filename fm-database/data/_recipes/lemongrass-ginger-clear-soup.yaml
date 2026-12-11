@@ -83,7 +83,9 @@ steps:
 - Turn off the heat, stir in the lime juice, and taste — adjust salt and lime as needed.
   Pour into bowls and finish with fresh coriander leaves.
 servings: 3–4
-serving_portion: {qty: 1, unit: bowl}
+serving_portion:
+  qty: 1
+  unit: bowl
 prep_time_min: 10
 cook_time_min: 25
 good_for:
@@ -123,10 +125,10 @@ nutrients_per_serving:
   vit_d_ug: 0.0
   vit_c_mg: 7.5
   omega3_mg: 6.3
-nutrient_coverage_pct: 72.0
+nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-12-08'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -140,8 +142,8 @@ image:
     watermark
 nutrient_lines:
 - i: 0
-  key: null
-  g: 90.0
+  key: lemongrass
+  g: 45.0
 - i: 1
   key: ginger-fresh
   g: 12.0

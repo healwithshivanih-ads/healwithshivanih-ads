@@ -112,10 +112,11 @@ nutrients_per_serving:
   vit_d_ug: 0.0
   vit_c_mg: 5.0
   omega3_mg: 9.8
-nutrient_coverage_pct: 68.3
-rich_in: []
+nutrient_coverage_pct: 100.0
+rich_in:
+- iron
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -129,8 +130,8 @@ image:
     watermark
 nutrient_lines:
 - i: 0
-  key: null
-  g: 240.0
+  key: kokum
+  g: 16.0
 - i: 1
   key: water
   g: 0.0

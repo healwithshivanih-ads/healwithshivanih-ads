@@ -89,10 +89,10 @@ nutrients_per_serving:
   vit_d_ug: 0.0
   vit_c_mg: 0.6
   omega3_mg: 8.3
-nutrient_coverage_pct: 38.2
+nutrient_coverage_pct: 100.0
 rich_in: []
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-09-09'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -106,8 +106,9 @@ image:
     or watermark
 nutrient_lines:
 - i: 0
-  key: null
-  g: 60.0
+  key: lemongrass
+  g: 30.0
+  f: 0.2
 - i: 1
   key: basil-fresh
   g: 24.0

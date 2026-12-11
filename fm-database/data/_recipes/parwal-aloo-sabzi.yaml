@@ -95,32 +95,36 @@ attribution:
   source_id: recipe-inbox
 parse_notes: AI-drafted gap-filler recipe for monsoon set — please review quantities,
   spice levels, and regional accuracy before publishing.
-approx_kcal_per_serving: 159
+approx_kcal_per_serving: 176
 kcal_is_estimate: true
-protein_g: 2.6
-kcal_per_serving: 159
+protein_g: 4.3
+kcal_per_serving: 176
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-12-08'
+kcal_computed_at: '2026-12-11'
 nutrients_per_serving:
-  kcal: 159
-  protein_g: 2.6
-  carbs_g: 19.4
-  fat_g: 8.4
-  fibre_g: 3.3
-  iron_mg: 1.9
-  calcium_mg: 33.8
-  magnesium_mg: 32.0
-  zinc_mg: 0.5
-  potassium_mg: 477
+  kcal: 176
+  protein_g: 4.3
+  carbs_g: 21.3
+  fat_g: 8.6
+  fibre_g: 5.9
+  iron_mg: 3.4
+  calcium_mg: 59.5
+  magnesium_mg: 39.7
+  zinc_mg: 0.7
+  potassium_mg: 549
   folate_ug: 20.8
   b12_ug: 0.0
   vit_d_ug: 0.0
-  vit_c_mg: 20.7
+  vit_c_mg: 45.6
   omega3_mg: 22.0
-nutrient_coverage_pct: 60.4
-rich_in: []
+nutrient_coverage_pct: 100.0
+rich_in:
+- fibre
+- iron
+- potassium
+- vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-11-20'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -134,7 +138,7 @@ image:
     use
 nutrient_lines:
 - i: 0
-  key: null
+  key: parwal
   g: 300.0
 - i: 1
   key: potato

@@ -1694,7 +1694,6 @@ chicken:
   - g chicken, small pieces
   - leg
   - chicken drumstick
-  - chicken liver
   per_100g:
     kcal: 120
     protein_g: 21.0
@@ -7220,4 +7219,207 @@ snow-peas:
   density:
     g_per_cup: 63
     g_per_piece: null
+    g_per_leaf: null
+# 2026-12-11: the foods PR #280's clean-up found missing (recipes using them read low).
+# Authored-not-verified, like the 2026-09-09 block. Kokum and lemongrass are steeped and
+# thrown away, so they carry 0 here: matching them only stops them counting as unknown.
+parwal:
+  category: vegetable
+  basis: raw
+  note: IFCT 2017 pointed gourd (Trichosanthes dioica). Folate not reported; left at 0.
+  aliases:
+  - parwal
+  - pointed gourd
+  - potol
+  per_100g:
+    kcal: 20
+    protein_g: 2.0
+    carbs_g: 2.2
+    fat_g: 0.3
+    fibre_g: 3.0
+    iron_mg: 1.7
+    calcium_mg: 30
+    magnesium_mg: 9
+    zinc_mg: 0.3
+    potassium_mg: 83
+    folate_ug: 0
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 29
+    omega3_mg: 0
+  density:
+    g_per_cup: 110
+    g_per_piece: 25
+    g_per_leaf: null
+amaranth-leaves:
+  category: leafy
+  basis: raw
+  note: USDA FDC SR Legacy 11003, amaranth leaves, raw (fibre from IFCT). The leaf, not the grain (rajgira).
+  aliases:
+  - amaranth leaves
+  - amaranth leaf
+  - chaulai
+  - chaulai leaves
+  - chaulai saag
+  - red amaranth leaves
+  - lal saag
+  per_100g:
+    kcal: 23
+    protein_g: 2.5
+    carbs_g: 4.0
+    fat_g: 0.3
+    fibre_g: 2.2
+    iron_mg: 2.3
+    calcium_mg: 215
+    magnesium_mg: 55
+    zinc_mg: 0.9
+    potassium_mg: 611
+    folate_ug: 85
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 43
+    omega3_mg: 0
+  density:
+    g_per_cup: 28
+    g_per_piece: null
+    g_per_leaf: null
+water-chestnut:
+  category: vegetable
+  basis: as_consumed
+  note: USDA FDC SR Legacy 11591, Chinese water chestnut, canned, drained. Not singhara (Trapa).
+  aliases:
+  - water chestnut
+  - water chestnuts
+  per_100g:
+    kcal: 50
+    protein_g: 0.9
+    carbs_g: 12.3
+    fat_g: 0.1
+    fibre_g: 2.5
+    iron_mg: 0.9
+    calcium_mg: 4
+    magnesium_mg: 5
+    zinc_mg: 0.4
+    potassium_mg: 118
+    folate_ug: 6
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 1.3
+    omega3_mg: 0
+  density:
+    g_per_cup: 140
+    g_per_piece: 10
+    g_per_leaf: null
+mayonnaise:
+  category: oil_fat
+  basis: as_consumed
+  note: USDA FDC SR Legacy 04025, mayonnaise, regular (soybean oil; omega-3 is ALA).
+  aliases:
+  - mayonnaise
+  - mayo
+  - eggless mayonnaise
+  per_100g:
+    kcal: 680
+    protein_g: 1.0
+    carbs_g: 0.6
+    fat_g: 75.0
+    fibre_g: 0
+    iron_mg: 0.2
+    calcium_mg: 8
+    magnesium_mg: 1
+    zinc_mg: 0.2
+    potassium_mg: 20
+    folate_ug: 5
+    b12_ug: 0.1
+    vit_d_ug: 0.2
+    vit_c_mg: 0
+    omega3_mg: 4800
+  density:
+    g_per_cup: 220
+    g_per_piece: null
+    g_per_leaf: null
+chicken-liver:
+  category: protein
+  basis: raw
+  note: USDA FDC SR Legacy 05027, chicken liver, raw. Was read as chicken meat, which hid its iron, folate and B12.
+  aliases:
+  - chicken liver
+  - chicken livers
+  per_100g:
+    kcal: 119
+    protein_g: 16.9
+    carbs_g: 0.7
+    fat_g: 4.8
+    fibre_g: 0
+    iron_mg: 9.0
+    calcium_mg: 8
+    magnesium_mg: 19
+    zinc_mg: 2.7
+    potassium_mg: 230
+    folate_ug: 588
+    b12_ug: 16.6
+    vit_d_ug: 0
+    vit_c_mg: 17.9
+    omega3_mg: 40
+  density:
+    g_per_cup: 220
+    g_per_piece: 30
+    g_per_leaf: null
+kokum:
+  category: spice
+  basis: dry
+  note: Dried kokum rind, soaked and squeezed; the skins are thrown away and the extract carries next to nothing. 0 on purpose.
+  aliases:
+  - kokum
+  - dried kokum
+  - dried kokum pieces
+  - kokum petals
+  per_100g:
+    kcal: 0
+    protein_g: 0
+    carbs_g: 0
+    fat_g: 0
+    fibre_g: 0
+    iron_mg: 0
+    calcium_mg: 0
+    magnesium_mg: 0
+    zinc_mg: 0
+    potassium_mg: 0
+    folate_ug: 0
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 0
+    omega3_mg: 0
+  density:
+    g_per_cup: 60
+    g_per_piece: 2
+    g_per_leaf: null
+lemongrass:
+  category: herb
+  basis: raw
+  note: Stalks are bruised, simmered and lifted out; nothing of them is eaten. 0 on purpose.
+  aliases:
+  - lemongrass
+  - lemon grass
+  - lemongrass stalks
+  - fresh lemongrass stalks
+  per_100g:
+    kcal: 0
+    protein_g: 0
+    carbs_g: 0
+    fat_g: 0
+    fibre_g: 0
+    iron_mg: 0
+    calcium_mg: 0
+    magnesium_mg: 0
+    zinc_mg: 0
+    potassium_mg: 0
+    folate_ug: 0
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 0
+    omega3_mg: 0
+  density:
+    g_per_cup: 67
+    g_per_piece: 15
     g_per_leaf: null
