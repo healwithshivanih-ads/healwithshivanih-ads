@@ -756,9 +756,27 @@ def check_record(ctx: Ctx) -> list[Result]:
     missing = [d for d in ctx_implied(ctx) if d["concept"] not in listed]
     if not missing:
         r.append(ok("record.conditions", "active_conditions covers what the plan, labs, medications and notes imply"))
+    # A plan topic often names several concepts at once ('anxiety-palpitations-panic'
+    # implies anxiety AND arrhythmia). When the record already lists one of a topic's
+    # concepts, the topic is for this client; the others are a LOOK, not a FAIL
+    # (Naz, 11 Dec 2026: anxiety on the record, no palpitations).
+    by_topic: dict[str, set[str]] = {}
+    for d in ctx_implied(ctx):
+        for e in d.get("all") or [d["evidence"]]:
+            if str(e).startswith("plan topic"):
+                by_topic.setdefault(str(e), set()).add(d["concept"])
     for d in missing:
         name = d['concept'].replace('-', ' ')
-        if all(str(e).startswith(("plan topic", "plan symptom")) for e in d.get("all") or [d["evidence"]]):
+        evidence = [str(e) for e in d.get("all") or [d["evidence"]]]
+        sibling = [e for e in evidence if e.startswith("plan topic") and by_topic.get(e, set()) & listed]
+        if evidence and len(sibling) == len(evidence):
+            shown = sorted({c for e in sibling for c in by_topic[e] & listed})
+            r.append(look("record.conditions",
+                          f"the plan's {d['evidence']} also covers {name}, which is not on the record; the topic "
+                          f"fits through {', '.join(c.replace('-', ' ') for c in shown)}, which is",
+                          "if the client has it too: add it to active_conditions (coach decision)"))
+            continue
+        if all(e.startswith(("plan topic", "plan symptom")) for e in evidence):
             # Only the plan says so. Either the record is missing it, or the plan
             # (or a protocol) was written for someone else: the fix differs, so
             # say both rather than send the coach to add a condition the client
