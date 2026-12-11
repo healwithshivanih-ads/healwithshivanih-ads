@@ -126,7 +126,9 @@ export async function tellCoachRefundPending(sub: GuidedSubscriber, why: string)
       "",
       `Payment: ${sub.payment_id} · ${rupees(sub.amount_paisa)} · bought ${sub.purchased_at.slice(0, 10)}`,
       "",
-      "The app told them it will be done within 2 working days. Refund it in Razorpay, then turn off their access (the funnel's \"Refunded: turn off access\" button). Their access stays on until then.",
+      sub.source === "play" || sub.payment_id.startsWith("play-")
+        ? "The app told them it will be done within 2 working days. Bought through Google Play: refund the order in Play Console (Order management), ticking \"Remove entitlement\". Their access ends by itself the next morning."
+        : "The app told them it will be done within 2 working days. Refund it in Razorpay, then turn off their access (the funnel's \"Refunded: turn off access\" button). Their access stays on until then.",
     ].join("\n"),
   });
   return true;

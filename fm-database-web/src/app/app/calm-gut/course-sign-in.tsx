@@ -5,8 +5,9 @@
  * the buyer's own course. Same look as the third-phone gate.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SequoyaFonts } from "@/components/sequoya/sequoya-brand";
+import { PLAY_STUCK_TEXT, PlayJoin, playPrice, playService, resumePlayPurchases } from "./play-join";
 
 async function post(extra: Record<string, unknown>) {
   const res = await fetch("/api/app-course-signin", {
@@ -27,12 +28,41 @@ const ERRORS: Record<string, string> = {
   none: "Ask for a code first.",
 };
 
-export function CourseSignIn() {
+export function CourseSignIn({ playReady = false }: { playReady?: boolean }) {
   const [step, setStep] = useState<"email" | "code">("email");
+  const [svc, setSvc] = useState<Awaited<ReturnType<typeof playService>>>(null);
+  const [price, setPrice] = useState("");
+  const [joining, setJoining] = useState(false);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+
+  // Inside the Play app (billing on): finish any purchase this phone left
+  // unfinished, then offer "Join Calm Gut" if Google has the product.
+  useEffect(() => {
+    if (!playReady) return;
+    let live = true;
+    void (async () => {
+      const s = await playService();
+      if (!s || !live) return;
+      const resumed = await resumePlayPurchases(s);
+      if (!live) return;
+      if (resumed.kind === "done") {
+        window.location.replace(resumed.url);
+        return;
+      }
+      if (resumed.kind === "stuck") setMsg(PLAY_STUCK_TEXT);
+      const p = await playPrice(s);
+      if (live && p) {
+        setSvc(s);
+        setPrice(p);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [playReady]);
 
   const send = async () => {
     setBusy(true);
@@ -60,6 +90,17 @@ export function CourseSignIn() {
         : (ERRORS[r.error] ?? "That didn't work. Try again."),
     );
   };
+
+  if (joining && svc) {
+    return (
+      <div className="ochre-app sequoya">
+        <SequoyaFonts />
+        <div className="app">
+          <PlayJoin price={price} onSignIn={() => setJoining(false)} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ochre-app sequoya">
@@ -137,6 +178,11 @@ export function CourseSignIn() {
               </form>
             )}
             {msg && <div className="cg-error">{msg}</div>}
+            {svc && price && step === "email" && (
+              <button type="button" className="cg-btn ghost wide" onClick={() => setJoining(true)}>
+                New to Calm Gut? Join here
+              </button>
+            )}
             <p style={{ fontSize: 13, color: "var(--cg-muted)" }}>
               <a href="/app/calm-gut/privacy" style={{ color: "inherit" }}>
                 Privacy

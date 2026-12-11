@@ -1,7 +1,8 @@
 /**
  * /app/calm-gut — where the Calm Gut store app opens (course-signin.ts).
  * A phone that has signed in before carries a home cookie with its token and
- * goes straight to its course; anyone else gets the email-and-code sign-in.
+ * goes straight to its course; anyone else gets the email-and-code sign-in,
+ * and inside the Play app also "Join Calm Gut" (Google Play payment).
  * A static segment, so it wins over /app/[token].
  */
 import type { Metadata } from "next";
@@ -9,6 +10,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { resolveCourseToken } from "@/lib/fmdb/course-store";
 import { COURSE_HOME_COOKIE } from "@/lib/fmdb/course-signin";
+import { playBillingConfigured } from "@/lib/fmdb/play-billing";
 import { CourseSignIn } from "./course-sign-in";
 
 export const dynamic = "force-dynamic";
@@ -33,5 +35,7 @@ export default async function CalmGutFrontDoor() {
     const listener = await resolveCourseToken(home, "calm-gut").catch(() => null);
     if (listener?.kind === "buyer") redirect(`/app/${home}`);
   }
-  return <CourseSignIn />;
+  // The in-app join shows only when the server can check Google purchases
+  // AND the phone is the Play app with billing (play-join.tsx).
+  return <CourseSignIn playReady={playBillingConfigured()} />;
 }
