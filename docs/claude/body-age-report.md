@@ -342,7 +342,13 @@ same on both (checked), live Razorpay keys and `RAZORPAY_WEBHOOK_SECRET` are on 
 Step 2 done 11 Dec: the webhook is on the Ochre Life account (live mode, events `order.paid` + `payment.captured`,
 the shared `RAZORPAY_WEBHOOK_SECRET`); a signed test event got 200 and a wrong signature 400.
 11 Dec: opened early at 09:00 IST (her "Open it now"); both apps redeployed with that moment.
-Still to do: step 4 (after 09:00 on 11 Dec), step 5.
+Steps 4 and 5 done 11 Dec. Step 4: every page answers 200; the PIN route says yes for 400026; her own sign-up got
+BA-261225-8QRW7K by email (the check now emails the full result + voucher, ochre-funnel PR 189); the live order page
+took the code and Razorpay asked ₹4,499; she closed it unpaid. That order (`ba-20261211-f010667d`) was set to
+`cancelled` + `test: true` in BOTH `~/fm-plans-staging` (the Mutagen side Fly reads) and `~/fm-plans`. Step 5: the
+bio links page has "Find your body age" (ochre-funnel PR 190); a P.S. on the 15 Dec newsletter and a line on the
+13, 14 and 20 Dec Instagram reels (her "add all four").
+Launch list complete.
 1. Order side: deploy. Set on Fly: `BODY_AGE_VOUCHER_SECRET` (a new long random value), `BODY_AGE_ORDER_PAGE=live`
    (it stays closed until 20:00 by itself), and confirm the LIVE Razorpay keys and `RAZORPAY_WEBHOOK_SECRET` are set.
 2. Razorpay dashboard (live mode): add the webhook `https://intake.theochretree.com/api/body-age/webhook`.
