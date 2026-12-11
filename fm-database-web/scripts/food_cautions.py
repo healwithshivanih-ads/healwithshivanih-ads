@@ -518,7 +518,11 @@ def remedy_contraindication_hits(remedy: dict, client: dict) -> list[str]:
             w for w in re.findall(r"[a-z]{5,}", text.lower())
             if w not in _STOPWORDS
         ]
-        if any(w in blob for w in words):
+        # Each word must START a word in the record. A bare substring test let
+        # "large" hit inside "enlarges" (cl-025, 11 Dec 2026), so a pomegranate
+        # drink read as contraindicated for a client with no loose stools.
+        # Matching at the start keeps plurals and stems ("stool" → "stools").
+        if any(re.search(r"\b" + re.escape(w), blob) for w in words):
             out.append(text)
     return out
 
@@ -529,4 +533,12 @@ _STOPWORDS = {
     "unless", "using", "while", "with", "without", "data", "safety", "diets",
     "diet", "disease", "history", "known", "refer", "clinician", "effect",
     "levels", "level", "based", "cases", "under", "above", "before", "after",
+    # Advice and filler words, not conditions: "confirm with your doctor before
+    # starting" and "client" sit in many contraindications AND in coach notes,
+    # so they matched every record that mentions a doctor (cl-025, 11 Dec 2026).
+    "doctor", "doctors", "client", "clients", "confirm", "starting", "consult",
+    "check", "caution", "extra", "especially", "people", "their", "medical",
+    "large", "quantities", "amounts", "prone", "vendor", "describes",
+    "activity", "sensitive", "positive", "negative", "blood", "medication",
+    "medications", "medicine", "medicines",
 }

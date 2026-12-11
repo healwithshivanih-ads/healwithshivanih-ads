@@ -122,6 +122,34 @@ def test_missing_buy_link_fails_unless_marked(tmp_path):
     assert not FAIL_IN(lc.check_supplements(make_ctx(tmp_path, plan=plan)), "supp.buy_link")
 
 
+def test_slug_named_supplement_matches_app_row_by_id(tmp_path):
+    # cl-025, 11 Dec 2026: a plan row with no display_name is named by its slug,
+    # the app shows "Iron Bisglycinate" and fills the buy link from the catalogue.
+    # Both used to FAIL ("not in the app", "no buy link") though the client saw both.
+    plan = {"supplement_protocol": [_supp(supplement_slug="iron-bisglycinate", display_name=None,
+                                          buy_link=None, dose="2 capsules", timing="Morning")]}
+    app = app_with(allSupplements=[{"id": "s-iron-bisglycinate", "name": "Iron Bisglycinate",
+                                    "dose": "2 capsules", "buyUrl": "https://vitaone.in/iron"}])
+    r = lc.check_supplements(make_ctx(tmp_path, plan=plan, app=app))
+    assert not FAIL_IN(r, "supp.app")
+    assert not FAIL_IN(r, "supp.buy_link")
+    assert "LOOK" in statuses(r, "supp.dose_vs_product")
+
+
+def test_no_link_in_plan_or_app_still_fails(tmp_path):
+    plan = {"supplement_protocol": [_supp(supplement_slug="iron-bisglycinate", display_name=None,
+                                          buy_link=None, timing="Morning")]}
+    app = app_with(allSupplements=[{"id": "s-iron-bisglycinate", "name": "Iron Bisglycinate",
+                                    "buyUrl": "$undefined"}])
+    assert FAIL_IN(lc.check_supplements(make_ctx(tmp_path, plan=plan, app=app)), "supp.buy_link")
+
+
+def test_supplement_missing_from_app_still_fails(tmp_path):
+    plan = {"supplement_protocol": [_supp(supplement_slug="iron-bisglycinate", display_name=None, timing="Morning")]}
+    app = app_with(allSupplements=[{"id": "s-vitamin-d3", "name": "Vitamin D3"}])
+    assert FAIL_IN(lc.check_supplements(make_ctx(tmp_path, plan=plan, app=app)), "supp.app")
+
+
 def test_maintenance_allows_three_supplements(tmp_path):
     plan = {"is_maintenance": True, "supplement_protocol": [_supp(timing="daily")] * 4}
     r = lc.check_supplements(make_ctx(tmp_path, plan=plan, moment="maintenance"))
@@ -324,6 +352,24 @@ def test_ghee_water_for_a_dyslipidemic_client_fails(tmp_path):
     ctx = make_ctx(tmp_path, client={"active_conditions": ["Dyslipidemia"]},
                    plan={"nutrition": {"custom_remedies": [{"name": "Warm ghee water on waking",
                                                             "timing": "First thing on waking"}]}})
+    assert FAIL_IN(lc.check_rituals(ctx), "ritual.contra")
+
+
+def test_remedy_word_inside_another_word_is_not_a_clash(tmp_path):
+    # cl-025, 11 Dec 2026: "large" (pomegranate "in large quantities") hit inside
+    # "enlarges" in an anaemia note, and "doctor" in a coach note flagged Hermeno.
+    note = ("Iron-deficiency anaemia mixed with B12/folate insufficiency: iron shrinks red cells, "
+            "B12/folate enlarges them. Worth a direct question to her doctor.")
+    ctx = make_ctx(tmp_path, client={"active_conditions": [note]},
+                   plan={"nutrition": {"custom_remedies": [
+                       {"name": "Pomegranate-Lime Cooling Drink for Hot Flashes", "timing": "Afternoon"}]}})
+    assert not FAIL_IN(lc.check_rituals(ctx), "ritual.contra")
+
+
+def test_remedy_clash_on_a_real_condition_still_fails(tmp_path):
+    ctx = make_ctx(tmp_path, client={"active_conditions": ["IBS-D, loose stools most mornings"]},
+                   plan={"nutrition": {"custom_remedies": [
+                       {"name": "Pomegranate-Lime Cooling Drink for Hot Flashes", "timing": "Afternoon"}]}})
     assert FAIL_IN(lc.check_rituals(ctx), "ritual.contra")
 
 

@@ -1646,14 +1646,18 @@ def check_supplements(ctx: Ctx) -> list[Result]:
         if isinstance(row, dict) and str(row.get("source")) == "vitaone":
             for s in _as_list(row.get("covers")) + _as_list(row.get("slug")):
                 vita_covers.setdefault(str(s), str(row.get("name") or row.get("key") or row.get("url")))
-    app_s = {str(s.get("name")): s for s in (ctx.app or {}).get("allSupplements") or [] if isinstance(s, dict)}
+    app_rows = [s for s in (ctx.app or {}).get("allSupplements") or [] if isinstance(s, dict)]
+    app_s = {str(s.get("name")): s for s in app_rows}
+    app_by_id = {str(s.get("id")): s for s in app_rows if s.get("id")}
     for s in supps:
         name = str(s.get("display_name") or s.get("supplement_slug") or "?")
         slug = str(s.get("supplement_slug") or "")
-        app = _app_supplement(app_s, name, slug)
+        # client-app.ts ids each row `s-<slug>`: the surest match. Names next.
+        app = (app_by_id.get(f"s-{slug}") if slug else None) or _app_supplement(app_s, name, slug)
         # The app fills the Reorder link from supplement_links.yaml when the plan
         # pins none; only a supplement with NO link in the app is unorderable.
-        link = str(s.get("buy_link") or (app or {}).get("buyUrl") or "")
+        app_link = str((app or {}).get("buyUrl") or "")
+        link = str(s.get("buy_link") or "") or ("" if app_link.startswith("$") else app_link)
         if not link and not s.get("no_buy_link"):
             r.append(fail("supp.buy_link", f"{name}: no buy link and no_buy_link is not set: the client cannot order it"))
         elif "fmnutrition" in link and slug in vita_covers:
