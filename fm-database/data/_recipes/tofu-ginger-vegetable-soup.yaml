@@ -102,7 +102,9 @@ steps:
 - Stir in the scallions and cilantro just before serving.
 - Add red pepper flakes to taste for a gentle heat.
 servings: 3–4
-serving_portion: {qty: 2, unit: bowl}
+serving_portion:
+  qty: 2
+  unit: bowl
 prep_time_min: 20
 cook_time_min: 50
 good_for:
@@ -127,29 +129,29 @@ parse_notes: 'Original recipe scaled for 100 servings (5 gallons water, etc.) an
   for all add-in vegetables estimated as proportional reductions. Recipe originally
   called for institutional #10 can of water chestnuts; converted to home-cook equivalent
   of 1 cup drained.'
-approx_kcal_per_serving: 437
+approx_kcal_per_serving: 457
 kcal_is_estimate: true
-protein_g: 25.1
-kcal_per_serving: 437
+protein_g: 25.5
+kcal_per_serving: 457
 kcal_basis: ingredient_table_v1
-kcal_computed_at: '2026-12-08'
+kcal_computed_at: '2026-12-11'
 nutrients_per_serving:
-  kcal: 437
-  protein_g: 25.1
-  carbs_g: 46.0
+  kcal: 457
+  protein_g: 25.5
+  carbs_g: 50.9
   fat_g: 19.6
-  fibre_g: 10.1
-  iron_mg: 5.9
-  calcium_mg: 404
-  magnesium_mg: 132
-  zinc_mg: 3.0
-  potassium_mg: 1268
-  folate_ug: 124
+  fibre_g: 11.1
+  iron_mg: 6.3
+  calcium_mg: 405
+  magnesium_mg: 134
+  zinc_mg: 3.1
+  potassium_mg: 1315
+  folate_ug: 127
   b12_ug: 0.0
   vit_d_ug: 0.2
-  vit_c_mg: 53.1
+  vit_c_mg: 53.6
   omega3_mg: 483
-nutrient_coverage_pct: 98.6
+nutrient_coverage_pct: 98.7
 rich_in:
 - protein
 - fibre
@@ -161,7 +163,7 @@ rich_in:
 - folate
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-12-08'
+nutrients_computed_at: '2026-12-11'
 version: 1
 status: active
 updated_at: '2026-07-07'
@@ -223,8 +225,8 @@ nutrient_lines:
   key: mushroom-button
   g: 400.0
 - i: 16
-  key: water
-  g: 0.0
+  key: water-chestnut
+  g: 140.0
 - i: 17
   key: rice-cooked
   g: 160.0

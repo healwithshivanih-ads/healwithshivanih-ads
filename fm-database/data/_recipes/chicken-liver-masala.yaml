@@ -68,10 +68,12 @@ steps:
   and just cooked through — do not overcook or it turns tough.
 - Sprinkle garam masala and coriander, toss once, and serve hot.
 servings: '2'
-serving_portion: {qty: 1, unit: bowl}
+serving_portion:
+  qty: 1
+  unit: bowl
 prep_time_min: 15
 cook_time_min: 18
-protein_g: 44.3
+protein_g: 36.1
 good_for:
 - agni-digestive-fire
 - digestion-and-nutrient-absorption
@@ -99,34 +101,35 @@ status: active
 updated_at: '2026-07-12'
 updated_by: Shivani
 nutrients_per_serving:
-  kcal: 401
-  protein_g: 44.3
-  carbs_g: 15.5
-  fat_g: 17.7
+  kcal: 399
+  protein_g: 36.1
+  carbs_g: 16.9
+  fat_g: 20.3
   fibre_g: 3.2
-  iron_mg: 2.8
+  iron_mg: 19.4
   calcium_mg: 59.6
-  magnesium_mg: 73.5
-  zinc_mg: 3.1
-  potassium_mg: 859
-  folate_ug: 45.0
-  b12_ug: 0.6
-  vit_d_ug: 0.3
-  vit_c_mg: 20.0
-  omega3_mg: 254
+  magnesium_mg: 61.5
+  zinc_mg: 5.9
+  potassium_mg: 819
+  folate_ug: 1207
+  b12_ug: 33.2
+  vit_d_ug: 0.1
+  vit_c_mg: 55.8
+  omega3_mg: 174
 nutrient_coverage_pct: 100.0
 rich_in:
 - protein
-- magnesium
+- iron
 - zinc
 - potassium
+- folate
 - b12
 - vitamin-c
 nutrient_basis: ingredient_table_v1
-nutrients_computed_at: '2026-07-29'
+nutrients_computed_at: '2026-12-11'
 nutrient_lines:
 - i: 0
-  key: chicken
+  key: chicken-liver
   g: 400.0
 - i: 1
   key: onion
@@ -161,14 +164,15 @@ nutrient_lines:
 nutrient_servings: 2.0
 cycle_phases:
 - menstrual
-
 translations:
   hi:
     name: चिकन लिवर मसाला
     steps:
     - चिकन लिवर को अच्छे से धोएँ, थपथपाकर सुखाएँ और चुटकी भर हल्दी और नमक मलें।
-    - पैन में घी गरम करें, कटा प्याज़ और चीरा लगी हरी मिर्च डालें और प्याज़ के सुनहरा होने तक भूनें।
+    - पैन में घी गरम करें, कटा प्याज़ और चीरा लगी हरी मिर्च डालें और प्याज़ के सुनहरा
+      होने तक भूनें।
     - अदरक-लहसुन का पेस्ट डालें और कच्ची महक जाने तक एक मिनट पकाएँ।
     - टमाटर, हल्दी, मिर्च पाउडर और नमक डालें और नरम मसाला बनने तक तेल छूटने तक पकाएँ।
-    - चिकन लिवर डालें और मध्यम-तेज़ आँच पर 6-8 मिनट चलाते हुए भूनें जब तक भूरा और बस पक न जाए — ज़्यादा न पकाएँ वरना सख्त हो जाएगा।
+    - चिकन लिवर डालें और मध्यम-तेज़ आँच पर 6-8 मिनट चलाते हुए भूनें जब तक भूरा और
+      बस पक न जाए — ज़्यादा न पकाएँ वरना सख्त हो जाएगा।
     - गरम मसाला और धनिया छिड़कें, एक बार मिलाएँ और गरमागरम परोसें।
