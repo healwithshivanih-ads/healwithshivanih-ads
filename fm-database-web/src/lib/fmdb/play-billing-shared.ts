@@ -7,6 +7,6 @@ export const PLAY_PACKAGE = "com.theochretree.calmgut";
 /** The one-time consumable product in Play Console → Monetise → Products. */
 export const CALM_GUT_PLAY_SKU = "calm_gut_course";
 /** What a Play sale is recorded at. Must match the product's INR price in Play Console. */
-export const CALM_GUT_PLAY_PRICE_PAISA = 299_900;
+export const CALM_GUT_PLAY_PRICE_PAISA = 239_900;
 /** Google Play's billing payment method (Digital Goods API + Payment Request). */
 export const PLAY_BILLING_METHOD = "https://play.google.com/billing";

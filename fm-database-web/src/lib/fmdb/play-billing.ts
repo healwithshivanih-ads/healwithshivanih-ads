@@ -11,9 +11,9 @@
  *   Product      CALM_GUT_PLAY_SKU, a one-time CONSUMABLE product, so one
  *                Google account can buy for a second person later. The
  *                server consumes it only after the place exists.
- *   Price        ₹2,999 (CALM_GUT_PLAY_PRICE_PAISA), set in Play Console.
- *                The website is ₹2,499; after GST, Razorpay's fee and
- *                Google's 15%, the app nets about the same as the website.
+ *   Price        ₹2,399 (CALM_GUT_PLAY_PRICE_PAISA), set in Play Console:
+ *                about 20% above the website's ₹1,999 (her rule, 11 Dec
+ *                2026), which covers Google's 15% fee.
  *   Payment id   "play-<orderId>" on the subscriber record (idempotent: a
  *                retried call finds the same place).
  *   Refunds      the in-app Refund button (7 days) refunds through Google's

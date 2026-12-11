@@ -150,7 +150,7 @@ describe("/api/app-course-play", () => {
     expect(r.setCookie).toMatch(/ochre_course_device=/);
     expect(purchases.get(t)?.consumptionState).toBe(1);
     const sub = await tier.findGuidedByPaymentId(billing.playPaymentId(purchases.get(t)!.orderId!));
-    expect(sub).toMatchObject({ source: "play", email: "asha@example.com", amount_paisa: 299_900, courses: ["calm-gut"], status: "active" });
+    expect(sub).toMatchObject({ source: "play", email: "asha@example.com", amount_paisa: 239_900, courses: ["calm-gut"], status: "active" });
   });
 
   it("a retry finds the same place; another email with the same token is refused", async () => {
