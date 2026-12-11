@@ -143,6 +143,57 @@ export function courseStartYmd(startedOn: string | undefined, now: Date, tz: str
   return startedOn;
 }
 
+// ── a course place lasts a year ─────────────────────────────────────────────
+
+/** How long a course place (bought OR gifted) stays open, in months from
+ *  start_date. Decided 11 Dec 2026: "yours for a year". The ONE place this
+ *  length lives; a programme client given the course inside their programme
+ *  (client-courses.ts) is not a GuidedSubscriber and never reaches this. */
+export const COURSE_ACCESS_MONTHS = 12;
+/** The year is counted in India time, whatever the phone's timezone. */
+export const COURSE_ACCESS_TZ = "Asia/Kolkata";
+
+/** The last day a course place is open, inclusive: the same day of the month,
+ *  COURSE_ACCESS_MONTHS later (11 Dec 2026 → 11 Dec 2027; 29 Feb 2028 →
+ *  28 Feb 2029). Null for a missing or malformed start. */
+export function courseAccessLastDay(startYmd: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startYmd || "");
+  if (!m || !Number.isFinite(Date.parse(`${startYmd}T00:00:00Z`))) return null;
+  const months = Number(m[2]) - 1 + COURSE_ACCESS_MONTHS;
+  const y = Number(m[1]) + Math.floor(months / 12);
+  const mo = months % 12; // 0-based
+  const daysInMonth = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  const d = Math.min(Number(m[3]), daysInMonth);
+  return `${y}-${String(mo + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/** Has this course place's year run out? Only a course buyer's place ends
+ *  this way (the guided protocol tier is not touched). A start date that
+ *  cannot be read keeps the place open: never shut a paying buyer out on a
+ *  bad record. */
+export function courseAccessEnded(
+  sub: Pick<GuidedSubscriber, "product" | "start_date">,
+  now: Date = new Date(),
+): boolean {
+  if (sub.product !== "course") return false;
+  const last = courseAccessLastDay(sub.start_date);
+  if (!last) return false;
+  return ymdInTz(now, COURSE_ACCESS_TZ) > last;
+}
+
+/** Why a course buyer's link no longer opens the course, or null when it
+ *  does (or the record is not a course place). The page shows the matching
+ *  closed screen (app/[token]/course-ended.tsx). */
+export function courseEndReason(
+  sub: Pick<GuidedSubscriber, "product" | "status" | "start_date"> | null | undefined,
+  now: Date = new Date(),
+): "refunded" | "year" | null {
+  if (!sub || sub.product !== "course") return null;
+  if (sub.status === "refunded") return "refunded";
+  if (sub.status === "active" && courseAccessEnded(sub, now)) return "year";
+  return null;
+}
+
 /** 1-indexed programme week for a YYYY-MM-DD "today" in the subscriber's tz.
  *  0 → not started yet. */
 export function guidedWeek(startYmd: string, todayYmd: string): number {

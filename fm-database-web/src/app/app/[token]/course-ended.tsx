@@ -1,10 +1,33 @@
 /**
- * Shown on a course link that has been switched off (refunded). Polite and
- * final: no sales line, no "link broken", nothing to tap but a contact.
+ * Shown on a course link that is closed: refunded, or its year is over
+ * (guided-tier.ts::COURSE_ACCESS_MONTHS). Polite and final: no price, no buy
+ * link, no website and no sales line (Google Play's reader-app rule), no
+ * "link broken", nothing to tap. Nothing is sent to the person either: they
+ * see this only when they open the app.
  */
 import { SequoyaFonts, SequoyaRingMark } from "@/components/sequoya/sequoya-brand";
 
-export function CourseEndedScreen() {
+export type CourseEndReason = "refunded" | "year";
+
+/** "11 December 2027" from YYYY-MM-DD; "" when unreadable. */
+export function courseEndDateLabel(ymd: string | null | undefined): string {
+  if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return "";
+  const t = Date.parse(`${ymd}T00:00:00Z`);
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(t),
+  );
+}
+
+export function CourseEndedScreen({
+  reason = "refunded",
+  lastDay,
+}: {
+  reason?: CourseEndReason;
+  /** The last open day (YYYY-MM-DD), for reason "year". */
+  lastDay?: string | null;
+}) {
+  const until = reason === "year" ? courseEndDateLabel(lastDay) : "";
   return (
     <div className="ochre-app sequoya">
       <SequoyaFonts />
@@ -14,8 +37,24 @@ export function CourseEndedScreen() {
             <SequoyaRingMark size={56} />
           </span>
           <div className="cg-gate-body">
-            <h1 className="cg-gate-h">This course has ended</h1>
-            <p>Your access to Calm Gut has been closed, and no more reminders will come from this app.</p>
+            {reason === "year" ? (
+              <>
+                <h1 className="cg-gate-h">Your Calm Gut year has ended</h1>
+                <p>
+                  {until ? <>Your place in the course ran until {until}. </> : null}
+                  Thank you for spending the year with it.
+                </p>
+                <p>
+                  The breathing, the pauses and the habits you practised are yours to keep. No more reminders will come
+                  from this app.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="cg-gate-h">This course has ended</h1>
+                <p>Your access to Calm Gut has been closed, and no more reminders will come from this app.</p>
+              </>
+            )}
             <p>
               If you think this is a mistake, write to <b>hello@theochretree.com</b>.
             </p>

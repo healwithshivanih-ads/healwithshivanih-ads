@@ -18,7 +18,7 @@
  */
 
 import crypto from "node:crypto";
-import { listGuidedSubscribers, type GuidedSubscriber } from "./guided-tier";
+import { courseAccessEnded, listGuidedSubscribers, type GuidedSubscriber } from "./guided-tier";
 
 export const COURSE_HOME_COOKIE = "ochre_course_home";
 
@@ -27,14 +27,23 @@ export function normaliseEmail(raw: unknown): string {
   return e.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : "";
 }
 
-/** The newest ACTIVE course record on this email that includes `slug`. */
-export async function findCourseBuyerByEmail(email: string, slug = "calm-gut"): Promise<GuidedSubscriber | null> {
+/** The newest ACTIVE course record on this email that includes `slug`: an
+ *  open place first, else one whose year is over. An ended place still signs
+ *  in, and lands on its link, which says "Your Calm Gut year has ended": the
+ *  same answer the link gives, and only after the right code, so the screen
+ *  still never tells a stranger who is on it. */
+export async function findCourseBuyerByEmail(
+  email: string,
+  slug = "calm-gut",
+  now: Date = new Date(),
+): Promise<GuidedSubscriber | null> {
   const needle = normaliseEmail(email);
   if (!needle) return null;
   const subs = (await listGuidedSubscribers()).filter(
     (s) => s.product === "course" && s.status === "active" && s.email === needle && s.courses.includes(slug),
   );
-  subs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const ended = (s: GuidedSubscriber) => (courseAccessEnded(s, now) ? 1 : 0);
+  subs.sort((a, b) => ended(a) - ended(b) || (b.created_at || "").localeCompare(a.created_at || ""));
   return subs[0] ?? null;
 }
 

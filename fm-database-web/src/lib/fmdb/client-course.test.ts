@@ -16,6 +16,7 @@ let audioDir: string;
 const OLD = { ...process.env };
 const TOKEN_ON = "a".repeat(32);
 const TOKEN_OFF = "b".repeat(32);
+const TOKEN_OLD = "c".repeat(32);
 
 function ymdDaysAgo(n: number): string {
   return new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -36,6 +37,9 @@ beforeAll(async () => {
   for (const [id, token, courses] of [
     ["cl-on", TOKEN_ON, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(2)}'\n`],
     ["cl-off", TOKEN_OFF, ""],
+    // Given the course inside their programme two years ago: a buyer's year
+    // limit (COURSE_ACCESS_MONTHS) never applies to a programme client.
+    ["cl-old", TOKEN_OLD, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(730)}'\n`],
   ] as const) {
     await fs.mkdir(path.join(tmp, "clients", id), { recursive: true });
     await fs.writeFile(
@@ -93,6 +97,13 @@ describe("the course API on a client's own app link", () => {
     expect(String(ok.body.url)).toContain("/api/app-course/stream/");
     const off = await call({ token: TOKEN_OFF, action: "audio", track: "s1", version: "music" });
     expect(off.status).toBe(401);
+  });
+
+  it("a programme client is not held to a buyer's one-year place", async () => {
+    const listener = await store.resolveCourseToken(TOKEN_OLD, "calm-gut");
+    expect(listener?.kind).toBe("client");
+    const r = await call({ token: TOKEN_OLD, action: "audio", track: "s1", version: "music" });
+    expect(r.status).toBe(200);
   });
 
   it("week 2 is still locked two days in", async () => {

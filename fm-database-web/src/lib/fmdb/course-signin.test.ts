@@ -47,6 +47,14 @@ async function call(body: Record<string, unknown>, cookie: string | null = null)
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown>, setCookie };
 }
 const codeFrom = (text: string) => /is (\d{6})\./.exec(text)?.[1] ?? "";
+function ymdDaysAgo(n: number): string {
+  return tier.ymdInTz(new Date(Date.now() - n * 86_400_000), "Asia/Kolkata");
+}
+/** Move a place's start date (the enrolment clamps it to about today). */
+async function setStart(subscriberId: string, ymd: string) {
+  const f = path.join(tmp, "guided", subscriberId, "subscriber.yaml");
+  await fs.writeFile(f, (await fs.readFile(f, "utf8")).replace(/^start_date: .*$/m, `start_date: '${ymd}'`));
+}
 
 let token = "";
 let email = "";
@@ -105,6 +113,37 @@ describe("store app sign-in", () => {
     await tier.markGuidedRefunded(sub.subscriber_id);
     await call({ action: "send", email });
     expect(sent).toHaveLength(0);
+  });
+
+  it("a place whose year is over still signs in, and lands on its link (which says the year has ended)", async () => {
+    const sub = (await tier.listGuidedSubscribers()).find((x) => x.app_token === token)!;
+    await setStart(sub.subscriber_id, ymdDaysAgo(400));
+    expect(tier.courseEndReason((await tier.listGuidedSubscribers()).find((x) => x.app_token === token))).toBe("year");
+    await call({ action: "send", email });
+    expect(sent).toHaveLength(1);
+    const v = await call({ action: "verify", email, code: codeFrom(sent[0].text) });
+    expect(v.body).toMatchObject({ ok: true, url: `/app/${token}` });
+  });
+
+  it("an open place wins over an ended one on the same email", async () => {
+    const old = (await tier.listGuidedSubscribers()).find((x) => x.app_token === token)!;
+    await setStart(old.subscriber_id, ymdDaysAgo(400));
+    const { subscriber: fresh } = await tier.createGuidedSubscriber({
+      product: "course",
+      course: "calm-gut",
+      display_name: "Priya Rao",
+      email,
+      phone: "",
+      protocol_slug: "",
+      payment_id: `gift-${Math.random().toString(36).slice(2)}`,
+      amount_paisa: 0,
+      reason: "gift",
+      source: "web",
+    });
+    // Even when the ended record is the newer one, the open place is chosen.
+    const f = path.join(tmp, "guided", old.subscriber_id, "subscriber.yaml");
+    await fs.writeFile(f, (await fs.readFile(f, "utf8")).replace(/^created_at: .*$/m, "created_at: '2099-01-01T00:00:00.000Z'"));
+    expect((await signin.findCourseBuyerByEmail(email))?.app_token).toBe(fresh.app_token);
   });
 
   it("the reviewers' demo login works only with both secrets set, and sends no email", async () => {

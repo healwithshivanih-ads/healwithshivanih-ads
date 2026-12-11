@@ -15,7 +15,9 @@ It sends nothing. You send the link yourself. Never open the link to check it:
 the first two devices to open a course link take its two phone slots.
 
 Refuses:
-- an email that already has an active Calm Gut place (prints that link instead),
+- an email that already has an OPEN Calm Gut place (prints that link instead).
+  A place whose year is over (COURSE_ACCESS_MONTHS, as in the app) does not
+  count: that person gets a new place and a new link,
 - an email on a client record in FMDB_PLANS_DIR (default ~/fm-plans): the pilot
   is for people outside Sequoya. `--even-if-client` overrides, for a past client
   you mean to include,
@@ -28,6 +30,7 @@ what this script writes through the app's own code.
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as dt
 import os
 import re
@@ -41,6 +44,9 @@ import yaml
 
 COURSE = "calm-gut"
 TZ = "Asia/Kolkata"
+# A place lasts this many months from start_date, last day included, in IST.
+# The app's constant is guided-tier.ts::COURSE_ACCESS_MONTHS; keep them equal.
+COURSE_ACCESS_MONTHS = 12
 APP_BASE = os.environ.get("GUIDED_APP_BASE_URL", "https://intake.theochretree.com").rstrip("/")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -79,7 +85,29 @@ def client_with_email(email: str) -> str | None:
     return None
 
 
-def existing_place(email: str) -> dict | None:
+def access_last_day(start_ymd: object) -> dt.date | None:
+    """The last day a course place is open, inclusive: the same date
+    COURSE_ACCESS_MONTHS later (29 Feb -> 28 Feb). None if unreadable.
+    Mirrors guided-tier.ts::courseAccessLastDay (parity pinned by
+    calm-gut-gift.test.ts)."""
+    try:
+        start = dt.date.fromisoformat(str(start_ymd))
+    except ValueError:
+        return None
+    months = start.month - 1 + COURSE_ACCESS_MONTHS
+    y, m = start.year + months // 12, months % 12 + 1
+    return dt.date(y, m, min(start.day, calendar.monthrange(y, m)[1]))
+
+
+def place_ended(d: dict, today: dt.date) -> bool:
+    """Has this place's year run out (today in IST)? An unreadable start
+    keeps it open, as the app does."""
+    last = access_last_day(d.get("start_date"))
+    return last is not None and today > last
+
+
+def course_places(email: str) -> list[dict]:
+    out = []
     for f in sorted((staging_root() / "guided").glob("*/subscriber.yaml")):
         d = read_yaml(f)
         if (
@@ -88,6 +116,15 @@ def existing_place(email: str) -> dict | None:
             and d.get("status", "active") == "active"
             and str(d.get("email", "")).strip().lower() == email
         ):
+            out.append(d)
+    return out
+
+
+def existing_place(email: str, today: dt.date) -> dict | None:
+    """An OPEN Calm Gut place on this email. One whose year is over does not
+    count: that person may be given a new year."""
+    for d in course_places(email):
+        if not place_ended(d, today):
             return d
     return None
 
@@ -130,7 +167,7 @@ def main() -> int:
     if not staging_root().is_dir():
         sys.exit(f"{staging_root()} does not exist: nothing would reach the live app.")
 
-    have = existing_place(email)
+    have = existing_place(email, today)
     if have:
         print(f"{email} already has a Calm Gut place ({have.get('subscriber_id')}, started {have.get('start_date')}).")
         print(f"Link: {APP_BASE}/app/{have.get('app_token')}")
@@ -177,6 +214,9 @@ def main() -> int:
 
     target.parent.mkdir(parents=True, exist_ok=False)
     target.write_text(yaml.safe_dump(record, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    for d in course_places(email):
+        if place_ended(d, today):
+            print(f"Their earlier place ({d.get('subscriber_id')}) ended after {access_last_day(d.get('start_date'))}: this is a new year.")
     print(f"Calm Gut place for {name} <{email}>, week 1 opens {start.isoformat()} ({sub_id}).")
     print(f"Link: {APP_BASE}/app/{token}")
     print("Send it yourself. Don't open it first: each link works on two phones.")

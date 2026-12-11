@@ -226,6 +226,45 @@ describe("the app payload for a course-only buyer", () => {
   });
 });
 
+describe("a course place lasts a year (COURSE_ACCESS_MONTHS)", () => {
+  function ymdMonthsAgo(months: number, extraDays = 0): string {
+    const [y, m, d] = todayIst().split("-").map(Number);
+    const t = new Date(Date.UTC(y, m - 1 - months, d) - extraDays * 86_400_000);
+    return t.toISOString().slice(0, 10);
+  }
+  async function withStart(ymd: string, fn: () => Promise<void>) {
+    const f = path.join(tmp, "guided", subId, "subscriber.yaml");
+    const raw = await fs.readFile(f, "utf8");
+    await fs.writeFile(f, raw.replace(/^start_date: .*$/m, `start_date: '${ymd}'`));
+    try {
+      await fn();
+    } finally {
+      await fs.writeFile(f, raw);
+    }
+  }
+
+  it("on the last day of the year the course still opens", async () => {
+    // Today is exactly 12 months after the start: the last open day.
+    const start = ymdMonthsAgo(tier.COURSE_ACCESS_MONTHS);
+    if (tier.courseAccessLastDay(start) !== todayIst()) return; // 29 Feb / month-end: covered by the unit test
+    await withStart(start, async () => {
+      expect(await loadClientAppData(token)).not.toBeNull();
+      expect(await store.resolveCourseToken(token)).not.toBeNull();
+      expect((await call({ token, action: "history" })).status).toBe(200);
+    });
+  });
+
+  it("the day after, the link stops: no app payload, no course API", async () => {
+    await withStart(ymdMonthsAgo(tier.COURSE_ACCESS_MONTHS, 1), async () => {
+      expect(await loadClientAppData(token)).toBeNull();
+      expect(await store.resolveCourseToken(token)).toBeNull();
+      expect((await call({ token, action: "history" })).status).toBe(401);
+      const sub = await tier.resolveGuidedSubscriberByToken(token);
+      expect(tier.courseEndReason(sub)).toBe("year");
+    });
+  });
+});
+
 describe("POST /api/app-course", () => {
   beforeEach(() => {
     process.env.COURSE_AUDIO_DIR = audioDir;

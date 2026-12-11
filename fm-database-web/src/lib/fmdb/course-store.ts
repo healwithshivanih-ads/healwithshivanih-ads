@@ -24,7 +24,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
-import { guidedRoot, resolveGuidedSubscriberByToken, type GuidedSubscriber } from "./guided-tier";
+import { courseAccessEnded, guidedRoot, resolveGuidedSubscriberByToken, type GuidedSubscriber } from "./guided-tier";
 import { getPlansRoot } from "./paths";
 import { clientCourseOwnerId, clientCourseStart } from "./client-courses";
 import { withFsRetry } from "./fs-retry";
@@ -240,7 +240,8 @@ export type CourseListener =
       tz: string;
     };
 
-/** Token → an ACTIVE subscriber who owns `slug`, or a client whose record
+/** Token → an ACTIVE subscriber who owns `slug` and whose year is not over,
+ *  or a client whose record
  *  has the course switched on. Null otherwise.
  *
  *  The client path reads client.yaml directly, by app_token only, and hands
@@ -255,6 +256,8 @@ export async function resolveCourseToken(token: string, slug = "calm-gut"): Prom
   if (sub) {
     if (sub.status !== "active") return null;
     if (!sub.courses.includes(slug)) return null;
+    // A place lasts a year (COURSE_ACCESS_MONTHS); after that nothing reads or writes.
+    if (courseAccessEnded(sub)) return null;
     return { kind: "buyer", sub, course, ownerId: sub.subscriber_id, startYmd: sub.start_date, tz: sub.timezone };
   }
   const client = await findClientByAppToken(token);

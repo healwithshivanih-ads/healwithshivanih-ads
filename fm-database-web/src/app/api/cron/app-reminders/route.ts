@@ -36,7 +36,7 @@ import { sendPushToClient, pushStatus } from "@/lib/fmdb/push-server";
 import { loadClientAppData } from "@/lib/fmdb/client-app";
 import { clientDir } from "@/lib/fmdb/client-thread";
 import { leftWords, lowRows } from "@/lib/fmdb/supply-rows";
-import { listGuidedSubscribers } from "@/lib/fmdb/guided-tier";
+import { courseAccessEnded, listGuidedSubscribers } from "@/lib/fmdb/guided-tier";
 import { getCourse } from "@/lib/fmdb/courses";
 import { readCourseRecord, readCourseFired, writeCourseFired } from "@/lib/fmdb/course-store";
 import { coursePushStatus, sendCoursePush } from "@/lib/fmdb/course-push";
@@ -292,6 +292,8 @@ export async function POST(req: NextRequest) {
   // session is open". Push must be on; refunded / upgraded records are out.
   for (const sub of await listGuidedSubscribers()) {
     if (sub.status !== "active" || sub.courses.length === 0) continue;
+    // The year is over: no more reminders, and nothing tells them so.
+    if (courseAccessEnded(sub)) continue;
     if (!(await coursePushStatus(sub.subscriber_id)).enabled) continue;
     const tz = clientTz({ timezone: sub.timezone });
     const subToday = todayInTz(tz);

@@ -23,7 +23,7 @@ import {
 } from "@/lib/fmdb/course-devices";
 import { CourseDeviceGate } from "./course-device-gate";
 import { CourseEndedScreen } from "./course-ended";
-import { resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
+import { courseAccessLastDay, courseEndReason, resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
 
 export const dynamic = "force-dynamic";
 
@@ -79,9 +79,11 @@ export default async function ClientAppPage({ params }: { params: Promise<{ toke
   const { token } = await params;
   const data = await loadOnce(token);
   if (!data) {
-    // A course switched off after a refund: say so plainly, not "link broken".
+    // A course switched off after a refund, or whose year is over: say so
+    // plainly, not "link broken".
     const sub = await resolveGuidedSubscriberByToken(token).catch(() => null);
-    if (sub && sub.product === "course" && sub.status === "refunded") return <CourseEndedScreen />;
+    const ended = courseEndReason(sub);
+    if (sub && ended) return <CourseEndedScreen reason={ended} lastDay={courseAccessLastDay(sub.start_date)} />;
     return <OchreAppError />;
   }
   // A course buyer's link works on two phones (course-devices.ts). Any other
