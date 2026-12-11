@@ -778,11 +778,11 @@ def test_command_refuses_a_real_buyer_before_the_launch(tmp_path, monkeypatch, c
     write_person(tmp_path, "cl-950")
     mod = shim()
     ist = ZoneInfo("Asia/Kolkata")
-    mod.now_ist = lambda: datetime(2026, 12, 19, 19, 59, tzinfo=ist)
+    mod.now_ist = lambda: datetime(2026, 12, 11, 8, 59, tzinfo=ist)
     out = run(mod, capsys, client_id="cl-950", kind="standard", html_only=True)
     assert out["ok"] is False and "embargoed" in out["error"]
-    mod.now_ist = lambda: datetime(2026, 12, 19, 20, 0, tzinfo=ist)
-    assert run(mod, capsys, client_id="cl-950", kind="standard", report_date="2026-12-19", html_only=True)["ok"] is True
+    mod.now_ist = lambda: datetime(2026, 12, 11, 9, 0, tzinfo=ist)
+    assert run(mod, capsys, client_id="cl-950", kind="standard", report_date="2026-12-11", html_only=True)["ok"] is True
 
 
 def test_command_builds_a_buyer_stored_as_a_prospect_once_the_table_is_approved(tmp_path, monkeypatch, capsys):

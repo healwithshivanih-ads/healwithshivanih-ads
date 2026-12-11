@@ -4,7 +4,7 @@ A blood test plus a written report, sold on its own (standard and deeper). Every
 "body age report", never by the product's internal name. The BRAND name is printed in the PDF in three fixed places
 only (the top line "A wellness report from Sequoya by Shivani Hari.", "Prepared by" in the details box, and the running
 header): her wording of 19 Nov 2026, which also removed every "read by" / "reviewed by". That name is embargoed until
-Sat 19 Dec 2026, 20:00 IST (moved from 2 Jan by Shivani on 10 Dec 2026), so the command refuses to make any report except the test profile's before then. The
+Fri 11 Dec 2026, 09:00 IST (2 Jan, moved to 19 Dec on 10 Dec, then her "Open it now" on 11 Dec 2026), so the command refuses to make any report except the test profile's before then. The
 email, the file name and the PDF metadata carry no brand name (a test pins all of this). The design (two PDFs and the email) was approved by Shivani on
 19 Nov 2026; this is the generator that reproduces it from a person's lab results. $0 per report: no API call anywhere.
 
@@ -150,8 +150,8 @@ not yet protected from parking (the guard starts at the report).
 Her decision (21 Nov 2026): a public order page anyone can open. `/order/body-age` on the public server.
 
 - **Off by default.** `BODY_AGE_ORDER_PAGE` = `off` (default, everything 404s) · `test` (Razorpay TEST keys only,
-  a live key is refused, orders marked `test: true`) · `live` (real orders; reads as `off` before Sat 19 Dec 2026,
-  20:00 IST whatever the setting). `body-age-orders.ts::orderPageMode` / `orderRazorpayKeys`, pinned by tests.
+  a live key is refused, orders marked `test: true`) · `live` (real orders; reads as `off` before Fri 11 Dec 2026,
+  09:00 IST whatever the setting). `body-age-orders.ts::orderPageMode` / `orderRazorpayKeys`, pinned by tests.
 - **Prices** are in `BODY_AGE_PRICE_INR` (4,999 / 9,999; for two 8,999 / 17,999) and are worked out on the server
   from the report and the number of people, never read from the form.
 - **Order record**: `<plans root>/body-age-orders/<ba-YYYYMMDD-xxxxxxxx>.yaml` (people, home-visit address and
@@ -258,7 +258,7 @@ they do, and the guards behind them, may not.
 | Public order page (buyer-facing, served from Fly, not a coach screen) | `/order/body-age` (`app/order/body-age/`, wording in `order-copy.ts`) | `/api/body-age/order`, `order/[id]`, `order/[id]/confirm`, `webhook`; `lib/fmdb/body-age-orders.ts`, `body-age-payment.ts`; public prefixes `/order/` and `/api/body-age/` in `middleware-policy.ts` |
 
 Guards that must come across unchanged:
-- **Embargo and test profile:** `decideSend` and `body-age-report.py` refuse everyone but `cl-900` until 19 Dec 2026 20:00 IST; `cl-900` only ever mails the coach.
+- **Embargo and test profile:** `decideSend` and `body-age-report.py` refuse everyone but `cl-900` until 11 Dec 2026 09:00 IST; `cl-900` only ever mails the coach.
 - **Nothing sends by itself:** the report goes out on a confirmed click; a paid order emails the coach only.
 - **Order page switch** `BODY_AGE_ORDER_PAGE` (off / test / live); `live` is still off before the embargo; test mode takes Razorpay test keys only.
 - **A send needs** `ready: true`, the report saved on the record, and a valid record email; the send is logged in the report folder's `sent.json` and read back as "✓ Sent".
@@ -319,7 +319,7 @@ Her rule (21 Nov 2026): "yes we can send the report on whatsapp also (need their
 
 ## Launch day: the one checklist (written 22 Nov 2026)
 
-Launch moment: Sat 19 Dec 2026, 20:00 IST (her "Open on 19 Dec", 10 Dec 2026; reports carry "Sequoya by Shivani Hari" from then, her choice the same day). Nothing below happens without Shivani's own yes. Two apps: the order
+Launch moment: Fri 11 Dec 2026, 09:00 IST (her "Open it now", 11 Dec 2026; was 19 Dec 20:00, her "Open on 19 Dec" of 10 Dec; reports carry "Sequoya by Shivani Hari" from then, her choice the same day). Nothing below happens without Shivani's own yes. Two apps: the order
 side (this repo, Fly app behind intake.theochretree.com) and the marketing site (`~/ochre-funnel`, grow.theochretree.com).
 
 **In the week before**
@@ -341,7 +341,8 @@ same on both (checked), live Razorpay keys and `RAZORPAY_WEBHOOK_SECRET` are on 
 `BODY_AGE_ORDER_PAGE=live` / `BODY_AGE_PAGES=live` are set (every page still answered 404 afterwards, as it should).
 Step 2 done 11 Dec: the webhook is on the Ochre Life account (live mode, events `order.paid` + `payment.captured`,
 the shared `RAZORPAY_WEBHOOK_SECRET`); a signed test event got 200 and a wrong signature 400.
-Still to do: step 4 after 20:00 on 19 Dec, step 5.
+11 Dec: opened early at 09:00 IST (her "Open it now"); both apps redeployed with that moment.
+Still to do: step 4 (after 09:00 on 11 Dec), step 5.
 1. Order side: deploy. Set on Fly: `BODY_AGE_VOUCHER_SECRET` (a new long random value), `BODY_AGE_ORDER_PAGE=live`
    (it stays closed until 20:00 by itself), and confirm the LIVE Razorpay keys and `RAZORPAY_WEBHOOK_SECRET` are set.
 2. Razorpay dashboard (live mode): add the webhook `https://intake.theochretree.com/api/body-age/webhook`.
