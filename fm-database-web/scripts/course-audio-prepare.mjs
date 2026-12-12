@@ -41,7 +41,8 @@ const TRACKS = [
   { id: "s4", rev: "d2", dir: "04-soft-and-spacious", music: "Soft and spacious - session 4 (with music, draft 2).m4a", voice: "Soft and spacious - session 4 (voice only, draft 1).m4a" },
   { id: "s5", rev: "d2", dir: "05-stress-shield", music: "The stress shield - session 5 (with music, draft 2).m4a", voice: "The stress shield - session 5 (voice only, draft 1).m4a" },
   { id: "s6", rev: "d2", dir: "06-eating-with-ease", music: "Eating with ease - session 6 (with music, draft 2).m4a", voice: "Eating with ease - session 6 (voice only, draft 1).m4a" },
-  { id: "s7", rev: "d2", dir: "07-cool-calm-chest", music: "Cool calm chest - session 7 (with music, draft 2).m4a", voice: "Cool calm chest - session 7 (voice only, draft 1).m4a" },
+  // s7 d3 (12 Dec 2026): three lines re-voiced so it also works as the 2nd session (acidity focus).
+  { id: "s7", rev: "d3", dir: "07-cool-calm-chest", music: "Cool calm chest - session 7 (with music, draft 4 new lines, clone).m4a", voice: "Cool calm chest - session 7 (voice only, draft 4 new lines, clone).m4a" },
   { id: "s8", rev: "d2", dir: "08-going-forward", music: "Your calm gut going forward - session 8 (with music, draft 2).m4a", voice: "Your calm gut going forward - session 8 (voice only, draft 1).m4a" },
   { id: "daily", rev: "d2", dir: "00-daily-practice", music: "Daily practice (draft 2, with music).m4a", voice: "Daily practice (draft 1).m4a" },
   { id: "night", rev: "d2", dir: "00b-night-practice", music: "Night practice (with music, draft 2).m4a", voice: "Night practice (voice only, draft 1).m4a" },
