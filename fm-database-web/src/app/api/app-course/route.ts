@@ -11,7 +11,8 @@
  * reminder or refund actions (BUYER_ONLY).
  *
  * Actions (body.action):
- *   audio      { track, version }            → { url, expiresAt } short-lived link
+ *   audio      { track, version, lang? }     → { url, expiresAt } short-lived link (lang "hi" = the
+ *                                              Hindi recording when the track has one, else English)
  *   listen     { track, version, date }      → a track played ≥ 80%: listen + "I listened today"
  *   log        { date, bloating, meals, bowel, stress, sleep, listened?, note? } → merge that day
  *   score      { answers: {bloating,pain,bowel,worry,life} } → the 5-question check (0–50)
@@ -179,7 +180,8 @@ export async function POST(req: NextRequest) {
       // Locked sessions get no link, whatever the phone thinks the date is.
       if (!isTrackUnlocked(track, day)) return bad("not open yet", 403);
       if (action === "audio") {
-        const link = audioLinkFor(courseAudioKey(course, track, version), ownerId);
+        const lang = body.lang === "hi" ? "hi" : "en";
+        const link = audioLinkFor(courseAudioKey(course, track, version, lang), ownerId);
         if (!link) return bad("audio not available yet", 503);
         return NextResponse.json({ ok: true, url: link.url, expiresAt: link.expiresAt });
       }

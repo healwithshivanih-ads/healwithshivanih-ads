@@ -46,7 +46,7 @@ describe("Calm Gut course definition", () => {
       expect(s.introId).toBe(`r${n}`);
       expect(s.reading && s.reading.length).toBeGreaterThan(400);
       expect(r.reading).toBe(s.reading);
-      expect(r).toMatchObject({ kind: "intro", week: n, voiceOnly: true, rev: "d1" });
+      expect(r).toMatchObject({ kind: "intro", week: n, voiceOnly: true, rev: n === 1 ? "d2" : "d1" });
     }
     expect(getCourseTrack(CALM_GUT, "s1")!.readingTitle).toBe("Your gut has a mind of its own");
     expect(getCourseTrack(CALM_GUT, "daily")!.reading).toBeNull();
@@ -74,6 +74,16 @@ describe("Calm Gut course definition", () => {
   it("keys audio by course, revision, track and version", () => {
     expect(courseAudioKey(CALM_GUT, getCourseTrack(CALM_GUT, "s3")!, "voice")).toBe("calm-gut/d2/s3-voice.m4a");
     expect(courseAudioKey(CALM_GUT, getCourseTrack(CALM_GUT, "flare")!, "music")).toBe("calm-gut/d3/flare-music.m4a");
+  });
+
+  it("a Hindi recording has its own key; Hindi asked for a track without one gets English", () => {
+    const r1 = getCourseTrack(CALM_GUT, "r1")!;
+    expect(r1.hi).toEqual({ rev: "h1", minutes: { music: 2, voice: 2 } });
+    expect(courseAudioKey(CALM_GUT, r1, "music", "hi")).toBe("calm-gut/h1/r1-hi-voice.m4a");
+    expect(courseAudioKey(CALM_GUT, r1, "voice", "en")).toBe("calm-gut/d2/r1-voice.m4a");
+    const s1 = getCourseTrack(CALM_GUT, "s1")!;
+    expect(s1.hi).toBeUndefined();
+    expect(courseAudioKey(CALM_GUT, s1, "music", "hi")).toBe(courseAudioKey(CALM_GUT, s1, "music"));
   });
 
   it("getCourse refuses unknown slugs", () => {

@@ -52,6 +52,8 @@ export interface AppCourseTrack {
   minutes: { music: number; voice: number };
   /** Audio revision — part of the offline cache key. */
   rev: string;
+  /** The Hindi recording, when there is one (its own rev and length). */
+  hi?: { rev: string; minutes: { music: number; voice: number } };
   safetyExtra?: string;
   /** The week's 2-minute reading (sessions and intros); null otherwise. */
   reading: string | null;
@@ -139,6 +141,7 @@ export function buildAppCourse(
       unlocksLabel: !unlocked && unlocksOn ? `Opens ${shortDateLabel(unlocksOn)}` : null,
       minutes: t.minutes,
       rev: t.rev,
+      ...(t.hi ? { hi: t.hi } : {}),
       ...(t.safetyExtra ? { safetyExtra: t.safetyExtra } : {}),
       reading: t.reading,
       ...(t.readingTitle ? { readingTitle: t.readingTitle } : {}),

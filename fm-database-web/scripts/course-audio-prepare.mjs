@@ -56,6 +56,8 @@ const TRACKS = [
       ? { id: "r1", rev: "d2", dir: "10-weekly-readings", voice: "Week 1 reading (draft 2 breath paced).m4a" }
       : { id: `r${n}`, rev: "d1", dir: "10-weekly-readings", voice: `Week ${n} reading (draft 1).m4a` },
   ),
+  // Hindi recordings (audio only; the app's screens stay English). Key: <rev>/<track>-hi-<version>.m4a.
+  { id: "r1", rev: "h1", lang: "hi", dir: "10-weekly-readings", voice: "Week 1 reading (Hindi, draft 1).m4a" },
 ];
 
 const only = typeof args.only === "string" ? new Set(args.only.split(",")) : null;
@@ -75,7 +77,7 @@ for (const t of TRACKS) {
       process.exitCode = 1;
       continue;
     }
-    const key = `calm-gut/${t.rev}/${t.id}-${v}.m4a`;
+    const key = `calm-gut/${t.rev}/${t.id}${t.lang ? `-${t.lang}` : ""}-${v}.m4a`;
     const dest = path.join(OUT, key);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-vn", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", dest]);
