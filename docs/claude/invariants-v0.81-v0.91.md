@@ -523,3 +523,17 @@ her and left nothing on her client page. The app's own email buttons were alread
   refused, declined gets reply/transactional only. Automated purposes stay in the app.
 - The thread marker (`[plan: …] [window: …]`) is now pure in `src/lib/fmdb/thread-marker.ts` with a
   Python twin `scripts/thread_marker.py`; `thread-marker.test.ts` pins marker + gate to the TS rules.
+
+### A man's sex hormones are read as a man's (12 Dec 2026)
+
+cl-005's prolactin 28.3 (men 4.04–15.2) read "normal … can suppress ovulation" and his FSH 12.9 "menopause
+transition": `compute_ratios` ran one women's block for everybody.
+
+- **`client_context.sex == "M"` → `_add_male_hormones`** (panel "Hormones — Male"): E2, progesterone, total and free
+  testosterone, DHEA-S, prolactin, LH, FSH, each flagged against the range printed on the report, else the catalogue's
+  male band (`ranges_by_sex`, only when the unit is the same kind of measure), else neutral. No LH/FSH (PCOS) ratio for
+  a man. Women and unknown sex are unchanged: cycle-dependent, never auto-flagged.
+- `prolactin`, `lh`, `fsh` carry both sex bands. A printed "LH/FSH Ratio" row is never read as the LH or the FSH.
+- `merge_markers` keeps old text on an unchanged value EXCEPT when the marker moves from the Female to the Male panel.
+- **Total T3 in ng/mL is converted to ng/dL** (0.98 ng/mL read "Low" against a 70 floor).
+- Existing men pick this up on their next lab save or 🔄 rebuild; nothing was back-filled except cl-005.

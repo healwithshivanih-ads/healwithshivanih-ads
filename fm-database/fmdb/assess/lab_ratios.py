@@ -182,6 +182,23 @@ def _find_range(labs: list[dict], *patterns: str) -> str | None:
     return best_range
 
 
+def _find_unit(labs: list[dict], *patterns: str) -> str:
+    """The printed unit of the MOST RECENT lab with a numeric value matching any
+    pattern ("" when none). Mirrors `_find`, for markers whose labs disagree on
+    units (total T3: ng/dL at one, ng/mL at another)."""
+    best_unit, best_ts = "", -1.0
+    for lab in labs:
+        n = str(lab.get("test_name", "")).lower().replace(".", "")
+        if not any(re.search(pat.lower(), n) for pat in patterns):
+            continue
+        if not re.search(r"\d", str(lab.get("value", ""))):
+            continue
+        ts = _parse_lab_date(lab.get("date_drawn"))
+        if ts > best_ts:
+            best_unit, best_ts = str(lab.get("unit") or "").strip(), ts
+    return best_unit
+
+
 def _range_upper(rng: str | None) -> float | None:
     """Parse the numeric UPPER BOUND out of a lab reference-range string.
 
@@ -1115,6 +1132,81 @@ def _sex_band(slug: str, sex: str | None) -> dict | None:
     return band if isinstance(band, dict) and band else None
 
 
+PANEL_HORMONES_M = "Hormones — Male"
+
+
+def _add_male_hormones(add, labs: list[dict], values: dict[str, float | None]) -> None:
+    """Sex hormones for a MAN. He has no cycle, so unlike the women's block each
+    one can be judged: against the range printed on the report, else the
+    catalogue's men's band, else left neutral. Before 12 Dec 2026 men got the
+    women's block: a prolactin of 28.3 (men 4-15) read "normal ... can suppress
+    ovulation" and an FSH of 12.9 read "menopause transition" (cl-005).
+
+    `values` holds what `_find` picked for each marker, keyed as below."""
+    rows = [
+        # key, marker name, name pattern, catalogue slug, default unit, low, high, in range
+        ("estradiol", "Estradiol (E2)", r"estradiol|oestradiol|\be2\b", None, "pg/mL",
+         "below the men's range; oestradiol is made from testosterone, so read the two together",
+         "above the men's range; body fat converts testosterone to oestradiol, so read with "
+         "testosterone, SHBG, waist and liver markers",
+         "read together with testosterone"),
+        ("progesterone", "Progesterone", r"^(?!.*17)(?!.*hydroxy).*progesterone", None, "ng/mL",
+         "below the men's range; rarely meaningful on its own",
+         "above the men's range; confirm with a repeat and read with the adrenal markers",
+         "a minor adrenal and testicular hormone in men"),
+        ("testosterone", "Testosterone (total)", r"^(?!.*free).*testosterone", "total-testosterone", "ng/dL",
+         "below the men's range; confirm with a second early-morning fasting sample, and read with "
+         "LH, FSH, prolactin and SHBG",
+         "above the men's range; ask about testosterone or DHEA use and repeat",
+         "read with SHBG and free testosterone"),
+        ("free_t", "Free Testosterone", r"free.testosterone|free.androgen", None, "",
+         "below the men's range; read with total testosterone, SHBG, LH and prolactin",
+         "above the men's range; ask about testosterone or DHEA use and repeat",
+         "the biologically active fraction; read with total testosterone and SHBG"),
+        ("dheas", "DHEA-S", r"\bdhea\b|dhea.s|dheas|dehydro.?epiandrosterone", None, "µg/dL",
+         "low for the range; an adrenal hormone that falls with age, so read with cortisol",
+         "high for the range; ask about DHEA supplements and read with the adrenal markers",
+         "an adrenal hormone that falls with age"),
+        ("prolactin", "Prolactin", r"\bprolactin\b|\bprl\b", "prolactin", "ng/mL",
+         "below the men's range; rarely meaningful on its own",
+         "above the men's range. It can lower testosterone and libido. Stress, poor sleep, a sample "
+         "soon after waking, an under-active thyroid (check TSH) and some medicines raise it. Repeat "
+         "with a rested sample 3-4 hours after waking; refer to the doctor if it stays raised",
+         "no prolactin signal"),
+        ("lh", "Luteinising Hormone (LH)", r"\blh\b|luteinising hormone|luteinizing hormone", "lh", "mIU/mL",
+         "below the men's range; with a low testosterone this points to the pituitary signal, not "
+         "the testes: refer",
+         "above the men's range; the pituitary is pushing the testes harder, so read with testosterone",
+         "read with testosterone"),
+        ("fsh", "Follicle Stimulating Hormone (FSH)", r"\bfsh\b|follicle.stimulating", "fsh", "mIU/mL",
+         "below the men's range; read with LH, testosterone and prolactin",
+         "above the men's range; can reflect reduced sperm-making reserve in the testes, so read "
+         "with LH and testosterone",
+         "read with LH and testosterone"),
+    ]
+    for key, name, pat, slug, default_unit, low, high, ok in rows:
+        value = values.get(key)
+        if value is None:
+            continue
+        unit = _find_unit(labs, pat) or default_unit
+        lo, hi = _parse_ref_range(_find_range(labs, pat))
+        source = "lab range"
+        # The catalogue band is in default_unit; never hold it against another measure.
+        if lo is None and hi is None and slug and _unit_class(unit) == _unit_class(default_unit):
+            band = _sex_band(slug, "M") or {}
+            lo, hi = band.get("conventional_low"), band.get("conventional_high")
+            source = "usual range"
+        if lo is None and hi is None:
+            add(name, value, unit, "Men: read against the report's own range", "normal",
+                f"{name} {value}: {ok}. No men's range came with this result.", PANEL_HORMONES_M)
+            continue
+        flag = _range_flag(value, lo, hi)
+        rng = (f"{lo:g}–{hi:g}" if lo is not None and hi is not None
+               else f"<{hi:g}" if hi is not None else f">{lo:g}")
+        msg = {"low": f"Low: {low}", "high": f"High: {high}"}.get(flag, f"In the men's range; {ok}")
+        add(name, value, unit, f"Men {rng} ({source})", flag, f"{name} {value}: {msg}.", PANEL_HORMONES_M)
+
+
 def compute_ratios(
     extracted_labs: list[dict[str, Any]],
     client_context: dict[str, Any] | None = None,
@@ -1354,7 +1446,13 @@ def compute_ratios(
             PANEL_THYROID)
 
     if t3_total is not None:
-        upper = _range_upper(_find_range(extracted_labs, r"total t3|t3.total|triiodothyronine\b"))
+        _t3_pat = r"total t3|t3.total|triiodothyronine\b"
+        upper = _range_upper(_find_range(extracted_labs, _t3_pat))
+        # Some labs print ng/mL: 0.98 ng/mL is 98 ng/dL, mid-range, not "Low"
+        # against 70 (cl-005, Oct 2026).
+        if re.sub(r"\s", "", _find_unit(extracted_labs, _t3_pat)).lower() == "ng/ml" and t3_total < 10:
+            t3_total = round(t3_total * 100, 1)
+            upper = upper * 100 if upper is not None and upper < 10 else upper
         hi = upper if upper is not None else 200.0
         flag = "high" if t3_total > hi else ("low" if t3_total < 70 else "optimal")
         add("Total T3", t3_total, "ng/dL",
@@ -2194,9 +2292,15 @@ def compute_ratios(
     # cycle day the sample was drawn. Interpret each against that phase.
     # ══════════════════════════════════════════════════════════════════════════
     PANEL_HORMONES_F = "Hormones — Female"
+    _man = client_sex == "M"
+
+    def add_f(*args, **kw) -> None:
+        """Women's reading (and sex unknown). A man's go through _add_male_hormones."""
+        if not _man:
+            add(*args, **kw)
 
     estradiol = _find(extracted_labs, r"estradiol|oestradiol|\be2\b")
-    add("Estradiol (E2)", estradiol, "pg/mL",
+    add_f("Estradiol (E2)", estradiol, "pg/mL",
         "Follicular 30–90; Ovulation 60–530; Luteal 60–230; Postmenopausal <140 pg/mL",
         "normal",
         f"Estradiol {estradiol}: interpret against the cycle phase on the day drawn. "
@@ -2205,7 +2309,7 @@ def compute_ratios(
         PANEL_HORMONES_F)
 
     progesterone = _find(extracted_labs, r"^(?!.*17)(?!.*hydroxy).*progesterone")
-    add("Progesterone", progesterone, "ng/mL",
+    add_f("Progesterone", progesterone, "ng/mL",
         "Follicular <1; mid-luteal >3 confirms ovulation (assay-dependent)",
         "normal",
         f"Progesterone {progesterone}: only meaningful in the mid-luteal phase "
@@ -2214,7 +2318,7 @@ def compute_ratios(
         PANEL_HORMONES_F)
 
     testosterone = _find(extracted_labs, r"^(?!.*free).*testosterone")
-    add("Testosterone (total)", testosterone, "ng/dL",
+    add_f("Testosterone (total)", testosterone, "ng/dL",
         "Female ~15–70 ng/dL (assay-dependent)",
         "normal",
         f"Total testosterone {testosterone}: raised levels suggest a PCOS / androgen-excess "
@@ -2222,7 +2326,7 @@ def compute_ratios(
         PANEL_HORMONES_F)
 
     free_t = _find(extracted_labs, r"free.testosterone|free.androgen")
-    add("Free Testosterone", free_t, "",
+    add_f("Free Testosterone", free_t, "",
         "Assay-dependent — read against the report's own range",
         "normal",
         f"Free testosterone {free_t}: the biologically active fraction, more sensitive than "
@@ -2254,7 +2358,7 @@ def compute_ratios(
              else f"Men {lo}-{hi} nmol/L FM working range (<{lo} low)"),
             flag,
             f"SHBG {shbg}: {msg}. Assay-dependent — compare with the report's own range.",
-            PANEL_HORMONES_F)
+            PANEL_HORMONES_M if _man else PANEL_HORMONES_F)
     else:
         add("SHBG", shbg, "nmol/L",
             "Female ~20–130 nmol/L (assay-dependent)",
@@ -2264,7 +2368,7 @@ def compute_ratios(
             PANEL_HORMONES_F)
 
     dheas = _find(extracted_labs, r"\bdhea\b|dhea.s|dheas|dehydro.?epiandrosterone")
-    add("DHEA-S", dheas, "µg/dL",
+    add_f("DHEA-S", dheas, "µg/dL",
         "Female, age-dependent — read against the report's own range",
         "normal",
         f"DHEA-S {dheas}: an adrenal androgen — raised in adrenal androgen excess, low with "
@@ -2272,7 +2376,7 @@ def compute_ratios(
         PANEL_HORMONES_F)
 
     amh = _find(extracted_labs, r"\bamh\b|anti.mullerian|anti.müllerian|mullerian hormone")
-    add("AMH (Anti-Müllerian Hormone)", amh, "ng/mL",
+    add_f("AMH (Anti-Müllerian Hormone)", amh, "ng/mL",
         "Age-dependent ovarian-reserve marker — read against the report's own range",
         "normal",
         f"AMH {amh}: reflects ovarian reserve — falls through perimenopause toward menopause; "
@@ -2280,7 +2384,7 @@ def compute_ratios(
         PANEL_HORMONES_F)
 
     prolactin = _find(extracted_labs, r"\bprolactin\b|\bprl\b")
-    add("Prolactin", prolactin, "ng/mL",
+    add_f("Prolactin", prolactin, "ng/mL",
         "Non-pregnant female ~5–25 ng/mL (assay-dependent)",
         "normal",
         f"Prolactin {prolactin}: raised prolactin can suppress ovulation and cause cycle "
@@ -2288,21 +2392,35 @@ def compute_ratios(
         PANEL_HORMONES_F)
 
     # LH/FSH ratio — PCOS workup. Elevated ratio classic feature.
-    lh = _find(extracted_labs,
-        r"\blh\b|luteinising hormone|luteinizing hormone")
-    fsh = _find(extracted_labs,
-        r"\bfsh\b|follicle.stimulating|follicle stimulating")
-    add("Luteinising Hormone (LH)", lh, "mIU/mL",
+    # A printed "LH/FSH Ratio" row matches both patterns: claim it (so it is not
+    # passed through as its own marker) but never read it as the LH or the FSH.
+    _LH_PAT = r"\blh\b|luteinising hormone|luteinizing hormone"
+    _FSH_PAT = r"\bfsh\b|follicle.stimulating|follicle stimulating"
+    _find(extracted_labs, _LH_PAT, _FSH_PAT)
+    _no_ratios = [l for l in extracted_labs if "ratio" not in str(l.get("test_name", "")).lower()]
+    lh = _find(_no_ratios, _LH_PAT)
+    fsh = _find(_no_ratios, _FSH_PAT)
+    add_f("Luteinising Hormone (LH)", lh, "mIU/mL",
         "Follicular 2–13; Ovulatory 14–96; Luteal 1–11; Postmenopausal 8–59 mIU/mL",
         "normal",
         f"LH {lh}: interpret by cycle phase / day of draw. Paired with FSH as the ratio below.",
         PANEL_HORMONES_F)
-    add("Follicle Stimulating Hormone (FSH)", fsh, "mIU/mL",
+    add_f("Follicle Stimulating Hormone (FSH)", fsh, "mIU/mL",
         "Follicular 3.5–12.5; Ovulatory 4.7–21.5; Luteal 1.7–7.7; Postmenopausal 25–135 mIU/mL",
         "normal",
         f"FSH {fsh}: an early-follicular value above roughly 10–12 signals declining ovarian "
         f"reserve / the menopause transition.",
         PANEL_HORMONES_F)
+
+    if _man:
+        _add_male_hormones(add, _no_ratios, {
+            "estradiol": estradiol, "progesterone": progesterone, "testosterone": testosterone,
+            "free_t": free_t, "dheas": dheas, "prolactin": prolactin, "lh": lh, "fsh": fsh,
+        })
+        add("AMH (Anti-Müllerian Hormone)", amh, "ng/mL",
+            "Men: read against the report's own range", "normal",
+            f"AMH {amh}: in men this is made by the testes; not a routine marker.",
+            PANEL_HORMONES_M)
 
     # A BLOOD ANTIBODY (IgG/IgA) and a STOOL ANTIGEN are different tests with
     # different cutoffs and meanings. Both used to land in the antigen branch,
@@ -2344,7 +2462,8 @@ def compute_ratios(
                else "Negative — H. pylori ruled out as a gut driver"),
             "Gut & Digestive")
 
-    if lh is not None and fsh is not None and fsh > 0:
+    # A PCOS screen: it has no use in a man, whose LH and FSH are read above.
+    if not _man and lh is not None and fsh is not None and fsh > 0:
         lh_fsh = lh / fsh
         flag = "high" if lh_fsh > 2.5 else ("suboptimal" if lh_fsh > 2.0 else "optimal")
         add("LH/FSH ratio", lh_fsh, "",

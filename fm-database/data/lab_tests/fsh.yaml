@@ -11,6 +11,15 @@ conventional_low: 1.5
 conventional_high: 12.4
 fm_optimal_low: 3.0
 fm_optimal_high: 10.0
+ranges_by_sex:
+  female:
+    conventional_low: 1.5
+    conventional_high: 12.4
+    fm_optimal_low: 3.0
+    fm_optimal_high: 10.0
+  male:
+    conventional_low: 1.5
+    conventional_high: 12.4
 interpretation_low: Hypothalamic suppression, hypopituitarism, very low body weight,
   PCOS (relative)
 interpretation_high: Diminishing ovarian reserve; > 25 with low E2 = menopause; 10-25
