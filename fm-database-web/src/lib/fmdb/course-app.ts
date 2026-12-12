@@ -22,11 +22,14 @@ import { courseImage, type CourseImage } from "./course-images";
 import { clientCourseOwnerId, clientCourses } from "./client-courses";
 import {
   courseDay,
+  courseSchedule,
   dueScoreWeek,
   getCourse,
   isTrackUnlocked,
   trackUnlockYmd,
+  trackWeek,
   type CourseDef,
+  type CourseFocusId,
   type CourseTrackKind,
 } from "./courses";
 import {
@@ -94,6 +97,17 @@ export interface AppCourse {
   /** The checkpoint week (0 / 6 / 12) whose symptom check is due, or null. */
   scoreDue: number | null;
   reminders: CourseReminderPrefs;
+  /** "What bothers you most?" (courses.ts, course focus): the question, the
+   *  listener's answer (null = not answered yet). Absent when the course
+   *  asks no such question. Sessions in `tracks` are already in this
+   *  listener's order, with the week each opens in. */
+  focus?: {
+    question: string;
+    askNote: string;
+    changeNote: string;
+    options: { id: CourseFocusId; label: string }[];
+    answer: CourseFocusId | null;
+  };
   /** Paid buyers in their first 7 days can ask for a refund in the app.
    *  Null for gifts and for programme clients. */
   refund?: {
@@ -125,15 +139,26 @@ export function buildAppCourse(
   const todayYmd = ymdInTz(opts.now ?? new Date(), opts.tz);
   const day = courseDay(startYmd, todayYmd);
   const listenedIds = new Set(record.listens.map((l) => l.track));
-  const tracks: AppCourseTrack[] = course.tracks.map((t) => {
-    const unlocked = isTrackUnlocked(t, day);
-    const unlocksOn = t.kind === "session" ? trackUnlockYmd(t, startYmd) : null;
+  // The listener's own order (course focus): an acidity answer opens "Cool,
+  // calm chest" in week 2. Sessions are listed in the order they open, so
+  // every screen that reads "the newest open" or "the next locked" session
+  // from this list gets it right without knowing about the focus.
+  const schedule = courseSchedule(course, record.focus);
+  const sessionsInOrder = course.tracks
+    .filter((t) => t.kind === "session")
+    .sort((a, b) => trackWeek(a, schedule) - trackWeek(b, schedule));
+  const ordered = [...sessionsInOrder, ...course.tracks.filter((t) => t.kind !== "session")];
+  const tracks: AppCourseTrack[] = ordered.map((t) => {
+    const unlocked = isTrackUnlocked(t, day, schedule);
+    const unlocksOn = t.kind === "session" ? trackUnlockYmd(t, startYmd, schedule) : null;
+    const week = t.week ? trackWeek(t, schedule) : undefined;
     return {
       id: t.id,
       kind: t.kind,
-      title: t.title,
+      // An intro is named for the week it opens in, not the session's number.
+      title: t.kind === "intro" && week ? `Week ${week} intro` : t.title,
       subtitle: t.subtitle,
-      ...(t.week ? { week: t.week } : {}),
+      ...(week ? { week } : {}),
       unlocked,
       unlocksOn,
       unlocksLabel: !unlocked && unlocksOn ? `Opens ${shortDateLabel(unlocksOn)}` : null,
@@ -183,6 +208,17 @@ export function buildAppCourse(
       record.scores.map((s) => s.week),
     ),
     reminders: record.reminders,
+    ...(course.focus
+      ? {
+          focus: {
+            question: course.focus.question,
+            askNote: course.focus.askNote,
+            changeNote: course.focus.changeNote,
+            options: course.focus.options.map((o) => ({ id: o.id, label: o.label })),
+            answer: record.focus?.answer ?? null,
+          },
+        }
+      : {}),
   };
 }
 

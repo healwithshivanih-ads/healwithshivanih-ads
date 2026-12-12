@@ -44,6 +44,7 @@ import {
   type PlayerTrack,
 } from "./course-player";
 import { isSavedOffline, offlineSupported, removeOffline, saveOffline } from "./course-offline";
+import { CourseFocusCard } from "./course-focus";
 
 // ── shared state ─────────────────────────────────────────────────────────────
 
@@ -339,6 +340,9 @@ export function CourseTodayScreen({
         {course.finished ? "All eight sessions are open." : `Week ${course.week} of ${course.totalWeeks}.`}
         {nextLocked?.unlocksLabel ? ` Next, ${nextLocked.title}, ${nextLocked.unlocksLabel.replace(/^Opens /, "opens ")}.` : ""}
       </p>
+
+      {/* "What bothers you most?" until answered (course-focus.tsx). */}
+      <CourseFocusCard mode="ask" />
 
       <div className="cg-list">
         {session && (
@@ -669,6 +673,8 @@ export function CourseHelpScreen({ openRefund }: { openRefund?: () => void }) {
         )}
         {(push.note || saved) && <p className="cg-m" style={{ margin: 0 }}>{saved || push.note}</p>}
       </div>
+
+      <CourseFocusCard mode="change" />
 
       <div className="cg-card">
         <h2 className="cg-h2">Listening safely</h2>

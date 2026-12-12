@@ -16,6 +16,8 @@
  *   log        { date, bloating, meals, bowel, stress, sleep, listened?, note? } → merge that day
  *   score      { answers: {bloating,pain,bowel,worry,life} } → the 5-question check (0–50)
  *   reminders  { daily_time: "HH:MM"|null, unlock: boolean }
+ *   focus      { answer: "bloating"|"acidity"|"bowel"|"stress" } → "What bothers you most?";
+ *                                               reorders only the sessions not open yet
  *   push       { op: "subscribe", subscription } | { op: "unsubscribe", endpoint? } | { op: "status" }
  *   history    {}                            → the saved days + scores (a new phone's first open)
  *   refund     {}                            → paid buyer, first 7 days: ask ochre-funnel to refund;
@@ -30,13 +32,22 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
-import { courseAudioKey, getCourseTrack, isTrackUnlocked, courseDay, scoreCheckpointFor } from "@/lib/fmdb/courses";
+import {
+  courseAudioKey,
+  courseSchedule,
+  getCourseTrack,
+  isCourseFocus,
+  isTrackUnlocked,
+  courseDay,
+  scoreCheckpointFor,
+} from "@/lib/fmdb/courses";
 import {
   acceptLogDate,
   resolveCourseToken,
   sanitizeDayLog,
   sanitizeScore,
   sanitizeTime,
+  saveCourseFocus,
   saveDayLog,
   saveListen,
   saveReminderPrefs,
@@ -78,6 +89,7 @@ const LIMITS: Record<string, number> = {
   log: 120,
   score: 6,
   reminders: 30,
+  focus: 20,
   push: 30,
   history: 60,
   refund: 5,
@@ -177,7 +189,12 @@ export async function POST(req: NextRequest) {
       if (!track) return bad("unknown track");
       const version = body.version === "voice" ? "voice" : "music";
       // Locked sessions get no link, whatever the phone thinks the date is.
-      if (!isTrackUnlocked(track, day)) return bad("not open yet", 403);
+      // Sessions and intros open in the listener's own order (course focus).
+      const schedule =
+        track.kind === "session" || track.kind === "intro"
+          ? courseSchedule(course, (await readCourseRecord(ownerId, course.slug)).focus)
+          : null;
+      if (!isTrackUnlocked(track, day, schedule)) return bad("not open yet", 403);
       if (action === "audio") {
         const link = audioLinkFor(courseAudioKey(course, track, version), ownerId);
         if (!link) return bad("audio not available yet", 503);
@@ -206,6 +223,14 @@ export async function POST(req: NextRequest) {
       const r = await saveScore(ownerId, course.slug, today, week, answers);
       const saved = r.scores.find((s) => s.week === week);
       return NextResponse.json({ ok: true, week, total: saved?.total ?? 0, scores: r.scores });
+    }
+
+    if (action === "focus") {
+      // "What bothers you most?" Buyers and programme clients alike: it only
+      // changes the order of sessions not open yet (withCourseFocus).
+      if (!isCourseFocus(course, body.answer)) return bad("unknown answer");
+      const r = await saveCourseFocus(ownerId, course, body.answer, day, today);
+      return NextResponse.json({ ok: true, focus: r.focus ?? null });
     }
 
     if (sub && action === "reminders") {
