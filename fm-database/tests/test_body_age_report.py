@@ -377,7 +377,7 @@ def test_the_report_reproduces_the_approved_text(kind, ref, no):
 
 
 # "ring" may only mean the tree's rings (the drawing and its one sentence), never the product or a test
-BRAND = "Sequoya by Shivani Hari"       # her wording, 19 Nov 2026; embargoed until 2 Jan 2027, 20:00 IST
+BRAND = "Sequoya by The Ochre Tree"     # her wording, 12 Dec 2026 (was "Sequoya by Shivani Hari", 19 Nov 2026)
 FORBIDDEN = re.compile(r"sequoya|rings\+|rings? report|\b(?:your|next|first|each|every|three|this) rings?\b|thyrocare|85,000|"
                        r"twelve.week|programme|12.week|results call|"
                        # every session is online (her rule, 19 Nov 2026): nothing may suggest meeting in person
@@ -831,7 +831,8 @@ def test_pdf_has_the_approved_page_count_and_working_links(kind, pages, tmp_path
     pages_text = [pg.extract_text() for pg in PdfReader(str(tmp_path / "r.pdf")).pages]
     assert all("It does not diagnose, treat or prescribe." in t for t in pages_text), "the disclaimer is on every page"
     first = pages_text[0]
-    assert "Sequoya by Shivani Hari" in first and "Read by" not in first
+    assert "Sequoya by The Ochre Tree" in first and "Read by" not in first
+    assert "Shivani Hari ·" not in pages_text[0].split("\n")[0], "no name in the page header (12 Dec 2026)"
 
 
 # ── the extra results: every other test the two packages print (her "All approved", 20 Nov 2026) ─────────────
