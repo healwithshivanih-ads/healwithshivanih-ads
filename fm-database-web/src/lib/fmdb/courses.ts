@@ -106,7 +106,8 @@ export const CALM_GUT: CourseDef = {
       // d3, 12 Dec 2026: three lines re-voiced (same clone) so the session also works when it
       // plays second for an acidity focus: "Welcome back. Today, we move a little higher…",
       // "And that sensitivity can be turned down.", "Now, imagine a quiet room inside you…".
-      rev: "d3",
+      // d4, 12 Dec 2026: the same, with time to breathe after the breathing lines.
+      rev: "d4",
       safetyExtra:
         "Trouble or pain swallowing, vomiting blood, black stools or chest pain need a doctor first (chest pain can be the heart). Don't stop acidity tablets on your own.",
       ...weekReading(7),
@@ -126,7 +127,7 @@ export const CALM_GUT: CourseDef = {
       safetyExtra: "If the pain is severe, new, or different from usual, seek medical care.",
       reading: null,
     },
-    // The 8 weekly intros: voice only, rev d1 (calm-gut/d1/r1-voice.m4a …).
+    // The 8 weekly intros: voice only, rev d1 (calm-gut/d1/r2-voice.m4a …); r1 is d2.
     ...[1, 2, 3, 4, 5, 6, 7, 8].map(
       (n): CourseTrackDef => ({
         id: `r${n}`,
@@ -135,7 +136,8 @@ export const CALM_GUT: CourseDef = {
         title: `Week ${n} intro`,
         subtitle: CALM_GUT_READINGS[n].title,
         minutes: { music: 2, voice: 2 },
-        rev: "d1",
+        // r1 d2, 12 Dec 2026: 3.5 s to breathe out after "take one slow breath out before the first bite".
+        rev: n === 1 ? "d2" : "d1",
         voiceOnly: true,
         reading: CALM_GUT_READINGS[n].text,
         readingTitle: CALM_GUT_READINGS[n].title,
