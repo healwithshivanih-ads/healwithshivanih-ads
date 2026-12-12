@@ -3,7 +3,7 @@
  * Prepare the Calm Gut audio for the app — $0, runs on the Mac.
  *
  *   node scripts/course-audio-prepare.mjs --src <draft folder> --out <dir>
- *        [--upload-s3 <bucket> --profile <aws profile> --region ap-south-1] [--only s1,flare]
+ *        [--upload-s3 <bucket> --profile <aws profile> --region ap-south-1] [--only s1,flare] [--lang hi|en]
  *
  * 1. Transcode each draft (48 kHz / ~164 kbps AAC) to 96 kbps stereo AAC,
  *    44.1 kHz, with the moov atom at the front (+faststart) so playback starts
@@ -58,9 +58,27 @@ const TRACKS = [
   ),
   // Hindi recordings (audio only; the app's screens stay English). Key: <rev>/<track>-hi-<version>.m4a.
   { id: "r1", rev: "h1", lang: "hi", dir: "10-weekly-readings", voice: "Week 1 reading (Hindi, draft 1).m4a" },
+  // The rest of the course in Hindi (12 Dec 2026), the same clone, built by _hindi/hi_build.py
+  // (shared blocks voiced once: warm hands, ten steps, calm place, warmth, calm cue, coming back).
+  ...[
+    ["s1", "01-calm-belly", "Calm belly - session 1"],
+    ["s2", "02-volume-dial", "Turning down the volume - session 2"],
+    ["s3", "03-the-river", "The river - session 3"],
+    ["s4", "04-soft-and-spacious", "Soft and spacious - session 4"],
+    ["s5", "05-stress-shield", "The stress shield - session 5"],
+    ["s6", "06-eating-with-ease", "Eating with ease - session 6"],
+    ["s7", "07-cool-calm-chest", "Cool calm chest - session 7"],
+    ["s8", "08-going-forward", "Your calm gut going forward - session 8"],
+    ["daily", "00-daily-practice", "Daily practice"],
+    ["daily-short", "00c-short-daily", "Short daily practice"],
+    ["night", "00b-night-practice", "Night practice"],
+    ["flare", "09-flare-up", "Flare-up"],
+  ].map(([id, dir, name]) => ({ id, rev: "h1", lang: "hi", dir, music: `${name} (Hindi, with music, draft 1).m4a`, voice: `${name} (Hindi, voice only, draft 1).m4a` })),
+  ...[2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `r${n}`, rev: "h1", lang: "hi", dir: "10-weekly-readings", voice: `Week ${n} reading (Hindi, draft 1).m4a` })),
 ];
 
 const only = typeof args.only === "string" ? new Set(args.only.split(",")) : null;
+const lang = typeof args.lang === "string" ? args.lang : null;
 const bucket = typeof args["upload-s3"] === "string" ? args["upload-s3"] : null;
 if (bucket && /public/i.test(bucket)) {
   console.error(`Refusing to upload paid audio to "${bucket}": it looks like a public bucket.`);
@@ -70,6 +88,7 @@ if (bucket && /public/i.test(bucket)) {
 let n = 0;
 for (const t of TRACKS) {
   if (only && !only.has(t.id)) continue;
+  if (lang && (t.lang ?? "en") !== lang) continue;
   for (const v of ["music", "voice"].filter((x) => t[x])) {
     const src = path.join(SRC, t.dir, t[v]);
     if (!fs.existsSync(src)) {

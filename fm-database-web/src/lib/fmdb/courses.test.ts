@@ -82,8 +82,16 @@ describe("Calm Gut course definition", () => {
     expect(courseAudioKey(CALM_GUT, r1, "music", "hi")).toBe("calm-gut/h1/r1-hi-voice.m4a");
     expect(courseAudioKey(CALM_GUT, r1, "voice", "en")).toBe("calm-gut/d2/r1-voice.m4a");
     const s1 = getCourseTrack(CALM_GUT, "s1")!;
-    expect(s1.hi).toBeUndefined();
-    expect(courseAudioKey(CALM_GUT, s1, "music", "hi")).toBe(courseAudioKey(CALM_GUT, s1, "music"));
+    expect(courseAudioKey(CALM_GUT, s1, "voice", "hi")).toBe("calm-gut/h1/s1-hi-voice.m4a");
+    const english = { ...s1, hi: undefined };
+    expect(courseAudioKey(CALM_GUT, english, "music", "hi")).toBe(courseAudioKey(CALM_GUT, english, "music"));
+  });
+
+  it("every Calm Gut track has a Hindi recording (12 Dec 2026)", () => {
+    for (const t of CALM_GUT.tracks) {
+      expect(t.hi, t.id).toBeDefined();
+      expect(t.hi!.minutes.voice, t.id).toBeGreaterThan(0);
+    }
   });
 
   it("getCourse refuses unknown slugs", () => {
