@@ -535,5 +535,8 @@ transition": `compute_ratios` ran one women's block for everybody.
   a man. Women and unknown sex are unchanged: cycle-dependent, never auto-flagged.
 - `prolactin`, `lh`, `fsh` carry both sex bands. A printed "LH/FSH Ratio" row is never read as the LH or the FSH.
 - `merge_markers` keeps old text on an unchanged value EXCEPT when the marker moves from the Female to the Male panel.
+- **Status changed on the same value → the engine's own old line is replaced** (cl-911's creatinine 1.29 went high → optimal
+  and still read "Elevated"). Engine text carries `engine_text_id` (a hash of the line); edited text no longer matches it and is
+  kept. Unstamped older text counts as the engine's only when it is made up entirely of the engine's own sentences.
 - **Total T3 in ng/mL is converted to ng/dL** (0.98 ng/mL read "Low" against a 70 floor).
 - Existing men pick this up on their next lab save or 🔄 rebuild; nothing was back-filled except cl-005.
