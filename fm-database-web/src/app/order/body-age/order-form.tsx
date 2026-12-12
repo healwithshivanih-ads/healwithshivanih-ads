@@ -118,7 +118,7 @@ export function OrderForm({ test, minDate, prices, initialKind = "standard", ini
         order_id: j.razorpay_order_id,
         amount: j.amount_inr * 100,
         currency: "INR",
-        name: "Shivani Hari",
+        name: "The Ochre Tree", // her call 12 Dec 2026: the body age flow names The Ochre Tree, not Shivani Hari
         description: COPY.kinds[kind].name,
         prefill: { name: a.full_name, email: a.email, contact: a.phone },
         theme: { color: HOT },
