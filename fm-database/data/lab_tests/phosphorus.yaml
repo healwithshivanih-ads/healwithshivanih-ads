@@ -8,6 +8,7 @@ aliases:
 - inorganic phosphorus
 - po4
 - phosphorus serum
+- phosphorous
 units: mg/dL
 sample_type: blood
 conventional_low: 2.5
@@ -30,5 +31,5 @@ notes_for_coach: Interpret with calcium and vitamin D. Persistent abnormality is
   / PTH question.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-13'
 updated_by: shivani

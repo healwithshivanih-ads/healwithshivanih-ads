@@ -6,6 +6,7 @@ aliases:
 - ag ratio
 - albumin globulin ratio
 - albumin/globulin ratio
+- serum albumin/globulin ratio
 units: ratio
 sample_type: blood
 conventional_low: 0.9
@@ -29,5 +30,5 @@ notes_for_coach: Derived from albumin + globulin. FM likes >1.5 — a low ratio 
   from the DXA Android/Gynoid ratio.
 version: 1
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

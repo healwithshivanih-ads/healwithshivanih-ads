@@ -6,6 +6,7 @@ aliases:
 - estimated average glucose
 - estimated average glucose eag
 - average glucose
+- average blood glucose (abg)
 units: mg/dL
 sample_type: blood
 conventional_low: 0
@@ -31,5 +32,5 @@ notes_for_coach: Just HbA1c expressed as an average glucose. Read the HbA1c itse
   primary marker.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-13'
 updated_by: shivani

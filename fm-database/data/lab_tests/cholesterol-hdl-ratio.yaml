@@ -10,6 +10,7 @@ aliases:
 - total cholesterol hdl ratio
 - castelli risk index
 - cardiac risk ratio
+- tc/hdl cholesterol ratio
 units: ratio
 sample_type: blood
 conventional_low: 0
@@ -36,5 +37,5 @@ notes_for_coach: Free derived ratio from any lipid panel. Less sensitive to earl
   insulin resistance than TG/HDL — use both together, not as substitutes.
 version: 1
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

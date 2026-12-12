@@ -1319,12 +1319,35 @@ def compute_ratios(
             PANEL_META)
 
     if uric_acid is not None:
-        flag = "high" if uric_acid > 5.5 else ("suboptimal" if uric_acid > 4.5 else "optimal")
-        add("Uric acid", uric_acid, "mg/dL",
-            "<4.5 FM optimal; >5.5 signals metabolic burden (women)",
-            flag,
-            f"Uric acid {uric_acid}: {'Elevated — linked to IR, gout risk, kidney stress; reduce fructose, purine load' if uric_acid>5.5 else 'Borderline — watch fructose and alcohol intake' if uric_acid>4.5 else 'Good metabolic clearance'}",
-            PANEL_META)
+        # The 4.5 / 5.5 cuts are the women's. A man is read against his own band
+        # (catalogue ranges_by_sex): its FM range once one is approved, until
+        # then his usual range, as "normal" and never "optimal". Before 13 Dec
+        # 2026 every man was judged, and labelled, by the women's numbers.
+        band = (_sex_band("uric-acid", "M") or {}) if client_sex == "M" else {}
+        if band.get("conventional_high") is not None:
+            u_lo, u_hi = band.get("conventional_low"), float(band["conventional_high"])
+            fm_hi = band.get("fm_optimal_high")
+            usual = f"{u_lo:g}–{u_hi:g}" if u_lo is not None else f"<{u_hi:g}"
+            if uric_acid > u_hi:
+                flag, msg = "high", "Elevated — linked to IR, gout risk, kidney stress; reduce fructose, purine load"
+            elif u_lo is not None and uric_acid < u_lo:
+                flag, msg = "low", "Below a man's usual range; rarely meaningful on its own"
+            elif fm_hi is not None:
+                flag = "suboptimal" if uric_acid > fm_hi else "optimal"
+                msg = ("Borderline — watch fructose and alcohol intake" if flag == "suboptimal"
+                       else "Good metabolic clearance")
+            else:
+                flag = "normal"
+                msg = ("Inside a man's usual range. No functional range for men is approved yet, so "
+                       "this is not a claim that it is ideal; read it with BP, kidney and insulin markers")
+            rng = (f"<{fm_hi:g} FM optimal; men {usual} usual range" if fm_hi is not None
+                   else f"{usual} men (usual range)")
+        else:
+            flag = "high" if uric_acid > 5.5 else ("suboptimal" if uric_acid > 4.5 else "optimal")
+            msg = ("Elevated — linked to IR, gout risk, kidney stress; reduce fructose, purine load" if uric_acid > 5.5
+                   else "Borderline — watch fructose and alcohol intake" if uric_acid > 4.5 else "Good metabolic clearance")
+            rng = "<4.5 FM optimal; >5.5 signals metabolic burden (women)"
+        add("Uric acid", uric_acid, "mg/dL", rng, flag, f"Uric acid {uric_acid}: {msg}", PANEL_META)
 
     # ══════════════════════════════════════════════════════════════════════════
     # 2. THYROID
@@ -1654,11 +1677,18 @@ def compute_ratios(
         else:
             c_lo, c_hi = 0.6, 1.1
             c_rng = "0.6–1.1 FM optimal (varies by muscle mass)"
-        flag = "high" if creatinine > c_hi else ("low" if creatinine < c_lo else "optimal")
+        # A usual range is not a functional one: inside it is "normal". And a
+        # creatinine never reads "optimal" beside an eGFR under 90 (cl-911:
+        # 1.29 "optimal" next to eGFR 65).
+        inside = "normal" if band or (egfr is not None and egfr < 90) else "optimal"
+        flag = "high" if creatinine > c_hi else ("low" if creatinine < c_lo else inside)
+        ok = "Normal range"
+        if egfr is not None and egfr < 90:
+            ok += f", but the eGFR of {egfr:g} is the better guide to filtration; follow that"
         add("Creatinine", creatinine, "mg/dL",
             c_rng,
             flag,
-            f"Creatinine {creatinine}: {'Elevated — kidney filtration stress; assess eGFR trend' if creatinine>c_hi else 'Very low — low muscle mass; assess protein intake and muscle health' if creatinine<c_lo else 'Normal range'}",
+            f"Creatinine {creatinine}: {'Elevated — kidney filtration stress; assess eGFR trend' if creatinine>c_hi else 'Very low — low muscle mass; assess protein intake and muscle health' if creatinine<c_lo else ok}",
             PANEL_KIDNEY)
 
     if bun and creatinine and creatinine > 0:
@@ -2578,6 +2608,7 @@ def compute_ratios(
         "albumin-globulin-ratio": "Albumin/Globulin ratio",
         "cholesterol-hdl-ratio": "TC/HDL ratio",
         "ldl-hdl-ratio": "LDL/HDL ratio",
+        "tg-hdl-ratio": "TG/HDL ratio",
         # Liver & Metabolic Risk indices (computed in section 6b)
         "fib-4": "FIB-4",
         "tyg-index": "TyG index",

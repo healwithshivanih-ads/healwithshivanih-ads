@@ -7,6 +7,7 @@ aliases:
 - monocyte percentage
 - monocytes %
 - monocyte %
+- monocytes percentage
 units: '%'
 sample_type: blood
 conventional_low: 2
@@ -29,5 +30,5 @@ notes_for_coach: A CBC differential value. Mild changes are usually non-specific
   the whole differential.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-13'
 updated_by: shivani

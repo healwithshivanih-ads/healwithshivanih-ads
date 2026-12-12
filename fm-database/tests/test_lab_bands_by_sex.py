@@ -73,3 +73,33 @@ def test_palak_moong_dal_is_merged_into_palak_dal():
     assert "Palak moong dal" in r["aliases"]
     items = " ".join(str(i.get("item")) for i in r["ingredients"])
     assert "palak" in items and "moong dal" in items
+
+
+def test_uric_acid_for_a_man_is_not_judged_by_the_womens_cut():
+    # 13 Dec 2026: cl-005 (7.0) and cl-911 (6.29) both read "high (women)".
+    labs = [_lab("Uric Acid", 6.29, "mg/dL")]
+    man = _flag(labs, "Uric acid", "M")
+    assert man["flag"] == "normal" and "women" not in man["reference_range"]
+    assert _flag(labs, "Uric acid", "F")["flag"] == "high"
+    assert _flag(labs, "Uric acid")["flag"] == "high"            # unknown: unchanged
+    assert _flag([_lab("Uric Acid", 7.6, "mg/dL")], "Uric acid", "M")["flag"] == "high"
+
+
+def test_creatinine_is_never_optimal_beside_a_reduced_egfr():
+    labs = [_lab("Creatinine - Serum", 1.29, "mg/dL"), _lab("Est. Glomerular Filtration Rate (eGFR)", 65, "mL/min/1.73 m2")]
+    man = _flag(labs, "Creatinine", "M")
+    assert man["flag"] == "normal" and "65" in man["fm_interpretation"]
+
+
+def test_a_ratio_the_lab_also_prints_appears_once():
+    labs = [
+        _lab("Total Cholesterol", 154.8, "mg/dL"), _lab("HDL Cholesterol - Direct", 57.2, "mg/dL"),
+        _lab("LDL Cholesterol - Direct", 84, "mg/dL"), _lab("Triglycerides", 82.7, "mg/dL"),
+        _lab("TC/HDL Cholesterol Ratio", 2.7, "Ratio", "3-5"), _lab("Trig/HDL Ratio", 1.45, "Ratio", "<3.12"),
+        _lab("Albumin - Serum", 4.5, "gm/dL"), _lab("Serum Globulin", 2.2, "gm/dL"),
+        _lab("Serum Albumin/Globulin Ratio", 2.05, "Ratio", "0.9-2"),
+    ]
+    out = compute_ratios(labs, {"sex": "M"})
+    for needle in ("tc/hdl", "tg/hdl", "albumin/globulin"):
+        hits = [r for r in out if needle in r["marker_name"].lower()]
+        assert len(hits) == 1 and hits[0]["flag"] == "optimal", (needle, hits)

@@ -311,3 +311,25 @@ def test_unit_class_only_names_unmistakable_measures():
     assert _unit_class("µg/dL") == "mass"
     for u in ("%", "µIU/mL", "U/L", "Ratio", "mg/g", "", None):
         assert _unit_class(u) is None, u
+
+
+def test_a_placeholder_the_catalogue_now_knows_is_dropped_not_doubled():
+    from fmdb.assess.marker_merge import merge_markers
+
+    line = ("Outside the lab's reference range. Captured from the lab report — not yet in the "
+            "lab-test catalogue. Add a LabTest entry or alias to give it FM interpretation.")
+    old = [
+        {"marker_name": "TC/HDL ratio", "value": 2.706, "flag": "optimal", "computed": True, "fm_interpretation": line},
+        {"marker_name": "TC/HDL Cholesterol Ratio", "value": 2.7, "flag": "low", "fm_interpretation": line},
+        {"marker_name": "Phosphorous", "value": 3.56, "flag": "normal", "fm_interpretation": line},
+        {"marker_name": "Odd Marker", "value": 9, "flag": "normal", "fm_interpretation": line},
+        {"marker_name": "Hand Phosphorus", "value": 3.56, "flag": "normal", "fm_interpretation": "Coach: fine for now"},
+    ]
+    new = [
+        {"marker_name": "TC/HDL ratio", "value": 2.706, "flag": "optimal", "computed": True, "fm_interpretation": "Favourable"},
+        {"marker_name": "Phosphorus", "value": 3.56, "flag": "optimal", "fm_interpretation": "Within FM-optimal range"},
+    ]
+    out = {m["marker_name"]: m for m in merge_markers(old, new)}
+    assert set(out) == {"TC/HDL ratio", "Phosphorus", "Odd Marker"}
+    assert out["TC/HDL ratio"]["fm_interpretation"] == "Favourable"
+    assert out["Phosphorus"]["fm_interpretation"] == "Coach: fine for now"   # her words stay
