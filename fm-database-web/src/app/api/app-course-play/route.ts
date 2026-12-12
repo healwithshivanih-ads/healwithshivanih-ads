@@ -10,7 +10,8 @@
  *   3. the place is created, idempotent on "play-<orderId>": a retry, or the
  *      app re-sending an unfinished purchase on its next start, finds it
  *   4. Google is told the purchase is used (consumed), only now
- *   5. this phone is signed in, as a right sign-in code would
+ *   5. ochre-funnel is told (play-sale-notify.ts): welcome email, contact, revenue
+ *   6. this phone is signed in, as a right sign-in code would
  *      → { ok: true, url: "/app/<token>" }
  *
  * The same purchase token under a different email is refused: a token is
@@ -38,6 +39,7 @@ import {
   playBillingConfigured,
   playPaymentId,
 } from "@/lib/fmdb/play-billing";
+import { notifyPlaySale } from "@/lib/fmdb/play-sale-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -110,6 +112,9 @@ export async function POST(req: NextRequest) {
         })
       ).subscriber;
     if (sub.status !== "active") return answer({ ok: false, error: "ended" }, 409);
+    // The funnel sends the welcome email, adds the contact and counts the
+    // sale. Only on the first call: the daily sweep covers a failed one.
+    if (!existing) await notifyPlaySale("sale", sub);
 
     // Only now that the place exists. If this fails, the app re-sends any
     // unconsumed purchase when it next opens (play-join.tsx), which lands

@@ -56,6 +56,7 @@ import type { WebPushSubscription } from "@/lib/fmdb/push-server";
 import { ymdInTz, markGuidedRefunded, markRefundRequested } from "@/lib/fmdb/guided-tier";
 import { refundOffer, refundOutcome, requestFunnelRefund, tellCoachRefundPending } from "@/lib/fmdb/course-refund";
 import { isPlayPayment, requestPlayRefund } from "@/lib/fmdb/play-billing";
+import { notifyPlaySale } from "@/lib/fmdb/play-sale-notify";
 import {
   COURSE_DEVICE_COOKIE,
   claimCourseDevice,
@@ -254,6 +255,8 @@ export async function POST(req: NextRequest) {
         // The refund has started: end access now, once.
         await markGuidedRefunded(sub.subscriber_id);
         await removeCourseSubscription(sub.subscriber_id).catch(() => {});
+        // A website refund reaches the funnel through Razorpay; a Play one only through us.
+        if (isPlayPayment(sub)) await notifyPlaySale("refund", { ...sub, status: "refunded", refunded_at: new Date().toISOString() });
         return NextResponse.json({ ok: true, status: "refunded" });
       }
       // The funnel said no for good: nothing pending, access unchanged.
