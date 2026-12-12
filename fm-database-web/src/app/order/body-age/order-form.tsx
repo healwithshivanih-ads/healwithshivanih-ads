@@ -37,7 +37,7 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-function PersonFields({ id, p, set }: { id: string; p: Person; set: (p: Person) => void }) {
+function PersonFields({ id, p, set, second = false }: { id: string; p: Person; set: (p: Person) => void; second?: boolean }) {
   const f = COPY.fields;
   const on = (k: keyof Person) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => set({ ...p, [k]: e.target.value });
   return (
@@ -52,8 +52,8 @@ function PersonFields({ id, p, set }: { id: string; p: Person; set: (p: Person) 
         <option value="F">{f.female}</option>
         <option value="M">{f.male}</option>
       </select>
-      <label style={label} htmlFor={`${id}-email`}>{f.email}</label>
-      <input id={`${id}-email`} style={input} type="email" value={p.email} onChange={on("email")} autoComplete="email" required />
+      <label style={label} htmlFor={`${id}-email`}>{second ? f.email_second : f.email}</label>
+      <input id={`${id}-email`} style={input} type="email" value={p.email} onChange={on("email")} autoComplete="email" required={!second} />
       <label style={label} htmlFor={`${id}-phone`}>{f.phone}</label>
       <input id={`${id}-phone`} style={input} type="tel" value={p.phone} onChange={on("phone")} autoComplete="tel" required />
     </>
@@ -200,7 +200,7 @@ export function OrderForm({ test, minDate, prices, initialKind = "standard", ini
       {two && (
         <>
           <h2 style={h2}>{COPY.sections.second}</h2>
-          <PersonFields id="b" p={b} set={setB} />
+          <PersonFields id="b" p={b} set={setB} second />
         </>
       )}
 
