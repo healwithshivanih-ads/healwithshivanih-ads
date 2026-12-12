@@ -33,7 +33,9 @@ if (!OUT) {
 // Source files → app keys. Music drafts 2 (flare-up 3), 23 Nov 2026: the music
 // 15 dB under the voice. rev must match courses.ts.
 const TRACKS = [
-  { id: "s1", rev: "d2", dir: "01-calm-belly", music: "Calm belly - session 1 (YOUR voice, with music, draft 2).m4a", voice: "Calm belly - session 1 (YOUR voice, draft 2).m4a" },
+  // s1 d3 (12 Dec 2026): draft 2 with the pause noise at 4:36 and 9:28-9:35 removed. Already 96 kbps;
+  // it went up as calm-gut/d3/s1-*.m4a from gut-hypnotherapy/app-upload-d3 (remuxed +faststart, not re-encoded).
+  { id: "s1", rev: "d3", dir: "app-upload-d2/calm-gut/d2", music: "s1-music (noise fixed 9m28-9m35 and 4m36).m4a", voice: "s1-voice (noise fixed 9m28-9m35 and 4m36).m4a" },
   { id: "s2", rev: "d2", dir: "02-volume-dial", music: "Turning down the volume - session 2 (with music, draft 2).m4a", voice: "Turning down the volume - session 2 (voice only, draft 1).m4a" },
   { id: "s3", rev: "d2", dir: "03-the-river", music: "The river - session 3 (with music, draft 2).m4a", voice: "The river - session 3 (voice only, draft 1).m4a" },
   { id: "s4", rev: "d2", dir: "04-soft-and-spacious", music: "Soft and spacious - session 4 (with music, draft 2).m4a", voice: "Soft and spacious - session 4 (voice only, draft 1).m4a" },
