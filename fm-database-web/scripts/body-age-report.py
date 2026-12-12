@@ -57,7 +57,7 @@ sys.path.insert(0, str(FMDB_ROOT))
 sys.path.insert(0, str(HERE))
 
 TEST_PROFILE = "cl-900"      # the app's test account: the only record a provisional cut-off table may be used for
-# The report prints the brand name ("from Sequoya by Shivani Hari"), which is embargoed until the launch. No real
+# The report prints the brand name ("from Sequoya by The Ochre Tree"), which is embargoed until the launch. No real
 # buyer's report may exist before this moment; the test profile's may, because it never leaves the coach.
 EMBARGO_UNTIL = datetime(2026, 12, 11, 9, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
 
