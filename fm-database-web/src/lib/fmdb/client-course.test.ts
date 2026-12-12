@@ -33,13 +33,13 @@ beforeAll(async () => {
   delete process.env.COURSE_AUDIO_S3_BUCKET;
   delete process.env.FLY_INTAKE_ONLY;
   process.env.COURSE_DEVICE_LIMIT = "1"; // a client must not need a registered phone
-  // s1 is rev d3 (12 Dec), s2 and s7 still d2: the focus tests stream s7 as the second session.
+  // s1 and s7 are rev d3 (12 Dec), s2 still d2: the focus tests stream s7 as the second session.
   await fs.mkdir(path.join(audioDir, "calm-gut", "d3"), { recursive: true });
-  await fs.writeFile(path.join(audioDir, "calm-gut", "d3", "s1-music.m4a"), Buffer.from("0123456789abcdef"));
-  await fs.mkdir(path.join(audioDir, "calm-gut", "d2"), { recursive: true });
-  for (const s of ["s2", "s7"]) {
-    await fs.writeFile(path.join(audioDir, "calm-gut", "d2", `${s}-music.m4a`), Buffer.from("0123456789abcdef"));
+  for (const s of ["s1", "s7"]) {
+    await fs.writeFile(path.join(audioDir, "calm-gut", "d3", `${s}-music.m4a`), Buffer.from("0123456789abcdef"));
   }
+  await fs.mkdir(path.join(audioDir, "calm-gut", "d2"), { recursive: true });
+  await fs.writeFile(path.join(audioDir, "calm-gut", "d2", "s2-music.m4a"), Buffer.from("0123456789abcdef"));
   await fs.mkdir(path.join(tmp, "guided"), { recursive: true });
   for (const [id, token, courses] of [
     ["cl-on", TOKEN_ON, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(2)}'\n`],
