@@ -3294,3 +3294,41 @@ video.ex-stepfig { object-fit: contain; border-radius: 4px; }
 .ob .lab-form-actions { margin-top: 4px; }
 .ob .lab-cancel { font-size: 15px; min-height: 44px; padding: 0 8px; }
 }
+
+/* Calm Gut slow breathing (course-breathe.tsx), 12 Dec 2026, DRAFT for
+   Shivani. The website check-in's hold-to-breathe circle (round2/v3.html) in
+   the course's own colours. Georgia for the headings (no Sequoya display face).
+   --lvl (0 empty → 1 full) and --scale are set by the component each tick. */
+.ochre-app .cg-br-title { font: 400 28px/1.15 Georgia, 'Times New Roman', serif; margin: -8px 0 0; color: var(--cg-ink); outline: none; }
+.ochre-app .cg-br-h2 { font: 400 19px/1.25 Georgia, 'Times New Roman', serif; margin: 0; color: var(--cg-ink); }
+.ochre-app .cg-br-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0 4px; text-align: center; }
+.ochre-app .cg-br-circle {
+  --lvl: 0; --scale: .42;
+  position: relative; width: 220px; height: 220px; margin: 4px 0 6px; padding: 0; border: 0; border-radius: 50%;
+  background: none; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.ochre-app .cg-br-circle:disabled { cursor: default; opacity: 1; }
+.ochre-app .cg-br-ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--cg-cedar); opacity: .55; }
+.ochre-app .cg-br-core {
+  position: absolute; inset: 0; border-radius: 50%; background: var(--cg-cedar);
+  transform: scale(var(--scale));
+}
+.ochre-app .cg-br-n { position: absolute; inset: 0; display: grid; place-items: center; font: 500 30px 'Instrument Sans', system-ui, sans-serif; color: #FFFDFA; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ochre-app .cg-br-circle:focus-visible { outline: 3px solid var(--cg-ink); outline-offset: 6px; }
+.ochre-app .cg-br-cue { margin: 0; min-height: 2.9em; max-width: 30ch; font-size: 17px; line-height: 1.45; color: var(--cg-ink); }
+.ochre-app .cg-br-count { margin: 0; font-size: 14px; color: var(--cg-muted); font-variant-numeric: tabular-nums; }
+.ochre-app .cg-br-done { margin: 30px 0 0; font: 400 26px/1.2 Georgia, 'Times New Roman', serif; color: var(--cg-ink); }
+.ochre-app .cg-br-stage .cg-btns { justify-content: center; margin-top: 6px; }
+.ochre-app .cg-br-small { margin: 0; font-size: 13px; line-height: 1.5; color: var(--cg-muted); }
+.ochre-app .cg-br-switch { position: relative; width: 48px; height: 28px; flex: 0 0 48px; border-radius: 999px; border: 1px solid var(--cg-ghost); background: var(--cg-hair); cursor: pointer; padding: 0; }
+.ochre-app .cg-br-switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--cg-surface); border: 1px solid var(--cg-ghost); transition: left .15s; }
+.ochre-app .cg-br-switch.on { background: var(--cg-ink); border-color: var(--cg-ink); }
+.ochre-app .cg-br-switch.on span { left: 23px; border-color: var(--cg-ink); }
+.ochre-app .cg-br-switch:focus-visible { outline: 3px solid var(--cg-ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  /* the circle keeps one size; the breath shows as the colour deepening */
+  .ochre-app .cg-br-core { transform: scale(.8); opacity: calc(.18 + .82 * var(--lvl)); }
+  .ochre-app .cg-br-n { color: var(--cg-ink); }
+  .ochre-app .cg-br-switch span { transition: none; }
+}

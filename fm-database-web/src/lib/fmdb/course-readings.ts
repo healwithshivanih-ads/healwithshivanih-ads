@@ -41,3 +41,40 @@ export const CALM_GUT_READINGS: Record<number, { title: string; text: string }> 
     text: "Over eight weeks, your gut and brain have practised a new way of talking to each other. Turning down the volume, finding a steady pace, staying soft and spacious, keeping stress outside, eating with ease, a cool, calm chest. These are skills now, and skills stay with practice.\n\nThe research on gut-directed hypnotherapy shows something encouraging: for most people who improve, the improvement lasts. One long-term study followed people for five years and more, and most kept their gains.\n\nKeep it going: listen to the daily practice two or three times a week. Use the flare-up track whenever you need it. Return to any session, especially the one that helped you most, whenever you like.\n\nThere may be a hard week, an illness, a journey or a stressful time, when an old feeling comes back for a while. That's normal. It doesn't undo what you've learned. Go back to the basics: hand on belly, a slow breath out, \"calm\", and a few days of daily practice.\n\nTake your final symptom check this week, and compare it with week 0. Whatever has changed, large or small, you did the work, and your body learned.",
   },
 };
+
+/**
+ * Slow breathing (course-breathe.tsx): the "any time" hold-to-breathe circle.
+ *
+ * DRAFT WORDING, 12 Dec 2026: every line below waits for Shivani's approval,
+ * line by line. Facts come only from the checked list (SCIENCE-SOURCES.md,
+ * section 7): Bonaz 2018, Zaccaro 2018, Liu 2013. Do NOT add a line saying
+ * this exercise, the app or Calm Gut raises HRV or eases gut symptoms: that
+ * is not shown. The one Calm Gut claim stays "may ease bloating, discomfort
+ * and stress-related gut symptoms", and it is not made here. No supplements,
+ * no buy or join links (Play forbids pointing to outside payment).
+ */
+export const CALM_GUT_BREATHE = {
+  /** DRAFT. Today row and Sessions "Any time" line. */
+  rowLabel: "Any time",
+  rowTitle: "Slow breathing, about a minute",
+  rowMeta: "Hold the circle as you breathe in, let go as you breathe out",
+  /** DRAFT. Screen heading and how-to. */
+  title: "Slow breathing",
+  intro:
+    "Hold the circle as you breathe in, for about 4 seconds. Let go and breathe out for about 6. That's about six breaths a minute.",
+  /** DRAFT. The why, three checked facts. */
+  whyTitle: "Why slow breathing",
+  why: [
+    "The vagus nerve is the main line between your gut and your brain. About 80% of its fibres carry messages from the body up to the brain.",
+    "Studies find that breathing slower than 10 breaths a minute raises heart-rate variability (HRV) and brings a feeling of calm.",
+    "People with IBS tend to have lower vagal activity.",
+  ],
+  /** DRAFT. What this is not. */
+  honest:
+    "This is not a treatment, and it isn't shown to change your HRV or your gut symptoms. It's a calm minute you can take any time.",
+  /** Plain-text citations, no links. */
+  sources:
+    "Bonaz and others, 2018, Frontiers in Neuroscience. Zaccaro and others, 2018, Frontiers in Human Neuroscience. Liu and others, 2013, Journal of Digestive Diseases.",
+  /** DRAFT. End of the breaths. */
+  done: "Notice how you feel now. Come back to this whenever you like.",
+} as const;

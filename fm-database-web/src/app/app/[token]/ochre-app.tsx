@@ -48,6 +48,7 @@ import InstallPrompt from "./ochre-install";
 import { ChatAnnounce } from "./ochre-chat-announce";
 import { AccountOverlay, DocOverlay, MealOverlay, PortionsOverlay, RemedyOverlay } from "./ochre-overlays";
 import { BreathOverlay } from "./ochre-breath";
+import { CourseBreatheOverlay } from "./course-breathe";
 import { EftOverlay } from "./ochre-eft";
 import { SleepOverlay } from "./ochre-sleep";
 import { SomaticOverlay } from "./ochre-somatic";
@@ -146,7 +147,8 @@ type Overlay =
   | { type: "course-player"; trackId: string }
   | { type: "course-log" }
   | { type: "course-score" }
-  | { type: "course-refund" };
+  | { type: "course-refund" }
+  | { type: "course-breathe" };
 
 export default function OchreApp({ data }: { data: ClientAppData }) {
   const STORE = `ochre.app.${data.clientId}`;
@@ -869,7 +871,7 @@ export default function OchreApp({ data }: { data: ClientAppData }) {
 
   let screen: React.ReactNode = null;
   if (courseOnly) {
-    if (tab === "labs") screen = <CourseSessionsScreen openPlayer={openCoursePlayer} />;
+    if (tab === "labs") screen = <CourseSessionsScreen openPlayer={openCoursePlayer} openBreathe={() => setOverlay({ type: "course-breathe" })} />;
     else if (tab === "progress") screen = <CourseProgressScreen openScore={() => setOverlay({ type: "course-score" })} />;
     else if (tab === "coach") screen = <CourseHelpScreen openRefund={() => setOverlay({ type: "course-refund" })} />;
     else
@@ -878,6 +880,7 @@ export default function OchreApp({ data }: { data: ClientAppData }) {
           openPlayer={openCoursePlayer}
           openLog={() => setOverlay({ type: "course-log" })}
           openScore={() => setOverlay({ type: "course-score" })}
+          openBreathe={() => setOverlay({ type: "course-breathe" })}
           goTab={go}
         />
       );
@@ -1150,6 +1153,7 @@ export default function OchreApp({ data }: { data: ClientAppData }) {
               {overlay.type === "course-log" && data.course && <CourseLogOverlay onClose={closeOverlay} />}
               {overlay.type === "course-score" && data.course && <CourseScoreOverlay onClose={closeOverlay} />}
               {overlay.type === "course-refund" && data.course && <CourseRefundOverlay onClose={closeOverlay} />}
+              {overlay.type === "course-breathe" && data.course && <CourseBreatheOverlay onClose={closeOverlay} />}
             </div>
           )}
 
