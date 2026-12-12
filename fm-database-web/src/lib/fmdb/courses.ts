@@ -142,8 +142,10 @@ export const CALM_GUT: CourseDef = {
   // ~7.7 ("the music gets too overwhelming"), and session 1 without the throat
   // clear after "worth knowing". A new rev is a new folder in the bucket, so
   // phones drop their old offline copy. The intros are voice only: still d1.
+  // s1 d3, 12 Dec 2026: the room noise and knocks in the pauses at 4:36 and
+  // 9:28-9:35 taken out; length and timing unchanged.
   tracks: [
-    { id: "s1", kind: "session", week: 1, title: "Calm belly", subtitle: "Session 1 · settling in", minutes: { music: 17, voice: 17 }, rev: "d2", ...weekReading(1) },
+    { id: "s1", kind: "session", week: 1, title: "Calm belly", subtitle: "Session 1 · settling in", minutes: { music: 17, voice: 17 }, rev: "d3", ...weekReading(1) },
     { id: "s2", kind: "session", week: 2, title: "Turning down the volume", subtitle: "Session 2 · the volume dial", minutes: { music: 24, voice: 24 }, rev: "d2", ...weekReading(2) },
     { id: "s3", kind: "session", week: 3, title: "The river", subtitle: "Session 3 · an easy flow", minutes: { music: 25, voice: 24 }, rev: "d2", ...weekReading(3) },
     { id: "s4", kind: "session", week: 4, title: "Soft and spacious", subtitle: "Session 4 · for bloating", minutes: { music: 25, voice: 25 }, rev: "d2", ...weekReading(4) },
