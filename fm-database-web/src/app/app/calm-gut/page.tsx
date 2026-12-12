@@ -12,7 +12,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { resolveCourseToken } from "@/lib/fmdb/course-store";
 import { COURSE_HOME_COOKIE } from "@/lib/fmdb/course-signin";
-import { courseAccessLastDay, courseEndReason, resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
+import { courseEndReason, courseLastDay, resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
 import { playBillingConfigured } from "@/lib/fmdb/play-billing";
 import { CourseEndedScreen } from "../[token]/course-ended";
 import { CourseSignIn } from "./course-sign-in";
@@ -42,7 +42,7 @@ export default async function CalmGutFrontDoor() {
     // say so here rather than asking them to sign in again.
     const sub = await resolveGuidedSubscriberByToken(home).catch(() => null);
     const ended = courseEndReason(sub);
-    if (sub && ended) return <CourseEndedScreen reason={ended} lastDay={courseAccessLastDay(sub.start_date)} />;
+    if (sub && ended) return <CourseEndedScreen reason={ended} lastDay={courseLastDay(sub)} />;
   }
   // The in-app join shows only when the server can check Google purchases
   // AND the phone is the Play app with billing (play-join.tsx).

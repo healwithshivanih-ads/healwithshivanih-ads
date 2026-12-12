@@ -42,16 +42,29 @@ function monthsAgo(months: number, extraDays = 0): string {
   return new Date(Date.UTC(y, m - 1 - months, d) - extraDays * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Move the start date of the place whose link is `token` (the script only takes the last week). */
-async function setStart(token: string, start: string) {
+/** Edit the YAML of the place whose link is `token`. */
+async function editPlace(token: string, edit: (raw: string) => string) {
   for (const id of await fs.readdir(path.join(staging, "guided"))) {
     const f = path.join(staging, "guided", id, "subscriber.yaml");
     const raw = await fs.readFile(f, "utf-8").catch(() => "");
     if (!raw.includes(token)) continue;
-    await fs.writeFile(f, raw.replace(/^start_date: .*$/m, `start_date: '${start}'`));
+    await fs.writeFile(f, edit(raw));
     return;
   }
   throw new Error(`no place for ${token}`);
+}
+
+/** Make the place an OLDER gift: start moved back (the script only takes the
+ *  last week) and no access_last_day, so it keeps the full year. */
+async function setStart(token: string, start: string) {
+  await editPlace(token, (raw) =>
+    raw.replace(/^start_date: .*$/m, `start_date: '${start}'`).replace(/^access_last_day: .*\n/m, ""),
+  );
+}
+
+/** Move a pilot place's last open day. */
+async function setLastDay(token: string, last: string) {
+  await editPlace(token, (raw) => raw.replace(/^access_last_day: .*$/m, `access_last_day: '${last}'`));
 }
 
 beforeAll(async () => {
@@ -88,6 +101,8 @@ describe("calm-gut-gift.py", () => {
       amount_paisa: 0,
       status: "active",
       start_date: ymd(0),
+      // A pilot place: free for 8 weeks, last day included.
+      access_last_day: ymd(8 * 7 - 1),
       timezone: "Asia/Kolkata",
     });
     expect(sub!.payment_id).toMatch(/^gift-[A-Za-z0-9-]{8,}$/);
@@ -127,10 +142,32 @@ describe("calm-gut-gift.py", () => {
     expect((await resolveGuidedSubscriberByToken(tokenFrom(ok.out)))?.start_date).toBe(ymd(-7));
   });
 
-  it("keeps the app's year length (COURSE_ACCESS_MONTHS)", async () => {
-    const { COURSE_ACCESS_MONTHS } = await import("./guided-tier");
+  it("keeps the app's year and pilot lengths (COURSE_ACCESS_MONTHS, PILOT_ACCESS_WEEKS)", async () => {
+    const { COURSE_ACCESS_MONTHS, PILOT_ACCESS_WEEKS } = await import("./guided-tier");
     const py = await fs.readFile(SCRIPT, "utf-8");
     expect(py).toMatch(new RegExp(`^COURSE_ACCESS_MONTHS = ${COURSE_ACCESS_MONTHS}$`, "m"));
+    expect(py).toMatch(new RegExp(`^PILOT_ACCESS_WEEKS = ${PILOT_ACCESS_WEEKS}$`, "m"));
+  });
+
+  it("a pilot place is still open on its last day, with the same link", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const tier = await import("./guided-tier");
+    const first = tokenFrom(run(["--name", "P", "--email", "pilot-last@example.com"]).out);
+    await setLastDay(first, ymd(0));
+    expect(tier.courseEndReason(await tier.resolveGuidedSubscriberByToken(first))).toBeNull();
+    const again = run(["--name", "P", "--email", "pilot-last@example.com"]);
+    expect(again.out).toContain("already has a Calm Gut place");
+    expect(tokenFrom(again.out)).toBe(first);
+  });
+
+  it("once a pilot place's 8 weeks are over, it closes as a pilot and a new gift is a new place", { timeout: PY_TEST_TIMEOUT_MS }, async () => {
+    const tier = await import("./guided-tier");
+    const old = tokenFrom(run(["--name", "Q", "--email", "pilot-over@example.com"]).out);
+    await setLastDay(old, ymd(-1));
+    expect(tier.courseEndReason(await tier.resolveGuidedSubscriberByToken(old))).toBe("pilot");
+    const r = run(["--name", "Q", "--email", "pilot-over@example.com"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("ended after");
+    expect(tokenFrom(r.out.slice(r.out.indexOf("Link:")))).not.toBe(old);
   });
 
   it("on a place's last day it still gives the same link", { timeout: PY_TEST_TIMEOUT_MS }, async () => {

@@ -131,6 +131,7 @@ export async function POST(req: NextRequest) {
       token: subscriber.app_token, // alias — the course contract names it `token`
       app_url: base ? `${base}/app/${subscriber.app_token}` : `/app/${subscriber.app_token}`,
       start_date: subscriber.start_date,
+      ...(subscriber.access_last_day ? { access_last_day: subscriber.access_last_day } : {}),
       protocol_slug: subscriber.protocol_slug,
       courses: subscriber.courses,
       ...(subscriber.reason ? { reason: subscriber.reason } : {}),

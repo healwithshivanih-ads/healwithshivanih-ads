@@ -23,7 +23,7 @@ import {
 } from "@/lib/fmdb/course-devices";
 import { CourseDeviceGate } from "./course-device-gate";
 import { CourseEndedScreen } from "./course-ended";
-import { courseAccessLastDay, courseEndReason, resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
+import { courseEndReason, courseLastDay, resolveGuidedSubscriberByToken } from "@/lib/fmdb/guided-tier";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +83,7 @@ export default async function ClientAppPage({ params }: { params: Promise<{ toke
     // plainly, not "link broken".
     const sub = await resolveGuidedSubscriberByToken(token).catch(() => null);
     const ended = courseEndReason(sub);
-    if (sub && ended) return <CourseEndedScreen reason={ended} lastDay={courseAccessLastDay(sub.start_date)} />;
+    if (sub && ended) return <CourseEndedScreen reason={ended} lastDay={courseLastDay(sub)} />;
     return <OchreAppError />;
   }
   // A course buyer's link works on two phones (course-devices.ts). Any other
