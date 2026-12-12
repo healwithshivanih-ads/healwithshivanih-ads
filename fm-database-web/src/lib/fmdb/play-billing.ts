@@ -250,8 +250,11 @@ export function placesToEnd(voided: VoidedPurchase[], subs: GuidedSubscriber[]):
   return subs.filter((s) => s.status === "active" && isPlayPayment(s) && ids.has(s.payment_id));
 }
 
-/** How far back the daily check looks. Google keeps 30 days of voided purchases. */
-export const VOIDED_LOOKBACK_MS = 30 * 86_400_000;
+/** How far back the daily check looks. Google keeps 30 days of voided
+ *  purchases and answers 400 ("must be within [30] days") to a start time a
+ *  hair older than that — which exactly 30 days always is by the time the
+ *  request lands (seen live 12 Dec 2026). 29 days, checked daily, misses nothing. */
+export const VOIDED_LOOKBACK_MS = 29 * 86_400_000;
 
 /**
  * Daily: end access for every Play place Google has voided (a refund through
