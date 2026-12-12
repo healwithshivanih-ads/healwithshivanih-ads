@@ -26,7 +26,7 @@ function wrap(c: ReturnType<typeof course>, node: React.ReactNode) {
   );
 }
 
-const today = (c: ReturnType<typeof course>) => wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+const today = (c: ReturnType<typeof course>) => wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
 
 describe("asked on Today until answered", () => {
   it("day 0, no answer: the question and its four answers, alongside session 1", () => {
@@ -63,13 +63,13 @@ describe("the screens follow the order", () => {
   });
 
   it("acidity: the Sessions list shows 'Cool, calm chest' as week 2", () => {
-    const html = wrap(course("2026-12-08T06:00:00Z", "acidity"), <CourseSessionsScreen openPlayer={noop} />);
+    const html = wrap(course("2026-12-08T06:00:00Z", "acidity"), <CourseSessionsScreen openPlayer={noop} openBreathe={noop} />);
     const titles = [...html.matchAll(/<span class="cg-k">Week (\d)<\/span><span class="cg-t">([^<]+)<\/span>/g)].map((m) => `${m[1]} ${m[2]}`);
     expect(titles.slice(0, 3)).toEqual(["1 Calm belly", "2 Cool, calm chest", "3 Turning down the volume"]);
   });
 
   it("any other answer keeps the standard list", () => {
-    const html = wrap(course("2026-12-08T06:00:00Z", "bloating"), <CourseSessionsScreen openPlayer={noop} />);
+    const html = wrap(course("2026-12-08T06:00:00Z", "bloating"), <CourseSessionsScreen openPlayer={noop} openBreathe={noop} />);
     const titles = [...html.matchAll(/<span class="cg-k">Week (\d)<\/span><span class="cg-t">([^<]+)<\/span>/g)].map((m) => `${m[1]} ${m[2]}`);
     expect(titles.slice(0, 3)).toEqual(["1 Calm belly", "2 Turning down the volume", "3 The river"]);
     expect(titles[6]).toBe("7 Cool, calm chest");

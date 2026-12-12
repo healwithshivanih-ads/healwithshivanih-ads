@@ -43,7 +43,7 @@ function wrap(c: ReturnType<typeof course>, node: React.ReactNode) {
 
 describe("Today for a course buyer", () => {
   it("always shows the flare-up tile, this week's session and the daily practices", () => {
-    const html = wrap(course("2026-12-08T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(course("2026-12-08T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).toContain("Having a bad moment?");
     expect(html).toContain("Calm belly");
     expect(html).toContain("Daily practice");
@@ -55,7 +55,7 @@ describe("Today for a course buyer", () => {
   });
 
   it("in week 3 this week's session is session 3", () => {
-    const html = wrap(course("2026-12-23T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(course("2026-12-23T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).toContain("The river");
     expect(html).toContain("Week 3 of 8");
   });
@@ -63,7 +63,7 @@ describe("Today for a course buyer", () => {
 
 describe("the link is personal", () => {
   it("Today's header carries the buyer's first name", () => {
-    const html = wrap(course("2026-12-08T06:00:00Z", "2026-12-08", "Priya"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(course("2026-12-08T06:00:00Z", "2026-12-08", "Priya"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).toContain("Priya&#x27;s Calm Gut");
   });
   it("a third phone sees the limit, the masked buyer email and a code button — no email field", () => {
@@ -83,7 +83,7 @@ describe("the link is personal", () => {
 
 describe("the weekly reading and intro", () => {
   it("Today offers this week's reading (opens its voiced intro, with the text)", () => {
-    const html = wrap(course("2026-12-15T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(course("2026-12-15T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).toContain("This week&#x27;s reading");
     expect(html).toContain("to hear or read");
   });
@@ -102,7 +102,7 @@ describe("the weekly reading and intro", () => {
 
 describe("Sessions", () => {
   it("lists all eight, later ones locked with their opening date", () => {
-    const html = wrap(course("2026-12-08T06:00:00Z"), <CourseSessionsScreen openPlayer={noop} />);
+    const html = wrap(course("2026-12-08T06:00:00Z"), <CourseSessionsScreen openPlayer={noop} openBreathe={noop} />);
     for (const t of CALM_GUT.tracks.filter((x) => x.kind !== "intro")) expect(html).toContain(t.title);
     expect(html).not.toContain("Week 1 intro"); // intros live with their session, not in the list
     expect(html).toContain("Opens Tue 15 Dec");
@@ -151,7 +151,7 @@ describe("persona-review fixes (22 Nov)", () => {
   it("Today's order: this week's session, then flare-up, then the daily practice, then the log; check only when due", () => {
     const c = course("2026-12-15T06:00:00Z");
     c.scoreDue = null;
-    const html = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     const at = (t: string) => html.indexOf(t);
     expect(at("Turning down the volume")).toBeGreaterThan(-1);
     expect(at("Turning down the volume")).toBeLessThan(at("Flare-up, 4 minutes"));
@@ -165,7 +165,7 @@ describe("persona-review fixes (22 Nov)", () => {
     const c = course("2026-12-23T06:00:00Z"); // week 3, nothing heard
     expect(catchUpSession(c, new Set())?.id).toBe("s1");
     expect(catchUpSession(c, new Set(["s1", "s2"]))).toBeNull();
-    const html = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).toContain("Catch up: Calm belly");
     expect(html).toContain("This week&#x27;s, The river, is there when you&#x27;re ready");
   });
@@ -173,7 +173,7 @@ describe("persona-review fixes (22 Nov)", () => {
   it("no streak: days listened this week and in total", () => {
     const days = { "2026-12-08": { listened: true }, "2026-12-15": { listened: true }, "2026-12-16": { listened: true }, "2026-12-17": {} };
     expect(listenedCounts(days, "2026-12-08", 2, "2026-12-17")).toEqual({ thisWeek: 2, total: 3 });
-    const html = wrap(course("2026-12-15T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(course("2026-12-15T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).not.toMatch(/in a row/);
     expect(html).toContain("No listening yet this week");
   });
@@ -210,10 +210,10 @@ describe("persona-review fixes (22 Nov)", () => {
 describe("logo, photos and the night player (22 Nov)", () => {
   it("Today shows this week's photo when it exists, and nothing when it doesn't", () => {
     const c = course("2026-12-08T06:00:00Z");
-    const plain = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const plain = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(plain).not.toContain("cg-photo");
     c.tracks = c.tracks.map((t) => (t.id === "s1" ? { ...t, image: { wide: "/ochre-app/calm-gut/s1.jpg?v=1", square: "/ochre-app/calm-gut/s1-sq.jpg?v=1" } } : t));
-    const withPhoto = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const withPhoto = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(withPhoto).toContain('src="/ochre-app/calm-gut/s1.jpg?v=1"');
   });
   it("the player is the dark night player, with the week photo on top (the intro borrows its session's)", () => {
@@ -228,8 +228,8 @@ describe("logo, photos and the night player (22 Nov)", () => {
   it("Shivani's name appears nowhere on a buyer's screens", () => {
     const c = course("2026-12-15T06:00:00Z", "2026-12-08", "Priya");
     const screens = [
-      <CourseTodayScreen key="t" openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />,
-      <CourseSessionsScreen key="s" openPlayer={noop} />,
+      <CourseTodayScreen key="t" openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />,
+      <CourseSessionsScreen key="s" openPlayer={noop} openBreathe={noop} />,
       <CourseProgressScreen key="p" openScore={noop} />,
       <CourseHelpScreen key="h" openRefund={noop} />,
       <CoursePlayerOverlay key="pl" trackId="s1" onClose={noop} />,
@@ -285,7 +285,7 @@ describe("the coach-app look and the speed control", () => {
     expect(html).toMatch(/aria-checked="true" class="on">1×</);
   });
   it("none of the old tells: no gradient hero, no all-caps labels, no italic script line, no emoji", () => {
-    const html = wrap(course("2026-12-15T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} goTab={noop} />);
+    const html = wrap(course("2026-12-15T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).not.toMatch(/cg-hero|script|eyebrow|gradient/);
     expect(html).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });

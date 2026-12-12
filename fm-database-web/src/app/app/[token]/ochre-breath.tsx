@@ -17,13 +17,14 @@ import { logPractice } from "./practice-log";
 
 const SOUND_PREF_KEY = "ochre.breathSound"; // "0" = muted; default is on
 
-/* smooth, breath-like easing for the orb */
-function bwEase(p: number): number {
+/* smooth, breath-like easing for the orb (also paces Calm Gut's
+   hold-to-breathe circle, course-breathe.tsx) */
+export function bwEase(p: number): number {
   return 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(p, 0), 1));
 }
 
-const BW_MIN = 0.42; // orb scale at empty lungs
-const BW_MAX = 1; // orb scale at full lungs
+export const BW_MIN = 0.42; // orb scale at empty lungs
+export const BW_MAX = 1; // orb scale at full lungs
 const RING_C = 2 * Math.PI * 132; // circumference of the progress ring
 
 function bwScale(action: string, p: number): number {

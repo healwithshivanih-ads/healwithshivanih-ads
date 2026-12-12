@@ -18,6 +18,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import type { AppCourse, AppCourseTrack } from "@/lib/fmdb/course-app";
 import type { CourseDayLog, CourseScore } from "@/lib/fmdb/course-store";
 import { COURSE_SCORE_QUESTIONS } from "@/lib/fmdb/courses";
+import { CALM_GUT_BREATHE } from "@/lib/fmdb/course-readings";
 import { usePush } from "@/lib/fmdb/use-push";
 import {
   configurePlayer,
@@ -317,10 +318,13 @@ export function CourseTodayScreen({
   openPlayer,
   openLog,
   openScore,
+  openBreathe,
 }: {
   openPlayer: (id: string) => void;
   openLog: () => void;
   openScore: () => void;
+  /** Slow breathing, any time (course-breathe.tsx). */
+  openBreathe: () => void;
   goTab?: (t: string) => void;
 }) {
   const { course, days, today, scoreDue, listened } = useCourse();
@@ -395,6 +399,8 @@ export function CourseTodayScreen({
         {flare && (
           <Row dot="fire" label="Having a bad moment?" title="Flare-up, 4 minutes" meta="Play it now, wherever you can close your eyes" onClick={() => openPlayer(flare.id)} />
         )}
+        {/* DRAFT wording (CALM_GUT_BREATHE), awaiting Shivani's approval */}
+        <Row dot="cedar" label={CALM_GUT_BREATHE.rowLabel} title={CALM_GUT_BREATHE.rowTitle} meta={CALM_GUT_BREATHE.rowMeta} onClick={openBreathe} />
         {daily && (
           <div className="cg-it cg-it-card">
             <button className="cg-it-main" onClick={() => openPlayer(daily.id)}>
@@ -467,7 +473,7 @@ function TrackLine({ t, onOpen, current }: { t: AppCourseTrack; onOpen: (id: str
   );
 }
 
-export function CourseSessionsScreen({ openPlayer }: { openPlayer: (id: string) => void }) {
+export function CourseSessionsScreen({ openPlayer, openBreathe }: { openPlayer: (id: string) => void; openBreathe: () => void }) {
   const { course } = useCourse();
   const sessions = course.tracks.filter((t) => t.kind === "session");
   const others = course.tracks.filter((t) => t.kind !== "session" && t.kind !== "intro");
@@ -489,6 +495,15 @@ export function CourseSessionsScreen({ openPlayer }: { openPlayer: (id: string) 
           {others.map((t) => (
             <TrackLine key={t.id} t={t} onOpen={openPlayer} />
           ))}
+          {/* DRAFT wording (CALM_GUT_BREATHE), awaiting Shivani's approval */}
+          <button className="cg-track" onClick={openBreathe} aria-label={`Open ${CALM_GUT_BREATHE.title}`}>
+            <span className="cg-track-l">
+              <span className="cg-t">{CALM_GUT_BREATHE.title}</span>
+            </span>
+            <span className="cg-track-r">
+              <span className="cg-m">about 1 min</span>
+            </span>
+          </button>
         </div>
       </div>
     </div>
