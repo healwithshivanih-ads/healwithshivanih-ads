@@ -667,6 +667,23 @@
   .sq-diary h3 { font-family: var(--sq-serif); font-weight: 500; font-size: 21px; line-height: 1.25; color: var(--sq-ink); }
   .sq-dadd { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; font-size: 17px; }
   .sq-dadd .sq-ic { width: 22px; height: 22px; }
+  .sq-bp-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sq-bp-slot {
+    display: grid; gap: 2px; min-height: 60px; padding: 10px 14px; text-align: left; font: inherit; color: var(--sq-ink);
+    background: var(--sq-card-2); border: 1.5px solid transparent; border-radius: 14px;
+  }
+  .sq-bp-slot small { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+  .sq-bp-slot small .sq-ic { width: 14px; height: 14px; }
+  .sq-bp-slot b { font-size: 19px; font-weight: 600; }
+  .sq-bp-slot[data-done] { background: var(--sq-growth-tint); color: var(--sq-cedar-ink); }
+  .sq-bp-slot[aria-pressed="true"] { border-color: var(--sq-ink); }
+  .sq-bp-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sq-bp-form label { display: grid; gap: 4px; font-size: 14px; }
+  .sq-bp-form .sq-dinput { min-height: 56px; font-size: 24px; font-weight: 600; text-align: center; }
+  .sq-bp-form .sq-btn { grid-column: 1 / -1; justify-content: center; text-align: center; }
+  .sq-bp-how { font-size: 15px; line-height: 1.5; }
+  .sq-bp-how summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
+  .sq-bp-how ul { margin: 0; padding-left: 20px; }
   .sq-drow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .sq-derr { color: var(--sq-danger); font-size: 14.5px; }
   .sq-ddots { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

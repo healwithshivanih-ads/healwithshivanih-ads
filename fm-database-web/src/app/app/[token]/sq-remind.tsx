@@ -24,16 +24,17 @@ const ANDROID = [
 
 export function SqRemindSheet({ data }: { data: ClientAppData }) {
   const p = usePush(data.token);
+  const bp = data.reminders?.some((r) => r.id === "bp-am") ? ", morning and evening for your blood pressure" : "";
   const ios = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
   return (
     <>
       <SqCard>
         <p className="sq-sub">
           {p.state === "on"
-            ? "Reminders are on. Your phone will remind you at each supplement time, and when your check-in is due."
+            ? `Reminders are on. Your phone will remind you at each supplement time${bp}, and when your check-in is due.`
             : p.state === "blocked"
               ? "Your phone is blocking reminders from this app. The steps below turn them back on."
-              : "Your phone can remind you at each supplement time, and when your check-in is due."}
+              : `Your phone can remind you at each supplement time${bp}, and when your check-in is due.`}
         </p>
         {(p.state === "off" || p.state === "blocked") && (
           <button type="button" className="sq-btn sq-btn-solid" disabled={p.busy} onClick={() => void p.enable()}>

@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { shortDay, supplyStatus, type ItemSupply } from "@/lib/fmdb/supply";
 import { leftWords, orderRows } from "@/lib/fmdb/supply-rows";
+import { BP_SLOT_LABEL, type BpReading } from "@/lib/fmdb/bp-tracking";
 import type { ClientAppData } from "@/lib/fmdb/client-app";
 import { SqCard, SqIcon } from "./sq-ui";
 
@@ -312,7 +313,23 @@ export function weightLine(hist: { date: string; weightKg: number | null }[]): s
   return `${b.weightKg} kg, ${dir} ${d} kg since ${shortDate(a.date)}.`;
 }
 
-export function SqVitalsSheet({ data, todayYmd }: { data: ClientAppData; todayYmd: string }) {
+/** One day's blood pressure: each reading on its own when the times are known
+ *  ("Morning 128/82 · Evening 122/80"), else the day's single figure. */
+export function bpDayText(readings: BpReading[], date: string, sys: number | null, dia: number | null): string {
+  const rs = readings.filter((r) => r.date === date);
+  if (rs.length) return rs.map((r) => `${BP_SLOT_LABEL[r.slot]} ${r.sys}/${r.dia}`).join(" · ");
+  return sys != null ? `${sys}/${dia}` : "";
+}
+
+export function SqVitalsSheet({
+  data,
+  todayYmd,
+  bp,
+}: {
+  data: ClientAppData;
+  todayYmd: string;
+  bp?: { readings: BpReading[]; add: (r: BpReading) => void };
+}) {
   const [w, setW] = useState("");
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
@@ -334,8 +351,9 @@ export function SqVitalsSheet({ data, todayYmd }: { data: ClientAppData; todayYm
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: data.token, weight_kg: c.weightKg ?? null, bp_systolic: c.sys ?? null, bp_diastolic: c.dia ?? null }),
       });
-      const out = (await res.json().catch(() => ({}))) as { ok?: boolean };
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; bp?: BpReading | null };
       if (!res.ok || !out.ok) throw new Error();
+      if (out.bp) bp?.add(out.bp);
       setSaved(c);
       setHist((h) => [
         ...h.filter((x) => x.date !== todayYmd),
@@ -344,8 +362,8 @@ export function SqVitalsSheet({ data, todayYmd }: { data: ClientAppData; todayYm
           weightKg: c.weightKg ?? h.find((x) => x.date === todayYmd)?.weightKg ?? null,
           waistCm: null,
           hipCm: null,
-          bpSystolic: c.sys ?? null,
-          bpDiastolic: c.dia ?? null,
+          bpSystolic: c.sys ?? h.find((x) => x.date === todayYmd)?.bpSystolic ?? null,
+          bpDiastolic: c.dia ?? h.find((x) => x.date === todayYmd)?.bpDiastolic ?? null,
           moodScore: null,
         },
       ]);
@@ -399,7 +417,7 @@ export function SqVitalsSheet({ data, todayYmd }: { data: ClientAppData; todayYm
                 <span className="sq-li-body">
                   <b>{h.date === todayYmd ? "Today" : shortDate(h.date)}</b>
                   <small>
-                    {[h.weightKg != null && `${h.weightKg} kg`, h.bpSystolic != null && `${h.bpSystolic}/${h.bpDiastolic}`].filter(Boolean).join(" · ")}
+                    {[h.weightKg != null && `${h.weightKg} kg`, bpDayText(bp?.readings ?? [], h.date, h.bpSystolic, h.bpDiastolic)].filter(Boolean).join(" · ")}
                   </small>
                 </span>
               </div>

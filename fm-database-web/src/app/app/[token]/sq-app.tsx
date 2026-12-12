@@ -46,6 +46,7 @@ import { SqPractices, SqScenesSheet } from "./sq-practices";
 import { sqSound } from "./sq-sound";
 import { SqHome } from "./sq-home";
 import { SqDiarySheet, useSqDiary } from "./sq-diary";
+import { useSqBp } from "./sq-bp";
 import {
   hasPlanRules,
   recipeTitle,
@@ -265,6 +266,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
   const diary = useSqDiary(data, () => {
     if (stack[stack.length - 1]?.k !== "diary") open({ k: "diary" });
   });
+  const bp = useSqBp(data);
   const close = () => {
     if (stack.length <= 1) {
       openerRef.current?.focus();
@@ -479,7 +481,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
       sheetBody = <SqOrderSheet data={data} todayYmd={todayYmd} onAsk={() => toCoach("Where do I get the supplements that have no shop link?")} />;
     } else if (sheet.k === "vitals") {
       sheetTitle = "Weight and blood pressure";
-      sheetBody = <SqVitalsSheet data={data} todayYmd={todayYmd} />;
+      sheetBody = <SqVitalsSheet data={data} todayYmd={todayYmd} bp={bp} />;
     } else if (sheet.k === "trip") {
       sheetTitle = "Your trip";
       sheetBody = (
@@ -643,6 +645,7 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
             chips={ready ? askChips(askCtx) : []}
             onAsk={ask}
             diary={diary}
+            bp={on("vitals") ? bp : undefined}
           />
           {days[0] && <SqDayGroceries day={days[0]} />}
           </div>

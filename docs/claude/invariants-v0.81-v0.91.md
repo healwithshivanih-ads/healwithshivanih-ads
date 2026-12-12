@@ -540,3 +540,9 @@ transition": `compute_ratios` ran one women's block for everybody.
   kept. Unstamped older text counts as the engine's only when it is made up entirely of the engine's own sentences.
 - **Total T3 in ng/mL is converted to ng/dL** (0.98 ng/mL read "Low" against a 70 floor).
 - Existing men pick this up on their next lab save or 🔄 rebuild; nothing was back-filled except cl-005.
+
+## Blood-pressure tracking, morning and evening (12 Dec 2026)
+
+- The coach asks for readings on the Record tab (`bp-panel.tsx`): 3, 7, 14 or 30 days. The switch is `client.yaml#bp_tracking`; nothing is messaged. It ends by itself after the last day.
+- While it runs the client has a card at the TOP of Today (`sq-bp.tsx`, new front only) and two reminders, `bp-am` 07:00 and `bp-pm` 20:00, ON by default. `bp-am` is the only reminder allowed before `EARLIEST_TIME` (`early: true`, approved by Shivani). The cron skips one whose reading is already in. No push subscription = no reminder; the card and the panel both say so.
+- **Every reading is kept with its time** in `_bp.<host>.jsonl` (`bp-tracking.ts`, `bp-store.ts`); a line with a known id corrects that reading. `health_snapshots` still holds ONE figure per day: `_mirror_bp` sets it to the day's average, on `client_app` snapshots only.

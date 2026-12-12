@@ -18,6 +18,7 @@ import { supplementCadence, type NotDaily } from "@/lib/fmdb/practice-kind";
 import { remedySlots, REMEDY_SLOT_LABEL, type RemedySlot } from "@/lib/fmdb/remedy-slots";
 import { isGrowingTreeEnabled } from "@/app/app/[token]/growing-tree-flag";
 import { DIARY_REMINDERS, diaryPhase, parseDiaryConfig } from "@/lib/fmdb/food-diary";
+import { BP_REMINDERS, bpPhase, parseBpTracking } from "@/lib/fmdb/bp-tracking";
 
 export interface DerivedReminder {
   id: string;
@@ -44,6 +45,9 @@ export interface DerivedReminder {
   until?: string;
   /** When false the reminder starts OFF (opt-in). Undefined = on by default. */
   defaultOn?: boolean;
+  /** May fire before EARLIEST_TIME: only the morning blood pressure, which is
+   *  taken before food and medicines (Shivani approved 7 am, 12 Dec 2026). */
+  early?: boolean;
 }
 
 export interface ReminderOverride {
@@ -342,6 +346,15 @@ export function deriveReminders(
     }
   }
 
+  // Blood pressure — only on the days the coach asked for, ON by default
+  // (Shivani, 12 Dec 2026). Rides above the standing cap like a dose day.
+  const bp = parseBpTracking(client.bp_tracking);
+  if (bp && bpPhase(bp, diaryToday) === "running") {
+    for (const r of BP_REMINDERS) {
+      capped.push({ id: r.id, label: r.label, time: r.time, cadence: "daily", early: true });
+    }
+  }
+
   return capped;
 }
 
@@ -354,8 +367,10 @@ export function effectiveReminders(
     const o = overrides[d.id] ?? {};
     const on = typeof o.on === "boolean" ? o.on : d.defaultOn !== false;
     const timeCustom = !!(o.time_custom && o.time);
-    // Floor applies to derived AND client-pinned times — never before 07:30.
-    const time = floorTime(timeCustom ? (o.time as string) : d.time);
+    // Floor applies to derived AND client-pinned times — never before 07:30,
+    // except a reminder marked `early`.
+    const want = timeCustom ? (o.time as string) : d.time;
+    const time = d.early ? want : floorTime(want);
     return { ...d, on, timeCustom, time };
   });
 }

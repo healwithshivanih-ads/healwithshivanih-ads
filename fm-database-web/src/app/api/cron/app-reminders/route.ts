@@ -21,6 +21,8 @@
  *
  * Auth: x-cron-secret must match CRON_SECRET — same pattern as all /api/cron/*.
  */
+import { BP_REMINDERS, bpFor } from "@/lib/fmdb/bp-tracking";
+import { loadBp } from "@/lib/fmdb/bp-store";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
@@ -226,6 +228,9 @@ export async function POST(req: NextRequest) {
       const lateBy = nowMin - remMin;
       if (lateBy < 0 || lateBy > CATCHUP_WINDOW_MIN) continue;
       if (fired[r.id] === clientToday) continue;
+      // Already taken that reading: nothing to remind about.
+      const bp = BP_REMINDERS.find((x) => x.id === r.id);
+      if (bp && bpFor(loadBp(clientId), clientToday, bp.slot)) continue;
 
       const ok = await sendPushToClient(clientId, {
         title: "The Ochre Tree 🌿",

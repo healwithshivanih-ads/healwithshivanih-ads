@@ -364,6 +364,20 @@ class GiftedFoundationSession(BaseModel):
     joined_on: Optional[date] = None   # joined Sequoya
 
 
+class BpTracking(BaseModel):
+    """The coach's ask for a morning and an evening blood pressure for a set
+    number of days. Only the switch: readings live in _bp.<host>.jsonl. Shape
+    owned by fm-database-web/src/lib/fmdb/bp-tracking.ts."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    start: date
+    days: int = Field(ge=1, le=60)
+    status: Literal["active", "ended"] = "active"
+    started_at: Optional[datetime] = None
+    ended_at: Optional[datetime] = None
+
+
 class FoodDiary(BaseModel):
     """The coach's time-boxed photo food diary for this client
     (docs/FOOD_DIARY_PLAN.md). The coach starts it on the Record tab; while it
@@ -832,6 +846,7 @@ class Client(BaseModel):
     # Coach-started photo food diary (docs/FOOD_DIARY_PLAN.md). Projected to
     # Fly minus `focus`. See FoodDiary.
     food_diary: Optional[FoodDiary] = None
+    bp_tracking: Optional[BpTracking] = None
     # The coach-authored Starting Map shown in the consult-tier app after the
     # discovery call. Authored on /analyse/discovery (post-results stage). The
     # client app reads it via parseDiscoverySummary. Optional — pre-call clients
