@@ -75,7 +75,12 @@ const fakeFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit
     return json(p);
   }
   if (/orders\/[^/]+:refund\?revoke=true$/.test(url)) return new Response(null, { status: refundStatus });
-  if (/purchases\/voidedpurchases\?/.test(url)) return json({ voidedPurchases: voided });
+  if (/purchases\/voidedpurchases\?/.test(url)) {
+    // Like Google: a start time 30 days old or more is a 400.
+    const start = Number(new URL(url).searchParams.get("startTime"));
+    if (!(Date.now() - start < 30 * 86_400_000)) return json({ error: { code: 400 } }, 400);
+    return json({ voidedPurchases: voided });
+  }
   return json({ error: "unknown" }, 404);
 });
 vi.stubGlobal("fetch", fakeFetch);
