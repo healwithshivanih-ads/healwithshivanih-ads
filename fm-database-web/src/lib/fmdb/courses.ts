@@ -79,7 +79,7 @@ const GENERAL_SAFETY =
 export const CALM_GUT: CourseDef = {
   slug: "calm-gut",
   title: "Calm Gut",
-  tagline: "8 weeks of gut-directed hypnotherapy. It may ease bloating, discomfort and stress-related gut symptoms.",
+  tagline: "Gut-directed hypnotherapy in eight sessions. It may ease bloating, discomfort and stress-related gut symptoms.",
   totalWeeks: 8,
   scoreWeeks: [0, 4, 8],
   safety: GENERAL_SAFETY,
