@@ -1,0 +1,24 @@
+slug: milled-flaxseed-lowers-bp
+statement: Flaxseed lowered blood pressure by about 3.2/2.6 mmHg across 33 trials, more with 30 g a day
+  or more, for over 20 weeks, and in people with hypertension.
+evidence_tier: plausible_emerging
+rationale: Li 2023, 2,427 people. Results varied a great deal between trials.
+coaching_translation: Two to three tablespoons of freshly ground alsi a day, in roti, curd or chutney.
+  Whole seeds pass through.
+out_of_scope_notes: ''
+caveats:
+- Take it 2 hours away from medicines and with plenty of water.
+linked_to_topics:
+- essential-hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-36622248
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

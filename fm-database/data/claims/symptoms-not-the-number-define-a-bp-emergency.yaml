@@ -1,0 +1,25 @@
+slug: symptoms-not-the-number-define-a-bp-emergency
+statement: In emergency departments the blood pressure number was similar in people with and without organ
+  damage. Symptoms were what told them apart.
+evidence_tier: strong
+rationale: 'Astarita 2020, eight studies: 1,970 emergencies and 4,983 urgencies.'
+coaching_translation: 'Chest pain, breathlessness, weakness or numbness, trouble speaking, vision change,
+  confusion or a sudden severe headache with high blood pressure means hospital now. A high number with
+  no symptoms: rest, recheck, and call the doctor the same day.'
+out_of_scope_notes: Never advise an extra tablet.
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-32510905
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

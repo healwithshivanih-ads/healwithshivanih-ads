@@ -1,0 +1,25 @@
+slug: melatonin-raised-bp-with-nifedipine
+statement: Melatonin 5 mg at night raised 24-hour blood pressure by 6.5/4.9 mmHg in people whose pressure
+  was well controlled on nifedipine.
+evidence_tier: plausible_emerging
+rationale: Lusardi 2000, 47 people, double-blind crossover. One trial. Amlodipine and cilnidipine were
+  not tested.
+coaching_translation: Ask which BP medicine the client takes before suggesting melatonin. Not with nifedipine.
+  With amlodipine or cilnidipine, ask the doctor and watch home readings.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements:
+- melatonin
+sources:
+- id: pubmed-10792199
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

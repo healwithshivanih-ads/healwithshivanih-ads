@@ -1,0 +1,30 @@
+slug: snoring-linked-to-hypertension-in-south-asians
+statement: Habitual snoring went with 1.47 times the odds of hypertension in Delhi, Chennai and Karachi,
+  after allowing for weight. Among non-obese people with sleep apnoea in Central India, 65% had hypertension.
+evidence_tier: strong
+rationale: CARRS (Shivashankar 2017) and Chaudhary 2022. Both are snapshots. Treating apnoea with CPAP
+  lowers systolic BP by about 2.5 mmHg on average, so it is usually one part of the answer.
+coaching_translation: Ask the person who shares the bedroom about snoring and pauses, even when the client
+  is slim and not sleepy. A home sleep test settles it.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- sleep-apnea
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+- snoring
+linked_to_supplements: []
+sources:
+- id: pubmed-28934524
+  location: Abstract
+- id: pubmed-34283339
+  location: Abstract
+- id: pubmed-26624827
+  location: Network meta-analysis; abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

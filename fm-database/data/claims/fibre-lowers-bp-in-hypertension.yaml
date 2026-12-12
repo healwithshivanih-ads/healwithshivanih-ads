@@ -1,0 +1,28 @@
+slug: fibre-lowers-bp-in-hypertension
+statement: Raising dietary fibre lowered blood pressure by 4.3/3.1 mmHg in people with hypertension.
+evidence_tier: strong
+rationale: Reynolds 2022, meta-analysis rated high certainty. Pulses in place of other foods (systolic
+  -2.3) and isabgol (systolic -2.2) point the same way.
+coaching_translation: Dal, rajma, chana, vegetables, whole grains and isabgol are blood pressure food.
+  Build up slowly and drink enough water.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-35449060
+  location: Abstract
+- id: pubmed-24014659
+  location: Pulses meta-analysis; abstract
+- id: pubmed-39479650
+  location: Psyllium meta-analysis; abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

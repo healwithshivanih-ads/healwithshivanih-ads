@@ -1,0 +1,28 @@
+slug: cuff-size-and-arm-position-change-the-reading
+statement: A regular cuff on an arm that needs an extra-large one reads 19.5 mmHg too high, and 4.8 too
+  high on an arm that needs a large one. An arm resting on the lap reads about 4 too high, and one hanging
+  at the side 6.5 too high.
+evidence_tier: strong
+rationale: 'Two randomised crossover trials: Cuff(SZ) 2023 and ARMS 2024.'
+coaching_translation: 'Before chasing a cause, check the reading: cuff on the upper arm in the right size,
+  back and arm supported, arm at heart level, five quiet minutes, no talking.'
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+- white-coat-hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-37548984
+  location: Abstract
+- id: pubmed-39373998
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

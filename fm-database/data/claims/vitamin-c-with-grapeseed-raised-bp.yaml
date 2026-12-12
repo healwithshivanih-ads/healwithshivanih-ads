@@ -1,0 +1,26 @@
+slug: vitamin-c-with-grapeseed-raised-bp
+statement: Vitamin C 500 mg with grape-seed polyphenols 1,000 mg raised systolic blood pressure by 4.8
+  and diastolic by 2.7 mmHg against placebo in treated hypertension. Vitamin C alone lowered systolic
+  by 1.8.
+evidence_tier: plausible_emerging
+rationale: Ward 2005, randomised and double-blind. One trial, not repeated, and unexplained.
+coaching_translation: With high blood pressure, do not give vitamin C and grape-seed (or a blend of both)
+  together.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements:
+- vitamin-c
+- grapeseed-extract
+sources:
+- id: pubmed-15662232
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

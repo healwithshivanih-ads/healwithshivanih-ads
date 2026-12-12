@@ -1,0 +1,30 @@
+slug: salt-substitute-lowers-bp-rural-india
+statement: A reduced-sodium, added-potassium salt lowered systolic blood pressure by 4.6 mmHg over three
+  months in 502 rural Indian adults with hypertension.
+evidence_tier: strong
+rationale: Yu 2021, double-blind randomised trial. Cochrane 2022 notes that people who could be harmed
+  by potassium were mostly left out of the trials.
+coaching_translation: Low-sodium salt can help, but ONLY if the doctor has cleared potassium. Not with
+  kidney trouble, and not with telmisartan, losartan, ramipril and similar medicines unless the doctor
+  agrees.
+out_of_scope_notes: ''
+caveats:
+- Never suggest it with kidney disease, ACE inhibitors, ARBs or potassium-sparing diuretics without the
+  prescriber.
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-33782684
+  location: Abstract
+- id: pubmed-35944931
+  location: Cochrane review; abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

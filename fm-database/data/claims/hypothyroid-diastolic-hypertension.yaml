@@ -1,0 +1,24 @@
+slug: hypothyroid-diastolic-hypertension
+statement: An underactive thyroid can push up the lower (diastolic) number. It was found in 3.6% of 688
+  people referred for hypertension, and treating it settled the pressure without BP medicine in about
+  a third of those followed.
+evidence_tier: plausible_emerging
+rationale: Streeten 1988, an older referral series. It concerns clear hypothyroidism. Treating mild, borderline
+  TSH for blood pressure is not supported.
+coaching_translation: If the lower number is the high one, make sure TSH and free T4 are up to date.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-3338842
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

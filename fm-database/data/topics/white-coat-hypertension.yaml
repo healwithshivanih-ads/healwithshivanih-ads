@@ -3,28 +3,32 @@ display_name: White Coat Hypertension
 aliases:
 - office hypertension
 - white coat effect
-summary: Persistent elevation of BP only in clinical settings, affecting 20–45% of
-  diagnosed hypertensives. Not benign — linked to higher mortality and twice the risk
-  of sustained hypertension. Confirmed by ambulatory BP monitoring; drug treatment
-  not indicated but lifestyle modification is.
+summary: Blood pressure that is high in the clinic and normal outside it. Found in 12% of 27,472 Indians
+  who wore a 24-hour monitor. It can become lasting hypertension, so it is followed up, but a large cohort
+  found no higher risk of death. The opposite pattern, masked hypertension (normal in the clinic, high
+  at home), was commoner in India at 19% and does carry higher risk.
 related_topics:
 - essential-hypertension
 - prehypertension
 key_mechanisms:
 - hpa-axis-dysregulation
 - sympathetic-overactivity
-coaching_scope_notes: Treat like essential hypertension with stress-reduction, lifestyle,
-  and dietary protocols. Follow up with semiannual ambulatory BP monitoring.
-evidence_tier: strong
+coaching_scope_notes: Confirm with home readings or a 24-hour monitor. Ordinary lifestyle work, and recheck
+  home readings every few months. Ask for home readings even when the clinic reading is normal.
+evidence_tier: plausible_emerging
 common_symptoms: []
 red_flags: []
 clinician_scope_notes: ''
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: General Considerations
-  quote: It is not an innocent phenomenon because it is linked to higher mortality
-    and twice the risk of developing sustained hypertension as normotensives.
-version: 1
+  quote: It is not an innocent phenomenon because it is linked to higher mortality and twice the risk
+    of developing sustained hypertension as normotensives.
+- id: pubmed-37156250
+  location: 59,124-patient cohort; abstract
+- id: pubmed-31484988
+  location: India ABPM study; abstract
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

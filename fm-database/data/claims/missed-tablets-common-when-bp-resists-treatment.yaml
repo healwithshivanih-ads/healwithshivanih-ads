@@ -1,0 +1,24 @@
+slug: missed-tablets-common-when-bp-resists-treatment
+statement: In people whose blood pressure seemed to resist medicine, about 37% were not taking the tablets
+  as prescribed, and 46% when it was tested directly.
+evidence_tier: strong
+rationale: Bourque 2023, 42 studies and 71,353 people.
+coaching_translation: 'Ask kindly and without blame: how many tablets were missed in the last two weeks?
+  Cost, side effects and forgetting are all fixable.'
+out_of_scope_notes: Changes to medicine are the doctor’s.
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-36715101
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

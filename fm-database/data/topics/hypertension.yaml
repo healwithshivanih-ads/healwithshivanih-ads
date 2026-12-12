@@ -11,18 +11,19 @@ aliases:
 - high bp
 - raised bp
 - bp
-summary: Persistently elevated blood pressure, identified as both a non-modifiable risk amplifier
-  and a modifiable CVS risk factor. In this case, hypertension was managed pharmacologically and
-  improved with lifestyle and dietary intervention targeting insulin resistance.
+summary: Blood pressure that stays high, from 140/90 in the clinic or 135/85 at home. It usually has no symptoms and raises
+  the risk of stroke, heart and kidney disease. Food, salt, sleep, movement, waist and alcohol all matter, with medicine when
+  the doctor advises it.
 common_symptoms:
 - headache
 - palpitations
 - elevated-blood-pressure
 red_flags:
-- BP >140/90 on three or more readings in adults under 60
-- BP >150/90 in adults over 60
+- High BP with chest pain, breathlessness, weakness or numbness, trouble speaking, vision change, confusion or a sudden severe
+  headache — emergency care now
+- Repeated home readings of 135/85 or more, or clinic readings of 140/90 or more — see a doctor
+- 180/120 or more without symptoms — rest, recheck, call the doctor the same day
 - uncontrolled hypertension with polypharmacy
-- Uncontrolled hypertension with BP >140/90 (<60 yrs) or >150/90 (>60 yrs)
 - History of MI or acute coronary syndrome
 - uncontrolled-hypertension-on-medication
 related_topics:
@@ -56,7 +57,7 @@ sources:
   location: History (Slide 2)
   quote: 'A 41 year old male, K/C/O Hypertension, on oral medication came to us with the symptoms
     of: 1. No significant symptoms 2. Body Pain 3. Recently diagnosed with High cholesterol'
-version: 3
+version: 4
 status: active
-updated_at: '2026-05-04'
+updated_at: '2026-12-13'
 updated_by: shivani

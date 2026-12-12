@@ -1,0 +1,21 @@
+slug: covid-linked-to-new-hypertension
+statement: 'People were more likely to develop lasting high blood pressure after COVID-19 than after flu:
+  1.5 times if not hospitalised and 2.2 times if hospitalised.'
+evidence_tier: plausible_emerging
+rationale: Zhang 2023, US hospital records. Observational.
+coaching_translation: Ask whether the readings changed after a COVID illness. It helps date the start.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-37602375
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

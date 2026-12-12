@@ -3,20 +3,23 @@ display_name: Essential Hypertension
 aliases:
 - primary hypertension
 - idiopathic hypertension
-summary: Elevated blood pressure (≥140/90 mm Hg) with no discernible secondary cause,
-  accounting for >90% of hypertension cases. Driven by interplay of vascular, hormonal,
-  renal, neurologic, dietary, lifestyle, and environmental factors. Classified into
-  low-, normal-, and high-renin subtypes with distinct pathophysiology and therapeutic
-  implications.
+summary: 'High blood pressure (140/90 or more) with no cause found. The label often means "not found yet":
+  in a Delhi hospital series 8% of people labelled essential had a hidden adrenal cause. The rest usually
+  have several small pushes adding up, such as salt, weight around the waist, poor sleep or snoring, age
+  and family, stress, medicines, air and season. Textbooks sort it by renin level; that sorting has not
+  been shown to pick the right diet or supplement.'
 common_symptoms:
 - elevated-blood-pressure
 - headache
 - dizziness
 red_flags:
-- Stage 2 hypertension (≥160/100 mm Hg) — requires prompt drug intervention
-- Elevated systolic with normal diastolic (isolated systolic) — suggests arteriosclerosis,
-  twofold CV mortality risk
-- Hypertension with renal failure — refer nephrology
+- '180/120 or more with chest pain, breathlessness, weakness, confusion, vision change or severe headache:
+  emergency care now'
+- '160/100 or more on repeated readings: see a doctor promptly'
+- 'High BP that stays up on three medicines, starts before 30, or rises suddenly: doctor looks for a cause'
+- 'High BP with low potassium, or with spells of pounding heart, sweating and headache: doctor'
+- 'Pulses or BP clearly different between the two arms, or a whooshing sound in the ear: doctor'
+- 'High BP with falling kidney function or protein in the urine: kidney doctor'
 related_topics:
 - prehypertension
 - insulin-resistance
@@ -28,18 +31,26 @@ key_mechanisms:
 - raas-activation
 - endothelial-no-insufficiency
 - sodium-volume-retention
-coaching_scope_notes: Coaches may support borderline/mild hypertension with diet,
-  lifestyle, stress reduction, and evidence-based supplements. Stage 2 or drug-resistant
-  hypertension must be referred.
-clinician_scope_notes: Classify by renin subtype to guide therapeutic selection. Rule
-  out secondary causes. Monitor ambulatory BP to exclude white coat hypertension.
+coaching_scope_notes: 'Work in this order. 1) Is it real: right cuff, rested, home readings morning and
+  evening for a week. 2) Ask: mulethi, paracetamol and other painkillers, cold tablets, steroids, the
+  pill, supplements, alcohol, snoring, sleep hours, what changed when it began. 3) One sensible set of
+  checks: creatinine and eGFR over the years, urine albumin, potassium, TSH, HbA1c, aldosterone with renin.
+  4) Then food, salt, sleep, walking and weight at the waist. Do not keep adding tests. Coaches never
+  change medicine.'
+clinician_scope_notes: 'Secondary causes to consider: primary aldosteronism, sleep apnoea, kidney disease,
+  renal artery disease, thyroid disease, cortisol excess, phaeochromocytoma, coarctation, medicines. 24-hour
+  monitoring for white-coat, masked and night-time hypertension.'
 evidence_tier: strong
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: General Considerations
-  quote: More than 90% of cases are classified as essential hypertension—no discernible
-    cause. Essential hypertension groups are based on level of renin.
-version: 2
+  quote: More than 90% of cases are classified as essential hypertension—no discernible cause. Essential
+    hypertension groups are based on level of renin.
+- id: pubmed-40583310
+  location: Delhi series; abstract
+- id: pubmed-32449886
+  location: Abstract
+version: 3
 status: active
-updated_at: '2026-06-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

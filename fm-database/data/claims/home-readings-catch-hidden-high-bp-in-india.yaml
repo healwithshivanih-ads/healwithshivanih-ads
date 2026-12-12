@@ -1,0 +1,31 @@
+slug: home-readings-catch-hidden-high-bp-in-india
+statement: Among 1,578 people treated for hypertension in India, 78% looked controlled in the clinic but
+  only 56% were controlled once home readings were added. In a separate study of 27,472 Indians, 19% had
+  normal clinic but high 24-hour readings.
+evidence_tier: strong
+rationale: GRAND study (Verma 2026) and India ABPM study (Kaul 2020). In a Spanish cohort of 59,124 people,
+  high readings outside the clinic with a normal clinic reading went with a 24% higher risk of death.
+coaching_translation: A good reading at the clinic is not enough. Take two readings each morning and evening
+  for a week, and look at the average. At home, high starts at 135/85.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+- white-coat-hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-42995223
+  location: Abstract
+- id: pubmed-31484988
+  location: Abstract
+- id: pubmed-37156250
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

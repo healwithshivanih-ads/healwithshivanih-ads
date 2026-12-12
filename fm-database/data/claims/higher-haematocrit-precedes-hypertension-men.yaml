@@ -1,0 +1,24 @@
+slug: higher-haematocrit-precedes-hypertension-men
+statement: Men with haematocrit in the top third of the NORMAL range were 1.45 times more likely to develop
+  hypertension than men in the lowest third.
+evidence_tier: plausible_emerging
+rationale: Jae 2014, men followed for years. Association only; no trial shows that lowering it treats
+  blood pressure.
+coaching_translation: A high-normal haematocrit is a reason to ask about snoring, smoking and drinking
+  too little. Never suggest giving blood to treat blood pressure.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-24248088
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

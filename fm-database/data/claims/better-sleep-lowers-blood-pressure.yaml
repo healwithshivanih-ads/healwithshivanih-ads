@@ -1,0 +1,25 @@
+slug: better-sleep-lowers-blood-pressure
+statement: Behavioural sleep programmes lowered systolic blood pressure by about 4.9 mmHg in 12 randomised
+  trials of people who slept badly. Sleeping longer gave the larger fall.
+evidence_tier: plausible_emerging
+rationale: Mostafa 2026, 688 people in the randomised trials. Results varied and only some trials were
+  of good quality.
+coaching_translation: For a short or poor sleeper, an earlier, regular bedtime is real blood pressure
+  work.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- blood-pressure-management
+- sleep-quality
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-41716901
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

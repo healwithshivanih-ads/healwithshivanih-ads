@@ -1,0 +1,26 @@
+slug: inspiratory-muscle-training-lowers-bp
+statement: Short sessions of breathing in against resistance (inspiratory muscle strength training) lowered
+  systolic blood pressure by about 8 mmHg in 12 small studies. A sham-controlled trial also saw a fall
+  on 24-hour readings.
+evidence_tier: plausible_emerging
+rationale: Li 2023 (386 people) and Craighead 2021. Small, short trials.
+coaching_translation: A 5-minute daily trainer is worth a try for someone steady who likes gadgets. It
+  adds to medicine and never replaces it.
+out_of_scope_notes: 'Lung, heart or ear problems, or recent surgery: the doctor clears it first.'
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-37803506
+  location: Meta-analysis; abstract
+- id: pubmed-34184544
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

@@ -1,14 +1,12 @@
 slug: caffeine-cyp1a2-bp-risk
-statement: Regular coffee drinking (5 cups/day for 14–79 days) is linked to persistent
-  increases in systolic and diastolic BP; the effect is most pronounced in individuals
-  with low liver CYP1A2 activity.
-evidence_tier: plausible_emerging
-rationale: Pharmacogenomic interaction between CYP1A2 genotype and caffeine is supported
-  by observational and Mendelian randomisation studies. Population-level BP effect
-  of regular coffee is modest.
-coaching_translation: If coffee seems to spike your blood pressure, genetics may be
-  the reason — some people break down caffeine slowly, making them more sensitive
-  to its BP effects.
+statement: Caffeine raises blood pressure for about three hours after a dose. In people with hypertension
+  the rise was gone after about two weeks of regular intake. Being a slow caffeine metaboliser did not
+  change heart risk from coffee in a UK study of 347,077 people.
+evidence_tier: fm_specific_thin
+rationale: Coffee raises BP for a few hours in people who are not used to it. The idea that slow caffeine
+  metabolisers are harmed by regular coffee has not held up in later, larger studies.
+coaching_translation: Skip coffee and tea for 30 minutes before a reading. There is no need for a caffeine
+  gene test.
 linked_to_topics:
 - essential-hypertension
 linked_to_mechanisms:
@@ -19,9 +17,12 @@ linked_to_supplements: []
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: Therapeutic Considerations / Caffeine
-  quote: Recent research suggests that caffeine is only a problem for those with low
-    liver CYP1A2 activity.
-version: 1
+  quote: Recent research suggests that caffeine is only a problem for those with low liver CYP1A2 activity.
+- id: pubmed-21880846
+  location: Meta-analysis; abstract
+- id: pubmed-30838377
+  location: UK Biobank; abstract
+version: 3
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

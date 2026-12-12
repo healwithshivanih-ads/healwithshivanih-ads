@@ -1,18 +1,19 @@
 slug: lead-exposure-predicts-systolic-diastolic-bp
-statement: Blood lead is a strong and consistent predictor of both systolic and diastolic
-  blood pressure; chelation with DMSA is recommended to increase lead excretion in
-  hypertensives with elevated lead levels.
+statement: Lead exposure is linked to slightly higher blood pressure. The effect per person is small (hypertension
+  odds 1.04 for each 10 µg/g more lead in shin bone). Finding and removing the source is the action; chelation
+  has not been shown to treat blood pressure.
 evidence_tier: plausible_emerging
-rationale: Epidemiological association is well-established; DMSA chelation for hypertension
-  is recommended in FM literature but lacks large RCT evidence.
-coaching_translation: If blood pressure is hard to control, heavy metal exposure (especially
-  lead) may be contributing — testing and appropriate chelation can help.
+rationale: 'Navas-Acien 2008 pooled eight bone-lead studies. Background levels in India are high: a 2018
+  review of nine states put the average non-occupational adult near 7.5 µg/dL. In TACT2 (2024) chelation
+  lowered blood lead but did not reduce heart events.'
+coaching_translation: 'If lead is raised, look for where it comes from: loose turmeric, brass or cheap
+  aluminium pots, old paint and renovation dust, Ayurvedic metal (bhasma) medicines. It is unlikely to
+  be the whole reason for high blood pressure.'
 caveats:
-- DMSA chelation is a clinical intervention requiring medical supervision.
-- Bone (tibial) lead measurement is more informative for cumulative exposure than
-  blood lead alone.
-out_of_scope_notes: Chelation protocol is clinician scope; coach role is to flag elevated
-  lead history and refer.
+- Chelation, including provoked urine testing, is a doctor’s decision and is not a blood pressure treatment.
+- A raised lead level does not prove lead is causing the blood pressure.
+out_of_scope_notes: Chelation protocol is clinician scope; coach role is to flag elevated lead history
+  and refer.
 linked_to_topics:
 - essential-hypertension
 linked_to_mechanisms:
@@ -21,10 +22,16 @@ linked_to_supplements: []
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: Etiology / Therapeutic Approach
-  quote: Blood Pb is a strong and consistent predictor of both systolic and diastolic
-    BP. Check for Pb (oral dimercaptosuccinic acid [DMSA] challenge best for body
-    load) and if elevated, put on an appropriate chelation protocol.
-version: 1
+  quote: Blood Pb is a strong and consistent predictor of both systolic and diastolic BP. Check for Pb
+    (oral dimercaptosuccinic acid [DMSA] challenge best for body load) and if elevated, put on an appropriate
+    chelation protocol.
+- id: pubmed-18414090
+  location: Meta-analysis; abstract
+- id: pubmed-30273869
+  location: Indian blood-lead meta-analysis; abstract
+- id: pubmed-39141382
+  location: TACT2 randomised trial; abstract
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

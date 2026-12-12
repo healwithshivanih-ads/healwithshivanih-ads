@@ -1,13 +1,11 @@
 slug: diaphragmatic-breathing-lowers-bp
-statement: Regular slow diaphragmatic breathing (six breaths per minute) and guided
-  device-assisted breathing (RESPeRATE, 15 min/day) reduce systolic BP by ~10 mm Hg
-  and diastolic BP by ~3.6 mm Hg.
-evidence_tier: plausible_emerging
-rationale: Supported by clinical trial data on RESPeRATE device; baroreflex and autonomic
-  mechanisms are plausible. Effect size is modest but clinically meaningful at population
-  level.
-coaching_translation: Practicing slow, deep belly breathing every day — about 6 breaths
-  per minute — can measurably lower blood pressure.
+statement: Slow diaphragmatic breathing is claimed to lower BP by about 10/3.6 mmHg with a guided device.
+  Blinded trials against music or a sham device did not confirm this.
+evidence_tier: fm_specific_thin
+rationale: The original figure came from unblinded work. The pooled blinded trials were null (Landman
+  2014).
+coaching_translation: Slow belly breathing is good for calm. It is not a blood pressure treatment on its
+  own.
 linked_to_topics:
 - essential-hypertension
 - white-coat-hypertension
@@ -19,9 +17,11 @@ linked_to_supplements: []
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: Lifestyle and Dietary Factors / Stress
-  quote: When used for 15 minutes daily, it can help reduce BP—systolic BP by 10.0
-    mm Hg and diastolic BP by 3.6 mm Hg.
-version: 1
+  quote: When used for 15 minutes daily, it can help reduce BP—systolic BP by 10.0 mm Hg and diastolic
+    BP by 3.6 mm Hg.
+- id: pubmed-25222103
+  location: Individual-patient meta-analysis; abstract
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani
