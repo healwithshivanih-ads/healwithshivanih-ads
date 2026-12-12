@@ -60,9 +60,11 @@ function PersonFields({ id, p, set }: { id: string; p: Person; set: (p: Person) 
   );
 }
 
-export function OrderForm({ test, minDate, prices }: { test: boolean; minDate: string; prices: Record<Kind, Record<1 | 2, number>> }) {
-  const [kind, setKind] = useState<Kind>("standard");
-  const [two, setTwo] = useState(false);
+export function OrderForm({ test, minDate, prices, initialKind = "standard", initialTwo = false }: {
+  test: boolean; minDate: string; prices: Record<Kind, Record<1 | 2, number>>; initialKind?: Kind; initialTwo?: boolean;
+}) {
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [two, setTwo] = useState(initialTwo);
   const [a, setA] = useState<Person>(EMPTY);
   const [b, setB] = useState<Person>(EMPTY);
   const [visit, setVisit] = useState({ address: "", pincode: "", preferred_date: "", preferred_slot: "morning", notes: "" });

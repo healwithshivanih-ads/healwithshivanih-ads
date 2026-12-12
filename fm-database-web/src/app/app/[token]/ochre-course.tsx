@@ -29,11 +29,13 @@ import {
   pause,
   play,
   PLAYBACK_RATES,
+  preferredLang,
   preferredRate,
   preferredVersion,
   savedPosition,
   seek,
   setPendingVersion,
+  setPreferredLang,
   setPreferredVersion,
   setRate,
   skip,
@@ -182,13 +184,17 @@ function usePlayer() {
   return useSyncExternalStore(subscribePlayer, getPlayerState, getPlayerState);
 }
 
-function toPlayerTrack(course: AppCourse, t: AppCourseTrack): PlayerTrack {
+/** The player's view of a track. Hindi asked for and recorded: the Hindi file
+ *  (its own rev, so its own offline copy and resume point); otherwise English. */
+function toPlayerTrack(course: AppCourse, t: AppCourseTrack, lang: "en" | "hi" = "en"): PlayerTrack {
+  const hi = lang === "hi" && !!t.hi;
   return {
     courseSlug: course.slug,
     id: t.id,
     title: t.title,
     subtitle: t.subtitle,
-    rev: t.rev,
+    rev: hi && t.hi ? t.hi.rev : t.rev,
+    ...(hi ? { lang: "hi" as const } : {}),
     kind: t.kind,
     ...(t.image ? { artwork: t.image.square } : {}),
   };
@@ -676,6 +682,8 @@ export function CourseHelpScreen({ openRefund }: { openRefund?: () => void }) {
 
       <CourseFocusCard mode="change" />
 
+      <AudioLanguageCard />
+
       <div className="cg-card">
         <h2 className="cg-h2">Listening safely</h2>
         <p className="cg-p">{course.safety}</p>
@@ -695,6 +703,34 @@ export function CourseHelpScreen({ openRefund }: { openRefund?: () => void }) {
           </button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Hindi is audio only: the screens and texts stay in English (Shivani, 12 Dec 2026). */
+function AudioLanguageCard() {
+  const { course } = useCourse();
+  const [lang, setLang] = useState<"en" | "hi">(() => preferredLang());
+  const inHindi = course.tracks.filter((t) => t.hi).map((t) => t.title);
+  if (inHindi.length === 0) return null;
+  return (
+    <div className="cg-card">
+      <h2 className="cg-h2">Audio language</h2>
+      <Seg
+        label="Listen in"
+        value={lang}
+        options={[
+          { v: "en" as const, l: "English" },
+          { v: "hi" as const, l: "हिन्दी" },
+        ]}
+        onChange={(l) => {
+          setLang(l);
+          setPreferredLang(l);
+        }}
+      />
+      <p className="cg-m" style={{ margin: 0 }}>
+        In Hindi so far: {inHindi.join(", ")}. Everything else plays in English until its Hindi recording is ready.
+      </p>
     </div>
   );
 }
@@ -754,6 +790,7 @@ export function CoursePlayerOverlay({
   const p = usePlayer();
   const [preferred, setVersion] = useState<CourseVersion>(() => preferredVersion());
   const [rate, setRateState] = useState<number>(() => preferredRate());
+  const [lang, setLangState] = useState<"en" | "hi">(() => preferredLang());
   // The intros exist in one version only.
   const version: CourseVersion = t?.voiceOnly ? "voice" : preferred;
   const [offline, setOffline] = useState<"no" | "yes" | "saving">("no");
@@ -780,8 +817,8 @@ export function CoursePlayerOverlay({
       /* private mode: it simply shows in full each time */
     }
   }, [safetyKey]);
-  const pt = t ? toPlayerTrack(course, t) : null;
-  const isThis = !!pt && p.track?.id === pt.id;
+  const pt = t ? toPlayerTrack(course, t, lang) : null;
+  const isThis = !!pt && p.track?.id === pt.id && (p.track?.lang ?? "en") === (pt.lang ?? "en");
   // This session's intro is playing ahead of it.
   const introPlaying = !!pt && p.introFor?.id === pt.id;
   const live = isThis || introPlaying;
@@ -795,7 +832,7 @@ export function CoursePlayerOverlay({
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackId, version]);
+  }, [trackId, version, lang]);
 
   const playingHere = (p.track?.id === trackId || p.introFor?.id === trackId) && p.playing;
   useEffect(() => {
@@ -822,7 +859,7 @@ export function CoursePlayerOverlay({
 
   const resumeAt = live ? p.current : savedPosition(pt, version);
   // While an intro is loading its length isn't known yet: show the intro's, not the session's.
-  const duration = live && p.duration ? p.duration : (introPlaying && introTrack ? introTrack.minutes.voice : t.minutes[version]) * 60;
+  const duration = live && p.duration ? p.duration : (introPlaying && introTrack ? introTrack.minutes.voice : (pt.lang === "hi" && t.hi ? t.hi.minutes : t.minutes)[version]) * 60;
   const start = () => {
     if (introPlaying || (isThis && p.version === version)) {
       void play();
@@ -830,7 +867,7 @@ export function CoursePlayerOverlay({
     }
     // First play of a week's session on this phone: the intro first.
     if (introTrack && !t.listened && !introSeen(pt) && savedPosition(pt, version) === 0) {
-      void playWithIntro(toPlayerTrack(course, introTrack), pt, version);
+      void playWithIntro(toPlayerTrack(course, introTrack, lang), pt, version);
       return;
     }
     void load(pt, version, { autoplay: true });
@@ -841,6 +878,11 @@ export function CoursePlayerOverlay({
     if (introPlaying) setPendingVersion(v);
     else if (isThis) void load(pt, v, { autoplay: p.playing });
   };
+  const switchLang = (l: "en" | "hi") => {
+    setLangState(l);
+    setPreferredLang(l);
+    if (isThis) void load(toPlayerTrack(course, t, l), version, { autoplay: p.playing });
+  };
   const changeRate = (r: number) => {
     setRateState(r);
     setRate(r);
@@ -849,7 +891,7 @@ export function CoursePlayerOverlay({
     const res = await fetch("/api/app-course", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, action: "audio", course: course.slug, track: t.id, version }),
+      body: JSON.stringify({ token, action: "audio", course: course.slug, track: t.id, version, ...(pt.lang ? { lang: pt.lang } : {}) }),
     });
     const j = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; error?: string };
     if (!j.ok || !j.url) throw new Error(j.error || "Audio is not available right now.");
@@ -857,7 +899,7 @@ export function CoursePlayerOverlay({
   };
   const context =
     t.kind === "session" ? `Week ${t.week} session` : t.kind === "intro" ? `Week ${t.week} reading` : t.kind === "flare" ? "For a bad moment" : "Any time";
-  const minutes = t.minutes[version];
+  const minutes = (pt.lang === "hi" && t.hi ? t.hi.minutes : t.minutes)[version];
 
   const photo =
     t.image ?? introTrack?.image ?? (t.kind === "intro" ? course.tracks.find((x) => x.introId === t.id)?.image : null) ?? null;
@@ -948,6 +990,19 @@ export function CoursePlayerOverlay({
             />
           )}
           {!t.voiceOnly && version === "music" && <p className="cg-m cg-hint">Prefer only the voice? Switch to Voice only.</p>}
+          {t.hi ? (
+            <Seg
+              label="Language"
+              value={lang}
+              options={[
+                { v: "en" as const, l: "English" },
+                { v: "hi" as const, l: "हिन्दी" },
+              ]}
+              onChange={switchLang}
+            />
+          ) : (
+            lang === "hi" && <p className="cg-m cg-hint">This one plays in English for now.</p>
+          )}
           <Seg label="Speed" value={rate} options={PLAYBACK_RATES.map((r) => ({ v: r as number, l: `${r}×` }))} onChange={changeRate} />
           {offlineSupported() && (
             <div className="cg-seg-row">

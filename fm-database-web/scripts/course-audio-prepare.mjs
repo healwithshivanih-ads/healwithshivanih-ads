@@ -42,14 +42,22 @@ const TRACKS = [
   { id: "s5", rev: "d2", dir: "05-stress-shield", music: "The stress shield - session 5 (with music, draft 2).m4a", voice: "The stress shield - session 5 (voice only, draft 1).m4a" },
   { id: "s6", rev: "d2", dir: "06-eating-with-ease", music: "Eating with ease - session 6 (with music, draft 2).m4a", voice: "Eating with ease - session 6 (voice only, draft 1).m4a" },
   // s7 d3 (12 Dec 2026): three lines re-voiced so it also works as the 2nd session (acidity focus).
-  { id: "s7", rev: "d3", dir: "07-cool-calm-chest", music: "Cool calm chest - session 7 (with music, draft 4 new lines, clone).m4a", voice: "Cool calm chest - session 7 (voice only, draft 4 new lines, clone).m4a" },
+  // s7 d4 (12 Dec 2026): d3 plus time to breathe after the breathing lines.
+  { id: "s7", rev: "d4", dir: "07-cool-calm-chest", music: "Cool calm chest - session 7 (with music, draft 5 clone, breathing paced).m4a", voice: "Cool calm chest - session 7 (voice only, draft 5 clone, breathing paced).m4a" },
   { id: "s8", rev: "d2", dir: "08-going-forward", music: "Your calm gut going forward - session 8 (with music, draft 2).m4a", voice: "Your calm gut going forward - session 8 (voice only, draft 1).m4a" },
   { id: "daily", rev: "d2", dir: "00-daily-practice", music: "Daily practice (draft 2, with music).m4a", voice: "Daily practice (draft 1).m4a" },
   { id: "night", rev: "d2", dir: "00b-night-practice", music: "Night practice (with music, draft 2).m4a", voice: "Night practice (voice only, draft 1).m4a" },
   { id: "flare", rev: "d3", dir: "09-flare-up", music: "Flare-up (with music, draft 3).m4a", voice: "Flare-up (voice only, draft 2).m4a" },
   { id: "daily-short", rev: "d2", dir: "00c-short-daily", music: "Short daily practice (with music, draft 2).m4a", voice: "Short daily practice (voice only, draft 1).m4a" },
   // The 8 weekly intros (the readings, voiced): voice only.
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `r${n}`, rev: "d1", dir: "10-weekly-readings", voice: `Week ${n} reading (draft 1).m4a` })),
+  // r1 d2 (12 Dec 2026): 3.5 s to breathe out after "take one slow breath out before the first bite".
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+    n === 1
+      ? { id: "r1", rev: "d2", dir: "10-weekly-readings", voice: "Week 1 reading (draft 2 breath paced).m4a" }
+      : { id: `r${n}`, rev: "d1", dir: "10-weekly-readings", voice: `Week ${n} reading (draft 1).m4a` },
+  ),
+  // Hindi recordings (audio only; the app's screens stay English). Key: <rev>/<track>-hi-<version>.m4a.
+  { id: "r1", rev: "h1", lang: "hi", dir: "10-weekly-readings", voice: "Week 1 reading (Hindi, draft 1).m4a" },
 ];
 
 const only = typeof args.only === "string" ? new Set(args.only.split(",")) : null;
@@ -69,7 +77,7 @@ for (const t of TRACKS) {
       process.exitCode = 1;
       continue;
     }
-    const key = `calm-gut/${t.rev}/${t.id}-${v}.m4a`;
+    const key = `calm-gut/${t.rev}/${t.id}${t.lang ? `-${t.lang}` : ""}-${v}.m4a`;
     const dest = path.join(OUT, key);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-vn", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", dest]);
