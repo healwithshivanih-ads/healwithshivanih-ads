@@ -158,7 +158,10 @@ export const CALM_GUT: CourseDef = {
       title: "Cool, calm chest",
       subtitle: "Session 7 · acidity and reflux",
       minutes: { music: 24, voice: 24 },
-      rev: "d2",
+      // d3, 12 Dec 2026: three lines re-voiced (same clone) so the session also works when it
+      // plays second for an acidity focus: "Welcome back. Today, we move a little higher…",
+      // "And that sensitivity can be turned down.", "Now, imagine a quiet room inside you…".
+      rev: "d3",
       safetyExtra:
         "Trouble or pain swallowing, vomiting blood, black stools or chest pain need a doctor first (chest pain can be the heart). Don't stop acidity tablets on your own.",
       ...weekReading(7),
