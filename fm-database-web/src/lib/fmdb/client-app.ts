@@ -341,6 +341,8 @@ import { clientDiaryView, diaryDisplay, parseDiaryConfig, type ClientDiaryView }
 import { diaryGentle } from "./food-diary-balance";
 import { diaryEstimate, gramsByDate } from "./food-diary-estimate";
 import { loadDiary } from "./food-diary-store";
+import { bpPhase, parseBpTracking, type ClientBpView } from "./bp-tracking";
+import { loadBp } from "./bp-store";
 import { loadSupply } from "./supply-store";
 import { loadMenuSwaps } from "./menu-swaps-store";
 import { DOWS, swapKey } from "./menu-swaps";
@@ -1687,6 +1689,8 @@ export interface ClientAppData {
    *  coach correction or an AI reading (see clientDiaryView). Absent on the
    *  discovery / guided tiers. */
   foodDiary?: ClientDiaryView | null;
+  /** Blood-pressure readings with their times, and the coach's ask for them. */
+  bp?: ClientBpView;
   /** The day's nutrient target in grams (day-targets.ts), new app only and
    *  only while menu grams are on. */
   dayTargets?: DayTargets | null;
@@ -6386,6 +6390,11 @@ export async function loadClientAppData(
   // The view gets the client record for her diet / allergies (the end-of-diary
   // swap) and the gentle rule; grams are computed ONLY when the coach switched
   // them on and the client is not a gentle one (diaryDisplay).
+  const bpAsk = parseBpTracking(client.bp_tracking);
+  const bp: ClientBpView = {
+    tracking: bpAsk && bpPhase(bpAsk, tzTodayYmd(appTz)) !== "finished" ? { start: bpAsk.start, days: bpAsk.days } : null,
+    readings: loadBp(clientId).slice(-60),
+  };
   const diaryCfg = parseDiaryConfig(client.food_diary);
   let foodDiary: ClientDiaryView | null = null;
   if (diaryCfg) {
@@ -7015,6 +7024,7 @@ export async function loadClientAppData(
     body,
     reminders,
     foodDiary,
+    bp,
     supply: loadSupply(clientId),
     dayTargets: macroLookup && sqShell === "v2" ? await loadDayTargets(client, clientId, week, asStr(nutrition.pattern)) : null,
   };

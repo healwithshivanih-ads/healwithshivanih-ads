@@ -32,6 +32,7 @@ import {
 } from "./sq-day";
 import { SqAskBox } from "./sq-ask-ui";
 import { SqDiaryCard, type SqDiaryState } from "./sq-diary";
+import { SqBpCard, type SqBpState } from "./sq-bp";
 import { SqStartCard } from "./sq-start";
 import { leftWords, lowRows, travellingNow, tripDates } from "./sq-everything";
 import { SqIcon, type SqSheet } from "./sq-ui";
@@ -65,6 +66,8 @@ export interface SqHomeProps {
   open: (s: SqSheet) => void;
   /** the food diary, while the coach has one running (sq-diary.tsx) */
   diary?: SqDiaryState;
+  /** blood pressure, while the coach has asked for readings (sq-bp.tsx) */
+  bp?: SqBpState;
   /** the day row and tomorrow's prep line, drawn under the greeting */
   dayRow?: ReactNode;
   /** the return card has been put away today */
@@ -258,6 +261,17 @@ export function SqHome(p: SqHomeProps) {
     <>
       {head}
       {p.maint?.top}
+
+      {/* first on the screen: the reminder opens here, and it is one minute */}
+      {p.ready && p.bp?.tracking && (
+        <SqBpCard
+          bp={p.bp}
+          token={p.data.token}
+          today={new Date().toLocaleDateString("en-CA")}
+          hour={new Date().getHours()}
+          onRemind={() => p.open({ k: "remind" })}
+        />
+      )}
 
       {showReturnCard(sq?.daysSinceLastOpen) && !p.returnDismissed && (
         <section className="sq-card sq-welcome">

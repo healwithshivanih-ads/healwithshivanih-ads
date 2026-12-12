@@ -17,6 +17,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAppToken } from "@/lib/server-actions/letter-token";
 import { runShim } from "@/lib/fmdb/shim";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
+import { clientNow, saveBp } from "@/lib/fmdb/bp-store";
+import { bpPlausible } from "@/lib/fmdb/bp-tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -53,20 +55,38 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid or expired link" }, { status: 401 });
   }
 
+  const sys = num(body.bp_systolic);
+  const dia = num(body.bp_diastolic);
+  if (sys != null && dia != null && !bpPlausible(sys, dia)) {
+    return NextResponse.json({ ok: false, error: "that blood pressure does not look right" }, { status: 400 });
+  }
+
   try {
     const out = (await runShim("save-app-body.py", {
       client_id: lookup.client_id,
+      date: clientNow(lookup.client_id).date,
       weight_kg: num(body.weight_kg),
       waist_cm: num(body.waist_cm),
       hip_cm: num(body.hip_cm),
-      bp_systolic: num(body.bp_systolic),
-      bp_diastolic: num(body.bp_diastolic),
+      bp_systolic: sys,
+      bp_diastolic: dia,
       mood_score: moodNum(body.mood_score),
     })) as { ok?: boolean; measured_on?: string; error?: string };
     if (!out.ok) {
       return NextResponse.json({ ok: false, error: out.error ?? "save failed" }, { status: 400 });
     }
-    return NextResponse.json({ ok: true, measured_on: out.measured_on });
+    // Every reading is kept with its time (bp-tracking.ts); the snapshot above
+    // holds one figure per day.
+    const bp =
+      sys != null && dia != null
+        ? saveBp(lookup.client_id, {
+            sys,
+            dia,
+            slot: body.bp_slot === "am" || body.bp_slot === "pm" ? body.bp_slot : undefined,
+            id: typeof body.bp_id === "string" ? body.bp_id : undefined,
+          })
+        : null;
+    return NextResponse.json({ ok: true, measured_on: out.measured_on, bp });
   } catch (err) {
     console.error("[app-body] save failed:", err);
     return NextResponse.json({ ok: false, error: "save failed" }, { status: 500 });

@@ -239,6 +239,9 @@ _APP_CLIENT_KEYS = (
     # Mac never opens in the app. Its `focus` is the coach's own note and is
     # stripped below.
     "food_diary",
+    # The coach's morning + evening blood pressure ask (bp-tracking.ts): the
+    # Today card on Fly reads it.
+    "bp_tracking",
 )
 
 # Coach-only fields stripped from the plan before it reaches the public Fly box —
@@ -817,6 +820,56 @@ def _mirror_food_diary(sdir: Path, auth_person: Path) -> "tuple[int, list[str]]"
     return copied, errors
 
 
+def _mirror_bp(yaml, sdir: Path, auth_person: Path) -> int:
+    """Blood-pressure readings (src/lib/fmdb/bp-tracking.ts). Fly → Mac by
+    union of lines, so a re-staged (shorter) Fly file never loses history; the
+    Mac's copy goes back only when Fly has none. Then each day's figure on the
+    record becomes that day's AVERAGE: the snapshot holds one value per date,
+    and _mirror_self_logged_vitals alone would keep the morning's for ever.
+    Only `client_app` snapshots are touched, never a lab's or the coach's."""
+    name = "_bp.fly.jsonl"
+    src, dest = sdir / name, auth_person / name
+    changed = _merge_jsonl(src, dest, key=None) if src.exists() else 0
+    if not dest.exists():
+        return changed
+    if not src.exists():
+        shutil.copy2(dest, src)
+
+    newest: dict = {}
+    for ln in dest.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(ln)
+            if r["id"] not in newest or str(r["ts"]) >= str(newest[r["id"]]["ts"]):
+                newest[r["id"]] = r
+        except (ValueError, KeyError, TypeError):
+            continue
+    days: dict = {}
+    for r in newest.values():
+        days.setdefault(r.get("date"), []).append(r)
+
+    person = auth_person / "client.yaml"
+    local = yaml.safe_load(person.read_text()) or {}
+    dirty = False
+    for s in local.get("health_snapshots") or []:
+        if not isinstance(s, dict) or s.get("source") != "client_app" or str(s.get("date")) not in days:
+            continue
+        rs = days[str(s["date"])]
+        m = s.get("measurements") if isinstance(s.get("measurements"), dict) else {}
+        want = {
+            "bp_systolic": float(int(sum(r["sys"] for r in rs) / len(rs) + 0.5)),
+            "bp_diastolic": float(int(sum(r["dia"] for r in rs) / len(rs) + 0.5)),
+        }
+        if any(m.get(k) != v for k, v in want.items()):
+            s["measurements"] = {**m, **want}
+            dirty = True
+    if dirty:
+        tmp = person.with_suffix(f".tmp-{os.getpid()}")
+        tmp.write_text(yaml.safe_dump(local, sort_keys=False, allow_unicode=True))
+        tmp.replace(person)
+        changed = 1
+    return changed
+
+
 def _mirror_supply(sdir: Path, auth_person: Path) -> "tuple[int, list[str]]":
     """Fly → Mac only: _supply.<host>.jsonl, the client's own order/arrival taps
     (src/lib/fmdb/supply.ts). Append-only per host, so a bigger copy is newer.
@@ -1272,6 +1325,11 @@ def _refresh(yaml, auth: Path, stag: Path) -> dict:
                 )
             except Exception as e:
                 out["errors"].append(f"{client_id} vitals-mirror: {e}")
+            # After the vitals: it averages the day those just created.
+            try:
+                out["checkins_mirrored"] += _mirror_bp(yaml, sdir, auth_person)
+            except Exception as e:
+                out["errors"].append(f"{client_id} bp-mirror: {e}")
 
         # plan revoked / superseded → purge the app artifacts from Fly
         if plan_slug and not _published_files(auth, plan_slug):

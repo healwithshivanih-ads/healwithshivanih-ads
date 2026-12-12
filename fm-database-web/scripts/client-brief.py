@@ -452,6 +452,11 @@ def build(root: Path, needle: str, today: dt.date) -> dict:
                 {k: c["food_diary"].get(k) for k in ("start", "days", "status")}
                 if isinstance(c.get("food_diary"), dict) and c["food_diary"].get("status") == "active" else None
             ),
+            # Morning + evening blood pressure the coach asked for (bp-tracking.ts).
+            "bp_tracking": (
+                {k: str(c["bp_tracking"].get(k)) for k in ("start", "days", "status")}
+                if isinstance(c.get("bp_tracking"), dict) else None
+            ),
             "last_coach_session": last_session,
             "labs_on_file_dates": lab_dates[-3:],
             "labs_flagged": flagged,
@@ -548,6 +553,9 @@ def render(b: dict, full: bool = False) -> str:
                      + (f"; slipped: {', '.join(ci['slipped'])}" if ci["slipped"] else ""))
     if r["last_msq"]:
         lines.append(f"- last MSQ {r['last_msq']['date']}: total {r['last_msq']['total']}")
+    if r.get("bp_tracking"):
+        bt = r["bp_tracking"]
+        lines.append(f"- BP tracking: {bt['days']} days from {bt['start']} ({bt['status']}); readings on the Record tab")
     if r.get("food_diary_running"):
         fr = r["food_diary_running"]
         lines.append(f"- food diary OPEN: {fr.get('days')} days from {fr.get('start')}")

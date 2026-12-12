@@ -29,7 +29,8 @@ Reads JSON from stdin:
   "hip_cm":    number | null,
   "bp_systolic": number | null,
   "bp_diastolic": number | null,
-  "mood_score": number | null   # integer 1-5
+  "mood_score": number | null,  # integer 1-5
+  "date": "YYYY-MM-DD" | null   # the client's own day; UTC today if absent
 }
 
 Writes JSON to stdout: {"ok": bool, "measured_on": str?, "error": str?}
@@ -122,7 +123,15 @@ def main() -> int:
         json.dump({"ok": False, "error": "client.yaml is not a mapping"}, sys.stdout)
         return 1
 
+    # The client's own calendar day, when the caller knows it: UTC is still
+    # yesterday in India until 5:30 am. Ignored if more than a day off.
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    try:
+        own = datetime.strptime(str(payload.get("date") or ""), "%Y-%m-%d").date()
+        if abs((own - datetime.now(timezone.utc).date()).days) <= 1:
+            today = own.isoformat()
+    except ValueError:
+        pass
     now_iso = datetime.now(timezone.utc).isoformat()
 
     meas = data.get("measurements")
