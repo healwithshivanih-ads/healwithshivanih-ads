@@ -20,8 +20,8 @@
  * circle keeps its size and deepens in colour instead (CSS, app.css). Space or
  * Enter works like pressing; the cue is announced once per phase.
  *
- * Nothing here is saved, and there is nothing to buy or join. All wording is
- * DRAFT (CALM_GUT_BREATHE in course-readings.ts) until Shivani approves it.
+ * Nothing here is saved, and there is nothing to buy or join. All wording lives
+ * in CALM_GUT_BREATHE (course-readings.ts), approved by Shivani 12 Dec 2026.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,7 +43,7 @@ type Count = (typeof BREATH_COUNTS)[number];
 
 type Phase = "ready" | "in" | "full" | "out" | "rest" | "done";
 
-/* DRAFT cue lines, one per phase (announced to screen readers once each). */
+/* Cue lines, one per phase (announced to screen readers once each). */
 const CUE: Record<Phase, string> = {
   ready: "Press and hold the circle as you breathe in.",
   in: "Breathe in, slowly…",

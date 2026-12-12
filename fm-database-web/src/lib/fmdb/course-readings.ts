@@ -45,8 +45,8 @@ export const CALM_GUT_READINGS: Record<number, { title: string; text: string }> 
 /**
  * Slow breathing (course-breathe.tsx): the "any time" hold-to-breathe circle.
  *
- * DRAFT WORDING, 12 Dec 2026: every line below waits for Shivani's approval,
- * line by line. Facts come only from the checked list (SCIENCE-SOURCES.md,
+ * WORDING APPROVED by Shivani, 12 Dec 2026 (PR #316). Change a line only
+ * with her approval. Facts come only from the checked list (SCIENCE-SOURCES.md,
  * section 7): Bonaz 2018, Zaccaro 2018, Liu 2013. Do NOT add a line saying
  * this exercise, the app or Calm Gut raises HRV or eases gut symptoms: that
  * is not shown. The one Calm Gut claim stays "may ease bloating, discomfort
@@ -54,27 +54,27 @@ export const CALM_GUT_READINGS: Record<number, { title: string; text: string }> 
  * no buy or join links (Play forbids pointing to outside payment).
  */
 export const CALM_GUT_BREATHE = {
-  /** DRAFT. Today row and Sessions "Any time" line. */
+  /** Today row and Sessions "Any time" line. */
   rowLabel: "Any time",
   rowTitle: "Slow breathing, about a minute",
   rowMeta: "Hold the circle as you breathe in, let go as you breathe out",
-  /** DRAFT. Screen heading and how-to. */
+  /** Screen heading and how-to. */
   title: "Slow breathing",
   intro:
     "Hold the circle as you breathe in, for about 4 seconds. Let go and breathe out for about 6. That's about six breaths a minute.",
-  /** DRAFT. The why, three checked facts. */
+  /** The why, three checked facts. */
   whyTitle: "Why slow breathing",
   why: [
     "The vagus nerve is the main line between your gut and your brain. About 80% of its fibres carry messages from the body up to the brain.",
     "Studies find that breathing slower than 10 breaths a minute raises heart-rate variability (HRV) and brings a feeling of calm.",
     "People with IBS tend to have lower vagal activity.",
   ],
-  /** DRAFT. What this is not. */
+  /** What this is not. */
   honest:
     "This is not a treatment, and it isn't shown to change your HRV or your gut symptoms. It's a calm minute you can take any time.",
   /** Plain-text citations, no links. */
   sources:
     "Bonaz and others, 2018, Frontiers in Neuroscience. Zaccaro and others, 2018, Frontiers in Human Neuroscience. Liu and others, 2013, Journal of Digestive Diseases.",
-  /** DRAFT. End of the breaths. */
+  /** End of the breaths. */
   done: "Notice how you feel now. Come back to this whenever you like.",
 } as const;
