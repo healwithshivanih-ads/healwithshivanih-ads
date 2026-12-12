@@ -723,7 +723,9 @@ function AudioLanguageCard() {
         }}
       />
       <p className="cg-m" style={{ margin: 0 }}>
-        In Hindi so far: {inHindi.join(", ")}. Everything else plays in English until its Hindi recording is ready.
+        {inHindi.length === course.tracks.length
+          ? "Every recording plays in the language you choose. The screens stay in English."
+          : `In Hindi so far: ${inHindi.join(", ")}. Everything else plays in English until its Hindi recording is ready.`}
       </p>
     </div>
   );
