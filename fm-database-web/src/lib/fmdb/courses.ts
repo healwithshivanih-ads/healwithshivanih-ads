@@ -22,6 +22,9 @@ import { CALM_GUT_READINGS } from "./course-readings";
  *  that week's session the first time, and on its own from the card. */
 export type CourseTrackKind = "session" | "practice" | "flare" | "intro";
 export type CourseVersion = "music" | "voice";
+/** Audio language. Only the audio changes: every screen and text stays in English
+ *  (Shivani, 12 Dec 2026). A track without a Hindi recording plays in English. */
+export type CourseLang = "en" | "hi";
 
 export interface CourseTrackDef {
   /** Stable id: s1..s8, daily, night, flare. Used in keys, logs and URLs. */
@@ -40,6 +43,9 @@ export interface CourseTrackDef {
   minutes: { music: number; voice: number };
   /** Bump when the audio file is replaced. */
   rev: string;
+  /** The Hindi recording, when there is one: its own rev (h1, h2 …) and length.
+   *  Key: `<course>/<hi.rev>/<track>-hi-<version>.m4a`. */
+  hi?: { rev: string; minutes: { music: number; voice: number } };
   /** Extra on-screen safety text for this track, after the general line. */
   safetyExtra?: string;
   /** The week's 2-minute reading (sessions and intros); null for the rest. */
@@ -138,6 +144,8 @@ export const CALM_GUT: CourseDef = {
         minutes: { music: 2, voice: 2 },
         // r1 d2, 12 Dec 2026: 3.5 s to breathe out after "take one slow breath out before the first bite".
         rev: n === 1 ? "d2" : "d1",
+        // Hindi (12 Dec 2026): week 1 first, approved by Shivani after listening.
+        ...(n === 1 ? { hi: { rev: "h1", minutes: { music: 2, voice: 2 } } } : {}),
         voiceOnly: true,
         reading: CALM_GUT_READINGS[n].text,
         readingTitle: CALM_GUT_READINGS[n].title,
@@ -156,9 +164,13 @@ export function getCourseTrack(course: CourseDef, id: string): CourseTrackDef | 
   return course.tracks.find((t) => t.id === id) ?? null;
 }
 
-/** Object key for one track version: `calm-gut/d1/s3-music.m4a`. */
-export function courseAudioKey(course: CourseDef, track: CourseTrackDef, version: CourseVersion): string {
-  return `${course.slug}/${track.rev}/${track.id}-${track.voiceOnly ? "voice" : version}.m4a`;
+/** Object key for one track version: `calm-gut/d1/s3-music.m4a`, or the Hindi
+ *  recording `calm-gut/h1/r1-hi-voice.m4a`. Hindi asked for a track that has none
+ *  gets the English file. */
+export function courseAudioKey(course: CourseDef, track: CourseTrackDef, version: CourseVersion, lang: CourseLang = "en"): string {
+  const v = track.voiceOnly ? "voice" : version;
+  if (lang === "hi" && track.hi) return `${course.slug}/${track.hi.rev}/${track.id}-hi-${v}.m4a`;
+  return `${course.slug}/${track.rev}/${track.id}-${v}.m4a`;
 }
 
 /** Whole days from start to today (both YYYY-MM-DD); negative before start. */

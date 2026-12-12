@@ -33,6 +33,8 @@ export interface PlayerTrack {
   title: string;
   subtitle: string;
   rev: string;
+  /** "hi" when this is the Hindi recording (rev is then the Hindi rev). */
+  lang?: "hi";
   /** "intro" tracks keep no resume position and never count as a listen. */
   kind?: string;
   /** Square lock-screen picture (her week photo); the app icon when absent. */
@@ -102,7 +104,8 @@ function todayLocal(): string {
   return new Date().toLocaleDateString("en-CA");
 }
 function posKey(t: PlayerTrack, v: CourseVersion) {
-  return `ochre.course.pos.${clientKey}.${t.courseSlug}.${t.id}.${v}`;
+  // The Hindi recording has its own timeline, so its own resume position.
+  return `ochre.course.pos.${clientKey}.${t.courseSlug}.${t.id}.${v}${t.lang === "hi" ? ".hi" : ""}`;
 }
 function playedKey(t: PlayerTrack, v: CourseVersion) {
   // Per day: listening to half today and half tomorrow is two half-listens.
@@ -153,6 +156,14 @@ export function preferredVersion(): CourseVersion {
 }
 export function setPreferredVersion(v: CourseVersion) {
   lsSet("ochre.course.version", v);
+}
+
+/** Audio language, per phone: "hi" plays the Hindi recording where one exists. */
+export function preferredLang(): "en" | "hi" {
+  return lsGet("ochre.course.lang") === "hi" ? "hi" : "en";
+}
+export function setPreferredLang(l: "en" | "hi") {
+  lsSet("ochre.course.lang", l);
 }
 
 /** Saved resume position in seconds (0 if none). */
@@ -356,7 +367,7 @@ async function fetchLink(t: PlayerTrack, v: CourseVersion): Promise<string> {
   const res = await fetch("/api/app-course", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, action: "audio", course: t.courseSlug, track: t.id, version: v }),
+    body: JSON.stringify({ token, action: "audio", course: t.courseSlug, track: t.id, version: v, ...(t.lang ? { lang: t.lang } : {}) }),
   });
   const j = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; error?: string };
   if (!res.ok || !j.ok || !j.url) throw new Error(j.error || "Audio is not available right now.");
@@ -370,7 +381,8 @@ export async function load(
   opts: { autoplay?: boolean; at?: number } = {},
 ): Promise<void> {
   const a = ensureAudio();
-  const sameTrack = state.track?.id === t.id && state.track.courseSlug === t.courseSlug;
+  const sameTrack =
+    state.track?.id === t.id && state.track.courseSlug === t.courseSlug && (state.track.lang ?? "en") === (t.lang ?? "en");
   if (state.track && (!sameTrack || state.version !== v)) savePos(true);
   if (!sameTrack || state.version !== v) {
     playedSec = Number(lsGet(playedKey(t, v))) || 0;
