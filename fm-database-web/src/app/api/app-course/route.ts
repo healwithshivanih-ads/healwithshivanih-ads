@@ -54,6 +54,7 @@ import {
 import type { WebPushSubscription } from "@/lib/fmdb/push-server";
 import { ymdInTz, markGuidedRefunded, markRefundRequested } from "@/lib/fmdb/guided-tier";
 import { refundOffer, refundOutcome, requestFunnelRefund, tellCoachRefundPending } from "@/lib/fmdb/course-refund";
+import { isPlayPayment, requestPlayRefund } from "@/lib/fmdb/play-billing";
 import {
   COURSE_DEVICE_COOKIE,
   claimCourseDevice,
@@ -244,7 +245,8 @@ export async function POST(req: NextRequest) {
     if (sub && action === "refund") {
       const offer = refundOffer(sub);
       if (!offer.eligible) return bad("a refund can be asked for in the first 7 days after buying", 403);
-      const res = await requestFunnelRefund(sub);
+      // A Play sale is refunded through Google; a website sale through the funnel (Razorpay).
+      const res = isPlayPayment(sub) ? await requestPlayRefund(sub) : await requestFunnelRefund(sub);
       const outcome = refundOutcome(res);
       if (outcome === "refunded") {
         // The refund has started: end access now, once.

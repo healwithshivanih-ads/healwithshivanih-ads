@@ -83,9 +83,21 @@ describe("Android ownership file", () => {
 
 describe("Calm Gut store app pages (Google Play rules)", () => {
   const APP = path.resolve(__dirname, "../../app/app/calm-gut");
-  it("the sign-in never points people to buy outside Play", () => {
-    const src = fs.readFileSync(path.join(APP, "course-sign-in.tsx"), "utf8");
-    expect(src).not.toMatch(/Not joined|price|₹|\bbuy\b|join (it )?(at|on) |www\.theochretree/i);
+  it("the sign-in and the in-app join never point people to pay outside Google Play", () => {
+    // Since 11 Dec 2026 the app sells the course through Google Play billing
+    // (play-join.tsx). The price shown is Google's own (getDetails), never a
+    // typed-in rupee figure, and nothing links to the website or Razorpay.
+    for (const f of ["course-sign-in.tsx", "play-join.tsx"]) {
+      const src = fs.readFileSync(path.join(APP, f), "utf8");
+      expect(src, f).not.toMatch(/Not joined|₹|razorpay|join (it )?(at|on) |www\.theochretree|grow\.theochretree|\/calm-gut\/join/i);
+    }
+  });
+  it("the in-app join pays only with Google Play billing, after the safety check", () => {
+    const src = fs.readFileSync(path.join(APP, "play-join.tsx"), "utf8");
+    expect(src).toMatch(/supportedMethods: PLAY_BILLING_METHOD/);
+    expect(src).toMatch(/evaluateScreen\(/);
+    // The pay button is only reachable when the screen allows it.
+    expect(src).toMatch(/disabled=\{[^}]*!result\.mayContinue/);
   });
   it("the privacy and delete-your-data pages exist and are public on Fly", () => {
     for (const p of ["privacy", "delete"]) {
