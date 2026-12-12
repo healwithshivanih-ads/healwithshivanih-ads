@@ -11,7 +11,7 @@
  * Pure: the cron does the I/O and the sending.
  */
 
-import { courseDay, isTrackUnlocked, type CourseDef } from "./courses";
+import { courseDay, courseSchedule, isTrackUnlocked, trackWeek, type CourseDef } from "./courses";
 import type { CourseRecord } from "./course-store";
 
 export const COURSE_CATCHUP_MIN = 180;
@@ -43,10 +43,17 @@ export function dueCourseReminders(input: {
   const out: DueCourseReminder[] = [];
   const inWindow = (at: number) => nowMin - at >= 0 && nowMin - at <= COURSE_CATCHUP_MIN;
 
+  // The listener's own order (course focus): "Week 2 is open" names the
+  // session that opens in THEIR week 2.
+  const schedule = courseSchedule(course, record.focus);
+  const sessions = course.tracks
+    .filter((t) => t.kind === "session")
+    .sort((a, b) => trackWeek(a, schedule) - trackWeek(b, schedule));
+
   const daily = hhmmToMin(record.reminders.daily_time);
   const dailyKey = `daily:${course.slug}`;
   if (daily !== null && inWindow(daily) && fired[dailyKey] !== todayYmd && !record.days[todayYmd]?.listened) {
-    const current = [...course.tracks].reverse().find((t) => t.kind === "session" && isTrackUnlocked(t, day));
+    const current = [...sessions].reverse().find((t) => isTrackUnlocked(t, day, schedule));
     out.push({
       key: dailyKey,
       title: course.title,
@@ -58,12 +65,13 @@ export function dueCourseReminders(input: {
 
   if (record.reminders.unlock) {
     const at = Math.min(UNLOCK_AT_MIN, daily ?? UNLOCK_AT_MIN);
-    for (const t of course.tracks) {
-      if (t.kind !== "session" || !t.week || t.week === 1) continue; // week 1 opens the day they pay
-      if (day !== 7 * (t.week - 1)) continue;
+    for (const t of sessions) {
+      const week = trackWeek(t, schedule);
+      if (week === 1) continue; // week 1 opens the day they pay
+      if (day !== 7 * (week - 1)) continue;
       const key = `unlock:${course.slug}:${t.id}`;
       if (fired[key] || !inWindow(at)) continue;
-      out.push({ key, title: course.title, body: `Week ${t.week} is open: "${t.title}".` });
+      out.push({ key, title: course.title, body: `Week ${week} is open: "${t.title}".` });
     }
   }
   return out;

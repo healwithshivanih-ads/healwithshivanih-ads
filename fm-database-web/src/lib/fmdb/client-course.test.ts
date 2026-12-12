@@ -17,6 +17,8 @@ const OLD = { ...process.env };
 const TOKEN_ON = "a".repeat(32);
 const TOKEN_OFF = "b".repeat(32);
 const TOKEN_OLD = "c".repeat(32);
+const TOKEN_ACID = "d".repeat(32);
+const TOKEN_LATE = "e".repeat(32);
 
 function ymdDaysAgo(n: number): string {
   return new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -31,8 +33,13 @@ beforeAll(async () => {
   delete process.env.COURSE_AUDIO_S3_BUCKET;
   delete process.env.FLY_INTAKE_ONLY;
   process.env.COURSE_DEVICE_LIMIT = "1"; // a client must not need a registered phone
+  // s1 and s7 are rev d3 (12 Dec), s2 still d2: the focus tests stream s7 as the second session.
   await fs.mkdir(path.join(audioDir, "calm-gut", "d3"), { recursive: true });
-  await fs.writeFile(path.join(audioDir, "calm-gut", "d3", "s1-music.m4a"), Buffer.from("0123456789abcdef"));
+  for (const s of ["s1", "s7"]) {
+    await fs.writeFile(path.join(audioDir, "calm-gut", "d3", `${s}-music.m4a`), Buffer.from("0123456789abcdef"));
+  }
+  await fs.mkdir(path.join(audioDir, "calm-gut", "d2"), { recursive: true });
+  await fs.writeFile(path.join(audioDir, "calm-gut", "d2", "s2-music.m4a"), Buffer.from("0123456789abcdef"));
   await fs.mkdir(path.join(tmp, "guided"), { recursive: true });
   for (const [id, token, courses] of [
     ["cl-on", TOKEN_ON, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(2)}'\n`],
@@ -40,6 +47,10 @@ beforeAll(async () => {
     // Given the course inside their programme two years ago: a buyer's year
     // limit (COURSE_ACCESS_MONTHS) never applies to a programme client.
     ["cl-old", TOKEN_OLD, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(730)}'\n`],
+    // Course focus: answered acidity on day 0, now on day 7 (week 2).
+    ["cl-acid", TOKEN_ACID, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(7)}'\n`],
+    // Course focus: no answer yet, now on day 8 (sessions 1 and 2 open).
+    ["cl-late", TOKEN_LATE, `courses:\n- slug: calm-gut\n  started_on: '${ymdDaysAgo(8)}'\n`],
   ] as const) {
     await fs.mkdir(path.join(tmp, "clients", id), { recursive: true });
     await fs.writeFile(
@@ -47,6 +58,10 @@ beforeAll(async () => {
       `client_id: ${id}\napp_token: ${token}\napp_shell: v2\ntimezone: Asia/Kolkata\n${courses}`,
     );
   }
+  await fs.writeFile(
+    path.join(tmp, "clients", "cl-acid", "course-calm-gut.json"),
+    JSON.stringify({ course: "calm-gut", focus: { answer: "acidity", kept: ["s1"], set_on: ymdDaysAgo(7) } }),
+  );
 });
 afterAll(async () => {
   process.env = OLD;
@@ -129,6 +144,31 @@ describe("the course API on a client's own app link", () => {
       const r = await call({ token: TOKEN_ON, action });
       expect(r.status, action).toBe(403);
     }
+  });
+
+  it("course focus: an acidity answer opens 'Cool, calm chest' in week 2, and the audio link follows it", async () => {
+    const s7 = await call({ token: TOKEN_ACID, action: "audio", track: "s7", version: "music" });
+    expect(s7.status).toBe(200);
+    const s2 = await call({ token: TOKEN_ACID, action: "audio", track: "s2", version: "music" });
+    expect(s2.status).toBe(403);
+    // Someone with no answer on the same day gets the standard week 2.
+    expect((await call({ token: TOKEN_LATE, action: "audio", track: "s2", version: "music" })).status).toBe(200);
+    expect((await call({ token: TOKEN_LATE, action: "audio", track: "s7", version: "music" })).status).toBe(403);
+  });
+
+  it("course focus: answering late never locks an open session, and is saved in the client's course record", async () => {
+    const bad = await call({ token: TOKEN_LATE, action: "focus", answer: "nausea" });
+    expect(bad.status).toBe(400);
+    const r = await call({ token: TOKEN_LATE, action: "focus", answer: "acidity" });
+    expect(r.status).toBe(200);
+    expect(r.body.focus).toMatchObject({ answer: "acidity", kept: ["s1", "s2"] });
+    // Session 2 was open: it stays open. Session 7 comes next week, not now.
+    expect((await call({ token: TOKEN_LATE, action: "audio", track: "s2", version: "music" })).status).toBe(200);
+    expect((await call({ token: TOKEN_LATE, action: "audio", track: "s7", version: "music" })).status).toBe(403);
+    const saved = JSON.parse(await fs.readFile(path.join(tmp, "clients", "cl-late", "course-calm-gut.json"), "utf-8"));
+    expect(saved.focus.answer).toBe("acidity");
+    // Read back through the store, the record carries it to the app.
+    expect((await store.readCourseRecord("client:cl-late", "calm-gut")).focus?.answer).toBe("acidity");
   });
 
   it("an owner id can never point outside its folder", () => {
