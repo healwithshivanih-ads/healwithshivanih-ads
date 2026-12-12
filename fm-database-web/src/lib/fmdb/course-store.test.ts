@@ -289,7 +289,7 @@ describe("POST /api/app-course", () => {
     expect(r1.status).toBe(200);
     const ticket = String(r1.body.url).split("/").pop()!;
     const key = JSON.parse(Buffer.from(ticket.split(".")[0], "base64url").toString()).k;
-    expect(key).toBe("calm-gut/d1/r1-voice.m4a");
+    expect(key).toBe("calm-gut/d2/r1-voice.m4a");
     expect((await call({ token, action: "audio", track: "r2" })).status).toBe(403);
     const listen = await call({ token, action: "listen", track: "r1", version: "voice", date: todayIst() });
     expect(listen.body.counted).toBe(false);
