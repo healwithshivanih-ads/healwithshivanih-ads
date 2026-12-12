@@ -99,6 +99,41 @@ def test_unchanged_value_keeps_its_written_text():
     assert merge_markers(old, new)[0]["fm_interpretation"] == "coach wrote this"
 
 
+def _creat(flag, text, **kw):
+    return {**_mk("Creatinine", 1.29, text), "unit": "mg/dL", "flag": flag, **kw}
+
+
+_HIGH = "Creatinine 1.29: Elevated — kidney filtration stress; assess eGFR trend"
+_FINE = "Creatinine 1.29: Normal range"
+
+
+def test_status_change_replaces_the_engines_old_line():
+    """Sanjay cl-911, 12 Dec 2026: "optimal" beside "Elevated"."""
+    out = merge_markers([_creat("high", _HIGH)], [_creat("optimal", _FINE)])
+    assert out[0]["fm_interpretation"] == _FINE
+
+
+def test_status_change_keeps_what_a_person_wrote():
+    for mine in ("Trains hard; raised muscle mass explains this", _HIGH + " (he trains hard)"):
+        out = merge_markers([_creat("high", mine)], [_creat("optimal", _FINE)])
+        assert out[0]["fm_interpretation"] == mine
+
+
+def test_stamp_tells_engine_text_from_edited_text():
+    first = merge_markers([], [_creat("high", "A line the engine no longer has")])
+    assert merge_markers(first, [_creat("optimal", _FINE)])[0]["fm_interpretation"] == _FINE
+    edited = [{**first[0], "fm_interpretation": _HIGH + " He trains."}]
+    for _ in range(2):  # the stamp must not turn edited text back into engine text
+        edited = merge_markers(edited, [_creat("optimal", _FINE)])
+        assert edited[0]["fm_interpretation"].endswith("He trains.")
+
+
+def test_old_engine_text_kept_once_is_still_replaced_later():
+    kept = merge_markers([_creat("high", _HIGH)], [_creat("high", "Creatinine 1.29: new wording")])
+    assert kept[0]["fm_interpretation"] == _HIGH
+    assert merge_markers(kept, [_creat("optimal", _FINE)])[0]["fm_interpretation"] == _FINE
+
+
 def test_changed_value_gets_fresh_text():
     old = [_mk("TSH", 2.1, "coach wrote this")]
     new = [_mk("TSH", 4.6, "TSH 4.6: raised")]
