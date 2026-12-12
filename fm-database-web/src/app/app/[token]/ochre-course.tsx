@@ -466,7 +466,7 @@ export function CourseSessionsScreen({ openPlayer }: { openPlayer: (id: string) 
       <h1 className="cg-h1">Sessions</h1>
       <p className="cg-sub">{`${course.tagline} Listen to this week's session most days, and the daily practice on the others.`}</p>
       <div className="cg-card">
-        <h2 className="cg-h2">The eight weeks</h2>
+        <h2 className="cg-h2">The eight sessions</h2>
         <div className="cg-lines">
           {sessions.map((t) => (
             <TrackLine key={t.id} t={t} onOpen={openPlayer} current={t.id === course.currentSessionId} />

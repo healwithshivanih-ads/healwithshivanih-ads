@@ -58,7 +58,7 @@ export function SqCourseCard({
           <div className="sq-last">
             <div>
               <span className="sq-eyebrow sq-eyebrow-fire">
-                {course.title} · {course.finished ? "all eight weeks open" : `week ${course.week} of ${course.totalWeeks}`}
+                {course.title} · {course.finished ? "all eight sessions open" : `week ${course.week} of ${course.totalWeeks}`}
               </span>
               <h3>{current.title}</h3>
               <p className="sq-sub">
@@ -79,7 +79,7 @@ export function SqCourseCard({
             <SqNavRow key={t.id} title={t.title} note={`${mins(t)} · ${t.subtitle.toLowerCase()}`} onOpen={() => onPlay(t.id)} />
           ))}
           <SqNavRow
-            title="All eight weeks"
+            title="All eight sessions"
             note={nextLocked?.unlocksLabel ? `Week ${nextLocked.week} ${nextLocked.unlocksLabel.charAt(0).toLowerCase()}${nextLocked.unlocksLabel.slice(1)}` : "Every session is open"}
             onOpen={onWeeks}
           />

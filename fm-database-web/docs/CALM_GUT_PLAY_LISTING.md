@@ -25,18 +25,18 @@ Copy rules followed throughout (Calm Gut launch plan, 22 Nov): "may ease", never
 - Or just `Calm Gut`. The longer one helps people who search "gut hypnotherapy" find it.
 
 **Short description** (80 max):
-> 8 weeks of gut-directed hypnotherapy audio. It may ease bloating and gut stress.
+> Gut hypnotherapy audio in 8 sessions. It may ease bloating and gut stress.
 
-(80 characters, the limit)
+(74 characters. Never "8 weeks": it reads as 8 weeks of access; her call, 12 Dec 2026)
 
 **Full description** (4,000 max):
 
-> Calm Gut is an 8-week course of gut-directed hypnotherapy you listen to at home.
+> Calm Gut is a course of gut-directed hypnotherapy you listen to at home: eight sessions, one opening each week.
 >
 > Your gut and your brain talk to each other all day. When that conversation gets loud, you feel it: bloating, discomfort, an unsettled stomach on a stressful day. Gut-directed hypnotherapy works on that conversation. Calm Gut may ease bloating, discomfort and stress-related gut symptoms.
 >
 > HOW IT WORKS
-> • A new session opens each week, for 8 weeks, from the day you start.
+> • A new session opens each week from the day you start, until all eight are open.
 > • Each session is 17 to 25 minutes. Lie down, close your eyes and listen.
 > • A 2-minute reading each week explains what that session is doing and why.
 > • Every track comes in two versions: with music, or voice only.
