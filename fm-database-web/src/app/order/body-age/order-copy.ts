@@ -40,6 +40,7 @@ export const COPY = {
     female: "Female",
     male: "Male",
     email: "Email (your report is sent here)",
+    email_second: "Email (optional: both reports go to the first person’s email)",
     phone: "WhatsApp number",
     address: "Full address for the home visit",
     pincode: "PIN code",

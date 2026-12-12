@@ -71,7 +71,7 @@ export function stampFromOrder(doc: Record<string, unknown>, person: OrderPerson
   if (!out.date_of_birth) out.date_of_birth = person.date_of_birth;
   const sex = String(out.sex ?? "").trim().toUpperCase();
   if (sex !== "F" && sex !== "M") out.sex = person.sex;
-  if (!String(out.email ?? "").trim()) out.email = person.email;
+  if (!String(out.email ?? "").trim() && person.email) out.email = person.email;
   if (!String(out.mobile_number ?? "").trim()) out.mobile_number = person.phone;
   out.collection_address = order.visit.address;
   out.collection_pincode = order.visit.pincode;
@@ -113,7 +113,7 @@ export async function placeBodyAgeOrder(order: BodyAgeOrder, forceNew = false): 
       const { createProspectRecord } = await import("./booking-lead-intake");
       clientId = await createProspectRecord({
         name: person.full_name,
-        email: person.email,
+        email: person.email || null,
         phone: person.phone,
         leadSource: "body_age_report",
         origin: "body age report order",

@@ -180,7 +180,8 @@ export function sanitizeOrderInput(
     if (age < MIN_AGE_YEARS) return { ok: false, error: `This report is for adults aged ${MIN_AGE_YEARS} and over.` };
     if (age > 110) return { ok: false, error: `Please check ${who} date of birth.` };
     if (sex !== "F" && sex !== "M") return { ok: false, error: `Please choose ${who} sex as recorded for laboratory ranges.` };
-    if (!EMAIL.test(email) || email.length > 200) return { ok: false, error: `Please enter ${who} email address.` };
+    // The second person's email is optional (12 Dec 2026): a report for two goes to the first person's email.
+    if ((i === 0 || email) && (!EMAIL.test(email) || email.length > 200)) return { ok: false, error: `Please enter ${who} email address.` };
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) return { ok: false, error: `Please enter ${who} WhatsApp number.` };
     people.push({ full_name, date_of_birth, sex, email, phone });
