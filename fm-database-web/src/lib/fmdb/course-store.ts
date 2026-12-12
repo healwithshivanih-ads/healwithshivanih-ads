@@ -264,7 +264,7 @@ export async function resolveCourseToken(token: string, slug = "calm-gut"): Prom
   if (sub) {
     if (sub.status !== "active") return null;
     if (!sub.courses.includes(slug)) return null;
-    // A place lasts a year (COURSE_ACCESS_MONTHS); after that nothing reads or writes.
+    // A place lasts a year (COURSE_ACCESS_MONTHS), a pilot place 8 weeks; after that nothing reads or writes.
     if (courseAccessEnded(sub)) return null;
     return { kind: "buyer", sub, course, ownerId: sub.subscriber_id, startYmd: sub.start_date, tz: sub.timezone };
   }

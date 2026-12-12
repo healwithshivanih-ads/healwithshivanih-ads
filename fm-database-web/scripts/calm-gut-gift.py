@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give one person a free Calm Gut place (the pilot) and print their app link.
+"""Give one person a free Calm Gut pilot place (8 weeks) and print their app link.
 
     fm-database/.venv/bin/python fm-database-web/scripts/calm-gut-gift.py \
         --name "Asha Rao" --email asha@example.com [--phone +9198...] \
@@ -16,8 +16,9 @@ the first two devices to open a course link take its two phone slots.
 
 Refuses:
 - an email that already has an OPEN Calm Gut place (prints that link instead).
-  A place whose year is over (COURSE_ACCESS_MONTHS, as in the app) does not
-  count: that person gets a new place and a new link,
+  A place that has run out (its access_last_day, or its year for an older
+  place, as in the app) does not count: that person gets a new place and a
+  new link,
 - an email on a client record in FMDB_PLANS_DIR (default ~/fm-plans): the pilot
   is for people outside Sequoya. `--even-if-client` overrides, for a past client
   you mean to include,
@@ -47,6 +48,9 @@ TZ = "Asia/Kolkata"
 # A place lasts this many months from start_date, last day included, in IST.
 # The app's constant is guided-tier.ts::COURSE_ACCESS_MONTHS; keep them equal.
 COURSE_ACCESS_MONTHS = 12
+# A pilot place is free for this many weeks (her call, 12 Dec 2026: "they get
+# it free only for 8 weeks"). The app's constant is guided-tier.ts::PILOT_ACCESS_WEEKS.
+PILOT_ACCESS_WEEKS = 8
 APP_BASE = os.environ.get("GUIDED_APP_BASE_URL", "https://intake.theochretree.com").rstrip("/")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -99,10 +103,25 @@ def access_last_day(start_ymd: object) -> dt.date | None:
     return dt.date(y, m, min(start.day, calendar.monthrange(y, m)[1]))
 
 
+def pilot_last_day(start: dt.date) -> dt.date:
+    """The last open day of a pilot place (start + 8 weeks - 1 day).
+    Mirrors guided-tier.ts::pilotAccessLastDay."""
+    return start + dt.timedelta(days=PILOT_ACCESS_WEEKS * 7 - 1)
+
+
+def place_last_day(d: dict) -> dt.date | None:
+    """A place's own access_last_day (a pilot place), else the end of its
+    year. Mirrors guided-tier.ts::courseLastDay."""
+    try:
+        return dt.date.fromisoformat(str(d.get("access_last_day")))
+    except ValueError:
+        return access_last_day(d.get("start_date"))
+
+
 def place_ended(d: dict, today: dt.date) -> bool:
-    """Has this place's year run out (today in IST)? An unreadable start
-    keeps it open, as the app does."""
-    last = access_last_day(d.get("start_date"))
+    """Has this place run out (today in IST)? An unreadable start keeps it
+    open, as the app does."""
+    last = place_last_day(d)
     return last is not None and today > last
 
 
@@ -199,6 +218,7 @@ def main() -> int:
         "amount_paisa": 0,
         "source": "web",
         "reason": "gift",
+        "access_last_day": pilot_last_day(start).isoformat(),
         "status": "active",
         "timezone": TZ,
         "purchased_at": now,
@@ -216,8 +236,8 @@ def main() -> int:
     target.write_text(yaml.safe_dump(record, sort_keys=False, allow_unicode=True), encoding="utf-8")
     for d in course_places(email):
         if place_ended(d, today):
-            print(f"Their earlier place ({d.get('subscriber_id')}) ended after {access_last_day(d.get('start_date'))}: this is a new year.")
-    print(f"Calm Gut place for {name} <{email}>, week 1 opens {start.isoformat()} ({sub_id}).")
+            print(f"Their earlier place ({d.get('subscriber_id')}) ended after {place_last_day(d)}: this is a new place.")
+    print(f"Calm Gut pilot place for {name} <{email}>, week 1 opens {start.isoformat()}, free until {pilot_last_day(start).isoformat()} ({sub_id}).")
     print(f"Link: {APP_BASE}/app/{token}")
     print("Send it yourself. Don't open it first: each link works on two phones.")
     return 0

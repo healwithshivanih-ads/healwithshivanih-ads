@@ -131,6 +131,17 @@ describe("guided store — create / resolve / idempotency", () => {
     expect(b.subscriber.app_token).toBe(a.subscriber.app_token);
   });
 
+  it("a gift course place is a pilot place: it carries its 8-week last day; a paid one does not", async () => {
+    const now = new Date("2026-12-14T05:00:00Z");
+    const course = { ...input, product: "course" as const, course: "calm-gut", protocol_slug: "" };
+    const gift = await createGuidedSubscriber({ ...course, payment_id: "gift-abcdef12-0000", reason: "gift" }, now);
+    expect(gift.subscriber.start_date).toBe("2026-12-14");
+    expect(gift.subscriber.access_last_day).toBe("2027-02-07");
+    expect((await resolveGuidedSubscriberByToken(gift.subscriber.app_token))?.access_last_day).toBe("2027-02-07");
+    const paid = await createGuidedSubscriber({ ...course, payment_id: "pay_COURSE1" }, now);
+    expect(paid.subscriber.access_last_day).toBeUndefined();
+  });
+
   it("resolves by token, rejects short tokens, finds by payment id", async () => {
     const { subscriber } = await createGuidedSubscriber(input);
     const hit = await resolveGuidedSubscriberByToken(subscriber.app_token);

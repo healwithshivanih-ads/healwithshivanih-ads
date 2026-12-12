@@ -10,6 +10,9 @@ import {
   courseAccessEnded,
   courseAccessLastDay,
   courseEndReason,
+  courseLastDay,
+  PILOT_ACCESS_WEEKS,
+  pilotAccessLastDay,
 } from "./guided-tier";
 import { CourseEndedScreen, courseEndDateLabel } from "@/app/app/[token]/course-ended";
 
@@ -50,7 +53,7 @@ describe("the cut-off day (start 11 Dec 2026)", () => {
 
 describe("what the rule never touches", () => {
   const later = new Date("2030-01-01T00:00:00+05:30");
-  it("a gift is a course place like any other: it ends the same way", () => {
+  it("an older gift (no access_last_day) is a course place like any other: it keeps the year", () => {
     expect(courseAccessEnded({ ...buyer("2026-12-11") }, later)).toBe(true);
   });
   it("the guided protocol tier is not a course place", () => {
@@ -97,5 +100,42 @@ describe("the year-ended screen", () => {
     const noDate = renderToStaticMarkup(<CourseEndedScreen reason="year" lastDay={null} />);
     expect(noDate).toContain("Your Calm Gut year has ended");
     expect(noDate).not.toContain("ran until");
+  });
+});
+
+describe("a pilot place: free for 8 weeks (her call, 12 Dec 2026)", () => {
+  const pilot = { ...buyer("2026-12-14"), access_last_day: "2027-02-07" };
+
+  it("is 8 weeks: start + 55 days, last day included", () => {
+    expect(PILOT_ACCESS_WEEKS).toBe(8);
+    expect(pilotAccessLastDay("2026-12-14")).toBe("2027-02-07");
+    expect(pilotAccessLastDay("nope")).toBeNull();
+    expect(courseLastDay(pilot)).toBe("2027-02-07");
+    expect(courseLastDay(buyer("2026-12-14"))).toBe("2027-12-14");
+  });
+
+  it("is open all of its last day in India, and closed the next", () => {
+    expect(courseAccessEnded(pilot, new Date("2027-02-07T23:59:59+05:30"))).toBe(false);
+    expect(courseEndReason(pilot, new Date("2027-02-07T23:59:59+05:30"))).toBeNull();
+    expect(courseAccessEnded(pilot, new Date("2027-02-08T00:00:00+05:30"))).toBe(true);
+    expect(courseEndReason(pilot, new Date("2027-02-08T00:00:00+05:30"))).toBe("pilot");
+  });
+
+  it("a refund still reads as a refund", () => {
+    expect(courseEndReason({ ...pilot, status: "refunded" }, new Date("2030-01-01"))).toBe("refunded");
+  });
+
+  it("an unreadable access_last_day falls back to the year", () => {
+    expect(courseLastDay({ ...pilot, access_last_day: "soon" })).toBe("2027-12-14");
+  });
+
+  it("the pilot-ended screen thanks them, gives the date, and sells nothing", () => {
+    const html = renderToStaticMarkup(<CourseEndedScreen reason="pilot" lastDay="2027-02-07" />);
+    const text = html.replace(/<[^>]+>/g, " ");
+    expect(text).toContain("Your Calm Gut pilot has ended");
+    expect(text).toContain("8 free weeks ran until 7 February 2027");
+    expect(text).not.toContain("year has ended");
+    expect(text).not.toMatch(/₹|\bRs\.?\b|\bINR\b|price|buy|renew|subscribe|purchase|join again|offer/i);
+    expect(html).not.toMatch(/<a\b|<button\b|<form\b|href="(?!https:\/\/fonts\.googleapis\.com)/i);
   });
 });

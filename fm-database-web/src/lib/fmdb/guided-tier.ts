@@ -61,6 +61,12 @@ export interface GuidedSubscriber {
    *  then payment_id holds the gift key ("gift-<uuid>") and amount is 0.
    *  Absent = paid. */
   reason?: "gift";
+  /** YYYY-MM-DD, last open day inclusive, when this place is shorter than the
+   *  year: a pilot place (her call, 12 Dec 2026: "they get it free only for
+   *  8 weeks"). Absent = the full COURSE_ACCESS_MONTHS year. Written only on
+   *  NEW gifts, so earlier gifts (her practice place, Google's reviewer
+   *  place) keep their year. */
+  access_last_day?: string;
   /** A refund the buyer asked for in the app that could not be completed
    *  automatically (it is done by hand within 2 working days). */
   refund_requested_at?: string;
@@ -152,6 +158,9 @@ export function courseStartYmd(startedOn: string | undefined, now: Date, tz: str
  *  length lives; a programme client given the course inside their programme
  *  (client-courses.ts) is not a GuidedSubscriber and never reaches this. */
 export const COURSE_ACCESS_MONTHS = 12;
+/** A pilot place (a gift given from 12 Dec 2026) is free for this many weeks:
+ *  long enough for all eight sessions, plus a week with the last one. */
+export const PILOT_ACCESS_WEEKS = 8;
 /** The year is counted in India time, whatever the phone's timezone. */
 export const COURSE_ACCESS_TZ = "Asia/Kolkata";
 
@@ -169,16 +178,34 @@ export function courseAccessLastDay(startYmd: string): string | null {
   return `${y}-${String(mo + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
+function isYmd(v: unknown): v is string {
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
+}
+
+/** The last open day of a pilot place that starts on `startYmd`: start +
+ *  PILOT_ACCESS_WEEKS weeks − 1 day (14 Dec → 7 Feb). Null if unreadable. */
+export function pilotAccessLastDay(startYmd: string): string | null {
+  if (!isYmd(startYmd)) return null;
+  const t = Date.parse(`${startYmd}T00:00:00Z`) + (PILOT_ACCESS_WEEKS * 7 - 1) * 86_400_000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/** This place's last open day: its own `access_last_day` (a pilot place) or
+ *  the end of its year. */
+export function courseLastDay(sub: Pick<GuidedSubscriber, "start_date" | "access_last_day">): string | null {
+  return sub.access_last_day && isYmd(sub.access_last_day) ? sub.access_last_day : courseAccessLastDay(sub.start_date);
+}
+
 /** Has this course place's year run out? Only a course buyer's place ends
  *  this way (the guided protocol tier is not touched). A start date that
  *  cannot be read keeps the place open: never shut a paying buyer out on a
  *  bad record. */
 export function courseAccessEnded(
-  sub: Pick<GuidedSubscriber, "product" | "start_date">,
+  sub: Pick<GuidedSubscriber, "product" | "start_date" | "access_last_day">,
   now: Date = new Date(),
 ): boolean {
   if (sub.product !== "course") return false;
-  const last = courseAccessLastDay(sub.start_date);
+  const last = courseLastDay(sub);
   if (!last) return false;
   return ymdInTz(now, COURSE_ACCESS_TZ) > last;
 }
@@ -187,12 +214,12 @@ export function courseAccessEnded(
  *  does (or the record is not a course place). The page shows the matching
  *  closed screen (app/[token]/course-ended.tsx). */
 export function courseEndReason(
-  sub: Pick<GuidedSubscriber, "product" | "status" | "start_date"> | null | undefined,
+  sub: Pick<GuidedSubscriber, "product" | "status" | "start_date" | "access_last_day"> | null | undefined,
   now: Date = new Date(),
-): "refunded" | "year" | null {
+): "refunded" | "year" | "pilot" | null {
   if (!sub || sub.product !== "course") return null;
   if (sub.status === "refunded") return "refunded";
-  if (sub.status === "active" && courseAccessEnded(sub, now)) return "year";
+  if (sub.status === "active" && courseAccessEnded(sub, now)) return sub.access_last_day ? "pilot" : "year";
   return null;
 }
 
@@ -254,6 +281,7 @@ function coerce(d: Record<string, unknown>): GuidedSubscriber | null {
     amount_paisa: typeof d.amount_paisa === "number" ? d.amount_paisa : 0,
     source: d.source === "play" ? "play" : "web",
     ...(d.reason === "gift" ? { reason: "gift" as const } : {}),
+    ...(isYmd(d.access_last_day) ? { access_last_day: d.access_last_day } : {}),
     ...(typeof d.refund_requested_at === "string" && d.refund_requested_at ? { refund_requested_at: d.refund_requested_at } : {}),
     status: d.status === "refunded" ? "refunded" : d.status === "upgraded" ? "upgraded" : "active",
     ...(typeof d.upgraded_to === "string" && d.upgraded_to ? { upgraded_to: d.upgraded_to } : {}),
@@ -354,6 +382,11 @@ export async function createGuidedSubscriber(
     updated_at: iso,
     version: 1,
   };
+  // A gift is a pilot place: free for PILOT_ACCESS_WEEKS, not the year.
+  if (sub.reason === "gift" && product === "course") {
+    const last = pilotAccessLastDay(sub.start_date);
+    if (last) sub.access_last_day = last;
+  }
   const dir = path.dirname(subscriberFile(sub.subscriber_id));
   await withFsRetry(() => fs.mkdir(dir, { recursive: true }));
   await withFsRetry(() => fs.writeFile(subscriberFile(sub.subscriber_id), dumpYaml(sub), "utf8"));
