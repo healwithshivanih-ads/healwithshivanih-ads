@@ -31,7 +31,11 @@ import { withFsRetry } from "./fs-retry";
 import {
   COURSE_SCORE_QUESTIONS,
   getCourse,
+  sanitizeCourseFocus,
+  withCourseFocus,
   type CourseDef,
+  type CourseFocusId,
+  type CourseFocusState,
   type CourseScoreId,
   type CourseVersion,
 } from "./courses";
@@ -85,6 +89,10 @@ export interface CourseRecord {
   scores: CourseScore[];
   listens: CourseListen[];
   reminders: CourseReminderPrefs;
+  /** "What bothers you most?" (courses.ts, course focus). Absent or null =
+   *  not answered: the standard order. Saved here, in the record Fly already
+   *  writes, so no client.yaml field (and no _APP_CLIENT_KEYS entry) is needed. */
+  focus?: CourseFocusState | null;
   updated_at: string;
 }
 
@@ -302,6 +310,7 @@ async function findClientByAppToken(token: string): Promise<{ id: string; doc: R
 export async function readCourseRecord(subscriberId: string, slug: string): Promise<CourseRecord> {
   const d = await readJson<Partial<CourseRecord>>(recordFile(subscriberId, slug));
   const base = emptyCourseRecord(slug);
+  const course = getCourse(slug);
   if (!d || typeof d !== "object") return base;
   return {
     course: slug,
@@ -312,6 +321,7 @@ export async function readCourseRecord(subscriberId: string, slug: string): Prom
       daily_time: sanitizeTime(d.reminders?.daily_time),
       unlock: d.reminders?.unlock !== false,
     },
+    ...(course && d.focus ? { focus: sanitizeCourseFocus(course, d.focus) } : {}),
     updated_at: typeof d.updated_at === "string" ? d.updated_at : "",
   };
 }
@@ -379,6 +389,20 @@ export async function saveReminderPrefs(
 ): Promise<CourseRecord> {
   return updateCourseRecord(subscriberId, slug, (r) => {
     r.reminders = prefs;
+  });
+}
+
+/** "What bothers you most?": save the answer on course day `day`. Sessions
+ *  already open keep their weeks (courses.ts::withCourseFocus). */
+export async function saveCourseFocus(
+  ownerId: string,
+  course: CourseDef,
+  answer: CourseFocusId,
+  day: number,
+  todayYmd: string,
+): Promise<CourseRecord> {
+  return updateCourseRecord(ownerId, course.slug, (r) => {
+    r.focus = withCourseFocus(course, r.focus, answer, day, todayYmd);
   });
 }
 

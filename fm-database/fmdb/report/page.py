@@ -20,7 +20,9 @@ BACK = '<p class="back"><a href="#contents">Back to contents</a></p>'
 # No "read by" or "reviewed by" anywhere (Shivani, 19 Nov 2026): the report is "from / prepared by" the brand.
 # The brand name is embargoed until Fri 11 Dec 2026, 09:00 IST (the Rings launch: 2 Jan, then 19 Dec, then her "Open it now" on 11 Dec 2026); scripts/body-age-report.py refuses to make a real
 # buyer's report before then, and these two lines plus pdf.HEAD_L are the only places the name is printed.
-PREPARED_BY = "Sequoya by Shivani Hari"
+# Her call, 12 Dec 2026: her name comes off the report ("remove from the report"); the brand line is
+# "Sequoya by The Ochre Tree". The letter on page one keeps its "Shivani" signature (her "leave this").
+PREPARED_BY = "Sequoya by The Ochre Tree"
 
 
 @lru_cache(maxsize=1)

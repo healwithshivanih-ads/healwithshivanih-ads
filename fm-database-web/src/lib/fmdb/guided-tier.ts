@@ -65,6 +65,8 @@ export interface GuidedSubscriber {
    *  automatically (it is done by hand within 2 working days). */
   refund_requested_at?: string;
   status: "active" | "refunded" | "upgraded";
+  /** ISO time access ended for a refund (markGuidedRefunded). */
+  refunded_at?: string;
   /** Set when status === "upgraded": the client id whose app_token this became. */
   upgraded_to?: string;
   timezone: string;

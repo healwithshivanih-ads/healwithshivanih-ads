@@ -97,6 +97,11 @@ describe("body age order: the form", () => {
     ];
     for (const b of bad) expect(sanitizeOrderInput(b, OPTS).ok, JSON.stringify(b)).toBe(false);
     expect(sanitizeOrderInput(form({ people: [{ ...ASHA, date_of_birth: "2009-01-05" }] }), OPTS).ok).toBe(true); // 18 today
+    // The second person's email is optional (a report for two goes to the first person's email); the first person's is not.
+    const noEmail2 = sanitizeOrderInput(form({ people: [ASHA, { ...RAVI, email: "" }] }), OPTS);
+    expect(noEmail2.ok && noEmail2.input.people[1].email).toBe("");
+    expect(sanitizeOrderInput(form({ people: [ASHA, { ...RAVI, email: "ravi@" }] }), OPTS).ok).toBe(false);
+    expect(sanitizeOrderInput(form({ people: [{ ...ASHA, email: "" }, RAVI] }), OPTS).ok).toBe(false);
     expect(ageOn("1980-03-02", "2027-03-01")).toBe(46);
     expect(ageOn("1980-03-02", "2027-03-02")).toBe(47);
   });

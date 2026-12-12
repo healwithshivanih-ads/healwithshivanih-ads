@@ -300,3 +300,16 @@ describe("deriveReminders — supplements taken on non-consecutive days", () => 
     expect(reminderDueOn({ cadence: "weekly", weekday: 0 }, "2026-12-21")).toBe(false);
   });
 });
+
+describe("the check-in reminder follows the stage", () => {
+  it("a programme plan checks in weekly", () => {
+    const r = deriveReminders({ plan_period_start: "2026-10-20" }, CLIENT).find((x) => x.id === "checkin");
+    expect(r).toMatchObject({ label: "Weekly check-in", cadence: "weekly" });
+  });
+  it("a maintenance plan checks in monthly, counted from its start (Naz, 11 Dec 2026)", () => {
+    const r = deriveReminders({ is_maintenance: true, plan_period_start: "2026-10-20" }, CLIENT).find((x) => x.id === "checkin")!;
+    expect(r).toMatchObject({ label: "Monthly check-in", cadence: "every", everyDays: 30, anchor: "2026-10-20" });
+    expect(reminderDueOn(r, "2026-11-19")).toBe(true);
+    expect(reminderDueOn(r, "2026-11-20")).toBe(false);
+  });
+});

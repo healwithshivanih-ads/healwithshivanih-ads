@@ -11,11 +11,14 @@
  * reminder or refund actions (BUYER_ONLY).
  *
  * Actions (body.action):
- *   audio      { track, version }            → { url, expiresAt } short-lived link
+ *   audio      { track, version, lang? }     → { url, expiresAt } short-lived link (lang "hi" = the
+ *                                              Hindi recording when the track has one, else English)
  *   listen     { track, version, date }      → a track played ≥ 80%: listen + "I listened today"
  *   log        { date, bloating, meals, bowel, stress, sleep, listened?, note? } → merge that day
  *   score      { answers: {bloating,pain,bowel,worry,life} } → the 5-question check (0–50)
  *   reminders  { daily_time: "HH:MM"|null, unlock: boolean }
+ *   focus      { answer: "bloating"|"acidity"|"bowel"|"stress" } → "What bothers you most?";
+ *                                               reorders only the sessions not open yet
  *   push       { op: "subscribe", subscription } | { op: "unsubscribe", endpoint? } | { op: "status" }
  *   history    {}                            → the saved days + scores (a new phone's first open)
  *   refund     {}                            → paid buyer, first 7 days: ask ochre-funnel to refund;
@@ -30,13 +33,22 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { allowDaily } from "@/lib/fmdb/rate-limit";
-import { courseAudioKey, getCourseTrack, isTrackUnlocked, courseDay, scoreCheckpointFor } from "@/lib/fmdb/courses";
+import {
+  courseAudioKey,
+  courseSchedule,
+  getCourseTrack,
+  isCourseFocus,
+  isTrackUnlocked,
+  courseDay,
+  scoreCheckpointFor,
+} from "@/lib/fmdb/courses";
 import {
   acceptLogDate,
   resolveCourseToken,
   sanitizeDayLog,
   sanitizeScore,
   sanitizeTime,
+  saveCourseFocus,
   saveDayLog,
   saveListen,
   saveReminderPrefs,
@@ -54,6 +66,8 @@ import {
 import type { WebPushSubscription } from "@/lib/fmdb/push-server";
 import { ymdInTz, markGuidedRefunded, markRefundRequested } from "@/lib/fmdb/guided-tier";
 import { refundOffer, refundOutcome, requestFunnelRefund, tellCoachRefundPending } from "@/lib/fmdb/course-refund";
+import { isPlayPayment, requestPlayRefund } from "@/lib/fmdb/play-billing";
+import { notifyPlaySale } from "@/lib/fmdb/play-sale-notify";
 import {
   COURSE_DEVICE_COOKIE,
   claimCourseDevice,
@@ -77,6 +91,7 @@ const LIMITS: Record<string, number> = {
   log: 120,
   score: 6,
   reminders: 30,
+  focus: 20,
   push: 30,
   history: 60,
   refund: 5,
@@ -176,9 +191,15 @@ export async function POST(req: NextRequest) {
       if (!track) return bad("unknown track");
       const version = body.version === "voice" ? "voice" : "music";
       // Locked sessions get no link, whatever the phone thinks the date is.
-      if (!isTrackUnlocked(track, day)) return bad("not open yet", 403);
+      // Sessions and intros open in the listener's own order (course focus).
+      const schedule =
+        track.kind === "session" || track.kind === "intro"
+          ? courseSchedule(course, (await readCourseRecord(ownerId, course.slug)).focus)
+          : null;
+      if (!isTrackUnlocked(track, day, schedule)) return bad("not open yet", 403);
       if (action === "audio") {
-        const link = audioLinkFor(courseAudioKey(course, track, version), ownerId);
+        const lang = body.lang === "hi" ? "hi" : "en";
+        const link = audioLinkFor(courseAudioKey(course, track, version, lang), ownerId);
         if (!link) return bad("audio not available yet", 503);
         return NextResponse.json({ ok: true, url: link.url, expiresAt: link.expiresAt });
       }
@@ -205,6 +226,14 @@ export async function POST(req: NextRequest) {
       const r = await saveScore(ownerId, course.slug, today, week, answers);
       const saved = r.scores.find((s) => s.week === week);
       return NextResponse.json({ ok: true, week, total: saved?.total ?? 0, scores: r.scores });
+    }
+
+    if (action === "focus") {
+      // "What bothers you most?" Buyers and programme clients alike: it only
+      // changes the order of sessions not open yet (withCourseFocus).
+      if (!isCourseFocus(course, body.answer)) return bad("unknown answer");
+      const r = await saveCourseFocus(ownerId, course, body.answer, day, today);
+      return NextResponse.json({ ok: true, focus: r.focus ?? null });
     }
 
     if (sub && action === "reminders") {
@@ -244,12 +273,15 @@ export async function POST(req: NextRequest) {
     if (sub && action === "refund") {
       const offer = refundOffer(sub);
       if (!offer.eligible) return bad("a refund can be asked for in the first 7 days after buying", 403);
-      const res = await requestFunnelRefund(sub);
+      // A Play sale is refunded through Google; a website sale through the funnel (Razorpay).
+      const res = isPlayPayment(sub) ? await requestPlayRefund(sub) : await requestFunnelRefund(sub);
       const outcome = refundOutcome(res);
       if (outcome === "refunded") {
         // The refund has started: end access now, once.
         await markGuidedRefunded(sub.subscriber_id);
         await removeCourseSubscription(sub.subscriber_id).catch(() => {});
+        // A website refund reaches the funnel through Razorpay; a Play one only through us.
+        if (isPlayPayment(sub)) await notifyPlaySale("refund", { ...sub, status: "refunded", refunded_at: new Date().toISOString() });
         return NextResponse.json({ ok: true, status: "refunded" });
       }
       // The funnel said no for good: nothing pending, access unchanged.

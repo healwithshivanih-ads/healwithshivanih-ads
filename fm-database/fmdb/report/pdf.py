@@ -20,7 +20,7 @@ from urllib.parse import quote
 from . import wording as W
 from .page import fonts_css, report_html, ringmark
 
-HEAD_L = "Sequoya by Shivani Hari · certified functional health coach (IAFM, FMCA)"     # embargoed name: see page.PREPARED_BY
+HEAD_L = "Sequoya by The Ochre Tree"     # her call, 12 Dec 2026: no name in the page header; see page.PREPARED_BY
 SITE, SITE_URL = "theochretree.com", "https://theochretree.com"
 CALL, CALL_URL = "+91 87792 89917", "tel:+918779289917"                 # voice calls
 WA = "+91 89765 63971"                                                   # WhatsApp only: this number takes no voice calls
@@ -110,7 +110,7 @@ def render_pdf(html: str, out: Path, head_r: str, title: str, chrome: Optional[s
         w = PdfWriter(clone_from=body)                # clone keeps the in-document jump targets Chrome wrote
         for i, pg in enumerate(w.pages):
             pg.merge_page(furn.pages[i], over=True)    # carries the footer's link areas across
-        w.add_metadata({"/Title": title, "/Author": "Shivani Hari"})
+        w.add_metadata({"/Title": title, "/Author": "The Ochre Tree"})
         with open(out, "wb") as fh:
             w.write(fh)
     return {"pages": n, "links": links(out)}

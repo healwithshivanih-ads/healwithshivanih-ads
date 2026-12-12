@@ -18,6 +18,8 @@
  *   06:35  prospects-sweep        — park never-signed-up people quiet 15+
  *                                    days into prospects/. Lapsed clients
  *                                    stay in clients/.
+ *   06:40  play-voided            — end access for Calm Gut Play purchases
+ *                                    Google has refunded or charged back.
  *   06:45  client-yaml-integrity  — validates every client.yaml.
  *   08:30  intake-reminders        — nudge clients whose intake token is open,
  *                                    not submitted, ≥5d since last reminder.
@@ -240,6 +242,15 @@ cron.schedule(
 cron.schedule(
   "35 6 * * *",
   () => fire("prospects-sweep"),
+  { timezone: "Asia/Kolkata" },
+);
+
+// 06:40 IST daily — end access for Calm Gut places bought through Google Play
+// that Google has since refunded or charged back (play-billing.ts). Does
+// nothing until GOOGLE_PLAY_SERVICE_ACCOUNT is set.
+cron.schedule(
+  "40 6 * * *",
+  () => fire("play-voided"),
   { timezone: "Asia/Kolkata" },
 );
 
@@ -505,6 +516,7 @@ cron.schedule(
 console.log(
   `[cron-runner] started · target ${APP_URL} · CRON_SECRET ${SECRET ? "set" : "MISSING"} · schedules:`
     + "\n  · 06:20 IST  monthly-cards"
+    + "\n  · 06:40 IST  play-voided"
     + "\n  · 06:45 IST  client-yaml-integrity"
     + "\n  · 07:00 IST  weekly-menu-drafts"
     + "\n  · 07:30 IST  menu-approval-digest"

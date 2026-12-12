@@ -449,3 +449,10 @@ describe("shortDose never cuts inside a bracket (7 Dec 2026)", () => {
     expect((out.match(/\(/g) || []).length).toBe((out.match(/\)/g) || []).length);
   });
 });
+
+describe("shortDose reads a fraction as a quantity (Naz, 11 Dec 2026)", () => {
+  it("keeps 1½ teaspoons instead of blanking the dose", () => {
+    expect(shortDose("1½ level tsp of the powder (about 200 mg elemental) — one magnesium product only")).toBe("1½ level tsp");
+    expect(shortDose("½ tsp ghee")).toBe("½ tsp ghee");
+  });
+});

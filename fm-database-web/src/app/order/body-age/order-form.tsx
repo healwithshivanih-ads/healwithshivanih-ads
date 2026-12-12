@@ -37,7 +37,7 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-function PersonFields({ id, p, set }: { id: string; p: Person; set: (p: Person) => void }) {
+function PersonFields({ id, p, set, second = false }: { id: string; p: Person; set: (p: Person) => void; second?: boolean }) {
   const f = COPY.fields;
   const on = (k: keyof Person) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => set({ ...p, [k]: e.target.value });
   return (
@@ -52,17 +52,19 @@ function PersonFields({ id, p, set }: { id: string; p: Person; set: (p: Person) 
         <option value="F">{f.female}</option>
         <option value="M">{f.male}</option>
       </select>
-      <label style={label} htmlFor={`${id}-email`}>{f.email}</label>
-      <input id={`${id}-email`} style={input} type="email" value={p.email} onChange={on("email")} autoComplete="email" required />
+      <label style={label} htmlFor={`${id}-email`}>{second ? f.email_second : f.email}</label>
+      <input id={`${id}-email`} style={input} type="email" value={p.email} onChange={on("email")} autoComplete="email" required={!second} />
       <label style={label} htmlFor={`${id}-phone`}>{f.phone}</label>
       <input id={`${id}-phone`} style={input} type="tel" value={p.phone} onChange={on("phone")} autoComplete="tel" required />
     </>
   );
 }
 
-export function OrderForm({ test, minDate, prices }: { test: boolean; minDate: string; prices: Record<Kind, Record<1 | 2, number>> }) {
-  const [kind, setKind] = useState<Kind>("standard");
-  const [two, setTwo] = useState(false);
+export function OrderForm({ test, minDate, prices, initialKind = "standard", initialTwo = false }: {
+  test: boolean; minDate: string; prices: Record<Kind, Record<1 | 2, number>>; initialKind?: Kind; initialTwo?: boolean;
+}) {
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [two, setTwo] = useState(initialTwo);
   const [a, setA] = useState<Person>(EMPTY);
   const [b, setB] = useState<Person>(EMPTY);
   const [visit, setVisit] = useState({ address: "", pincode: "", preferred_date: "", preferred_slot: "morning", notes: "" });
@@ -116,7 +118,7 @@ export function OrderForm({ test, minDate, prices }: { test: boolean; minDate: s
         order_id: j.razorpay_order_id,
         amount: j.amount_inr * 100,
         currency: "INR",
-        name: "Shivani Hari",
+        name: "The Ochre Tree", // her call 12 Dec 2026: the body age flow names The Ochre Tree, not Shivani Hari
         description: COPY.kinds[kind].name,
         prefill: { name: a.full_name, email: a.email, contact: a.phone },
         theme: { color: HOT },
@@ -198,7 +200,7 @@ export function OrderForm({ test, minDate, prices }: { test: boolean; minDate: s
       {two && (
         <>
           <h2 style={h2}>{COPY.sections.second}</h2>
-          <PersonFields id="b" p={b} set={setB} />
+          <PersonFields id="b" p={b} set={setB} second />
         </>
       )}
 

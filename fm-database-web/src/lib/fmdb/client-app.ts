@@ -148,6 +148,22 @@ async function projectLabOrdersFull(clientId: string, labMarkersDate?: unknown):
 /** A client never sees a condition in a remedy's name: the catalogue's
  *  "Psyllium Husk with Fresh Yogurt for Irritable Bowel Syndrome" reads
  *  "Psyllium Husk with Fresh Yogurt". Coach's choice, 20 Nov 2026. */
+/** The plan line on the account screen. A stage that counts weeks says the
+ *  programme and its length once ("Phase 3 · your next 26 weeks" used to get a
+ *  second "· 26 weeks"); maintenance (`maintenanceUntil` not null) says
+ *  maintenance and when it runs to, never a week count (app-surfaces.ts). */
+export function accountPlanLine(
+  program: string,
+  totalWeeks: number,
+  countsWeeks: boolean,
+  maintenanceUntil: string | null,
+): string {
+  if (maintenanceUntil !== null) return maintenanceUntil ? `Maintenance · until ${maintenanceUntil}` : "Maintenance";
+  const label = `${program.charAt(0).toUpperCase()}${program.slice(1)}`;
+  if (!countsWeeks || /\bweeks?\b/.test(label)) return label;
+  return `${label} · ${totalWeeks} weeks`;
+}
+
 export function clientRemedyName(name: string): string {
   return name.replace(/\s+for\s+.+$/i, "").trim();
 }
@@ -5769,7 +5785,14 @@ export async function loadClientAppData(
       when: fmtDay(startDate),
       date: ymdOf(startDate),
       title: startDate.getTime() > Date.now() ? "Your plan starts" : "Your plan began",
-      note: { who: coachName, text: `Twelve weeks, one day at a time. I'm with you.` },
+      // A maintenance plan is not "twelve weeks" (Naz, 11 Dec 2026: a 26-week
+      // maintenance plan opened with the programme's line).
+      note: {
+        who: coachName,
+        text: plan.is_maintenance === true
+          ? "Holding on to what you built, one day at a time. I'm with you."
+          : `${totalWeeks === 12 ? "Twelve" : totalWeeks} weeks, one day at a time. I'm with you.`,
+      },
     });
   }
   // real plan edits from status_history (skip the initial activation noise)
@@ -6981,7 +7004,8 @@ export async function loadClientAppData(
     account: {
       name: displayName,
       contact: asStr(client.mobile_number) || asStr(client.email),
-      plan: `${program.charAt(0).toUpperCase()}${program.slice(1)} · ${totalWeeks} weeks`,
+      plan: accountPlanLine(program, totalWeeks, shows(appMode, "weekCount"),
+        shows(appMode, "monthlyCheckin") ? endgame?.paidThroughLabel ?? "" : null),
       member,
       avatar: initials,
       photoUrl,

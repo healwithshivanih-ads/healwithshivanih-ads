@@ -31,8 +31,8 @@ beforeAll(async () => {
   delete process.env.GUIDED_APP_BASE_URL;
   await fs.mkdir(path.join(tmp, "clients"), { recursive: true });
   await fs.mkdir(path.join(tmp, "published"), { recursive: true });
-  await fs.mkdir(path.join(audioDir, "calm-gut", "d2"), { recursive: true });
-  await fs.writeFile(path.join(audioDir, "calm-gut", "d2", "s1-music.m4a"), Buffer.from("0123456789abcdef"));
+  await fs.mkdir(path.join(audioDir, "calm-gut", "d3"), { recursive: true });
+  await fs.writeFile(path.join(audioDir, "calm-gut", "d3", "s1-music.m4a"), Buffer.from("0123456789abcdef"));
 });
 afterAll(async () => {
   process.env = OLD;
@@ -289,7 +289,10 @@ describe("POST /api/app-course", () => {
     expect(r1.status).toBe(200);
     const ticket = String(r1.body.url).split("/").pop()!;
     const key = JSON.parse(Buffer.from(ticket.split(".")[0], "base64url").toString()).k;
-    expect(key).toBe("calm-gut/d1/r1-voice.m4a");
+    expect(key).toBe("calm-gut/d2/r1-voice.m4a");
+    const hi = await call({ token, action: "audio", track: "r1", version: "voice", lang: "hi" });
+    const hiTicket = String(hi.body.url).split("/").pop()!;
+    expect(JSON.parse(Buffer.from(hiTicket.split(".")[0], "base64url").toString()).k).toBe("calm-gut/h1/r1-hi-voice.m4a");
     expect((await call({ token, action: "audio", track: "r2" })).status).toBe(403);
     const listen = await call({ token, action: "listen", track: "r1", version: "voice", date: todayIst() });
     expect(listen.body.counted).toBe(false);
