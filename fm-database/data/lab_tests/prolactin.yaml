@@ -12,6 +12,15 @@ conventional_low: 4.8
 conventional_high: 23.3
 fm_optimal_low: 4.8
 fm_optimal_high: 18.0
+ranges_by_sex:
+  female:
+    conventional_low: 4.79
+    conventional_high: 23.3
+    fm_optimal_low: 4.8
+    fm_optimal_high: 18.0
+  male:
+    conventional_low: 4.04
+    conventional_high: 15.2
 interpretation_low: Pituitary insufficiency (rare); usually clinically irrelevant
 interpretation_high: Hyperprolactinaemia — pituitary adenoma, hypothyroidism, stress,
   certain medications (SSRIs, antipsychotics, OCPs); disrupts cycle, suppresses LH

@@ -99,7 +99,12 @@ def merge_markers(previous: list[dict] | None, rebuilt: list[dict] | None) -> li
             covered.add(match)
             old = previous[match]
             text = old.get("fm_interpretation")
-            if text and _same_value(m.get("value"), old.get("value")) and text != m.get("fm_interpretation"):
+            # A man's hormones used to be written up as a woman's (until 12 Dec
+            # 2026). That text must not ride along on an unchanged value.
+            wrong_sex = ("Female" in str(old.get("panel") or "")
+                         and "Male" in str(m.get("panel") or ""))
+            if (text and not wrong_sex and _same_value(m.get("value"), old.get("value"))
+                    and text != m.get("fm_interpretation")):
                 m = {**m, "fm_interpretation": text}
         out.append(m)
     for i, old in enumerate(previous):
