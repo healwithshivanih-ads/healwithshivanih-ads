@@ -1,0 +1,36 @@
+slug: manganese-blood
+display_name: Manganese (blood)
+full_name: Manganese (blood)
+aliases:
+- manganese
+- blood manganese
+- manganese blood
+units: µg/L
+sample_type: blood
+conventional_low: 7.1
+conventional_high: 20
+fm_optimal_low: null
+fm_optimal_high: 15
+interpretation_low: ''
+interpretation_high: Above what is usual in people with no special exposure. Low iron, a liver that clears
+  it slowly, well water, welding or metal work and manganese supplements are the places to look. One reading
+  is not a diagnosis.
+when_to_order: When there is a likely source (work, cookware, metal-based Ayurvedic medicines, smoking),
+  or as part of a metals panel.
+fasting_required: false
+typical_cost_inr: null
+linked_to_topics:
+- heavy-metal-toxicity
+linked_to_mechanisms: []
+sources:
+- id: health-canada-2013-human-biomonitoring-metals
+  location: 'Tables 8.9.1-8.9.3: 95th percentile 15 µg/L, ages 6-79'
+evidence_tier: plausible_emerging
+notes_for_coach: Good up to 15 µg/L (approved by the coach 13 Dec 2026); the lab prints 7.1-20. 15 is
+  the top of usual (95th percentile in Canada; 15.8 in US adults, 13 in France), not a level where harm
+  starts. Check ferritin and liver markers first.
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: shivani
+client_visible: false
