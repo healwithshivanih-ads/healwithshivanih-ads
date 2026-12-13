@@ -111,10 +111,15 @@ export interface BodyAgeOrder {
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
   paid_at?: string;
+  /** Addresses of the buyers that are not on the order: the one the PAYMENT was made with, and any the chat added.
+   *  Only used so the mailing list leaves them out too; nothing is ever sent to them. */
+  other_emails?: string[];
   /** When the "ordered" email went to the coach's own address. Absent on a paid order = she has not been told. */
   coach_told_at?: string;
   /** Set on the coach's Mac once the order has been turned into records, one per person, in order. */
   client_ids?: string[];
+  /** Why the records could not be made (an unclear match), for the chat to say. Gone once they are. */
+  place_problem?: string;
   /** The buyer ticked "also send my report on WhatsApp" on the order form (consent, given at `consent_at`). The
    *  report still goes by email; WhatsApp is the extra copy. Absent = not asked for: never send it there. */
   report_on_whatsapp?: true;
@@ -123,6 +128,15 @@ export interface BodyAgeOrder {
   discount_inr?: number;
   booked_for?: string;
   collected_on?: string;
+  // The fields below are written by the chat's tool, scripts/body-age-orders.py (the Mac's copy only).
+  /** The laboratory's own order number, once the booking exists. Coach only: never shown to a buyer. */
+  lab_order_id?: string;
+  /** The visit window as the buyer reads it, e.g. "7 to 8 am". */
+  visit_time?: string;
+  /** Why the booking is stuck, and since when. Gone once it is booked. */
+  waiting?: { why: string; since: string };
+  /** What the buyer was sent, each one approved by the coach first. */
+  messages?: Array<{ kind: "welcome" | "visit"; channel: "email" | "whatsapp"; to: string; sent_at: string; approved: string }>;
 }
 
 export interface OrderInput {

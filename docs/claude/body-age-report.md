@@ -161,7 +161,7 @@ Her decision (21 Nov 2026): a public order page anyone can open. `/order/body-ag
   twice: the signed Checkout receipt (`/api/body-age/order/<id>/confirm`, HMAC with the key secret) and the
   webhook (`/api/body-age/webhook`, acts only on `notes.kind = body_age_report`). The browser's word alone never
   marks anything paid.
-- **Nothing is sent to the buyer.** A paid order emails the coach only (ops mailbox to `COACH_DIGEST_EMAIL`).
+- **Nothing is sent to the buyer by itself** (messages she approves one by one: see "Working an order from chat"). A paid order emails the coach only (ops mailbox to `COACH_DIGEST_EMAIL`).
   `COACH_DIGEST_EMAIL` must be a **Fly secret** as well as in `.env.local`: the first real order (13 Dec 2026) was
   announced to nobody because Fly did not have it and the email fell back to the ops mailbox. `coach_told_at` on the
   order = it went to her address; the Mac cron `body-age-orders` (every 5 min) emails any real paid order without it.
@@ -189,6 +189,33 @@ Her decision (21 Nov 2026): a public order page anyone can open. `/order/body-ag
   results on their record → report sent; cancel does not refund. The coach can never mark an order paid.
 - **What to book** comes from `thyrocare.yaml#longevity_panels`: `body-age` (standard, cost 2,049) and
   `body-age-deeper` (profile 1 + urine routine, cost 5,094; her yes of 21 Nov 2026). Coach screen only.
+
+## Working an order from chat (13 Dec 2026)
+
+After the first real order was worked by hand. `/body-age-orders` (skill) runs `fm-database-web/scripts/body-age-orders.py`:
+list, show, draft, send, waiting, booked, step, also. $0, no model call.
+
+- **Two messages to the buyer** (first person on the order), each as an email and a WhatsApp: `welcome` (after payment)
+  and `visit` (only when the order carries `lab_order_id`, `booked_for` and `visit_time`). Wording of 13 Dec 2026,
+  pinned by `test_body_age_orders_chat.py`. Her rule: **information only, no question, nothing that invites a reply**
+  ("the questions mean i have to get involved"). "Blood and urine sample" holds because every package we book has urine.
+- **Her yes is to exact words.** `draft` prints an approval code worked out from the words and the addresses; `send`
+  refuses any other code, so changed words or a moved visit need a new yes. One yes covers the email and the WhatsApp.
+  Sent copies are stamped on the order (`messages`) and recorded in the person's thread; nothing goes twice.
+- **WhatsApp goes only from the official number, +91 89765 63971** ("all business communication only from the official
+  whatsapp number", 13 Dec 2026), through the WhatsApp server. No step may hand the coach a chat link: it opens her
+  personal WhatsApp. A test pins this for the script and the order card. A buyer has usually never written to us, so it
+  needs an approved template (`body_age_welcome_v1`, `body_age_visit_v1`, see `fm-database-web/docs/whatsapp-templates.md`);
+  until then the WhatsApp waits and the email carries the message. Messages to the laboratory's support follow the same rule.
+- **Booking is never done by the tool.** The sheet gives people, address, morning, tests and whether the day is inside
+  the laboratory's 7-day window. A stuck booking is `waiting` with its reason (the order stays `paid`).
+- **Records** are now made by the Mac's `body-age-orders` cron within 5 minutes; an unclear match is written to
+  `place_problem` and said by the tool (it is still sorted out on `/report-orders`).
+- **Marketing history** is read from ochre-funnel (`POST /api/webhooks/fm-coach-buyer`, signed with the revenue feed's
+  secret, read-only). It lists every contact sharing an email or phone and says which are not marked as buyers.
+- **Buyers' other addresses** (`other_emails`): the email typed on the payment form is fetched when the payment is
+  confirmed, and the chat can add one (`also`). They go on the revenue feed so emails selling the report leave them out.
+  Before 13 Dec 2026 only the addresses on the order were left out.
 
 ## Coach screen (20 Nov 2026)
 
@@ -304,17 +331,17 @@ Her rule (21 Nov 2026): the PIN code is checked at the time of booking, before p
   wrong both ways, which is why `pin.no` sends the buyer to WhatsApp. After a deploy, check on Fly that the file is
   shipped (ask the pincode route for a code that is in the list; it must not answer `unknown`).
 
-## A copy of the report on WhatsApp (22 Nov 2026) — consent built, sending is by hand
+## A copy of the report on WhatsApp (22 Nov 2026) — consent built, sending not possible yet
 
 Her rule (21 Nov 2026): "yes we can send the report on whatsapp also (need their consent for this)".
 
 - Order form: an optional, unticked box (`COPY.whatsappTick`, approved by her on 22 Nov 2026). Ticked → the order carries
   `report_on_whatsapp: true` (consent time = `consent_at`). Absent = never send it there. Only a real `true` from
   the form counts.
-- Coach order card (`/report-orders`): a line "Asked for the report on WhatsApp too" with a link that opens HER
-  WhatsApp on the buyer's number. The app sends nothing: she emails the report as usual, then attaches the PDF in
-  WhatsApp herself.
-- Why by hand: the app's WhatsApp sender can send approved templates, text inside the 24-hour window, and voice
+- Coach order card (`/report-orders`): a line "Asked for the report on WhatsApp too". Until 13 Dec 2026 it linked to the
+  buyer's chat so she could attach the PDF herself; that opened her personal WhatsApp, so the link is gone. The copy
+  cannot be sent until the official number can send a PDF. The email is the delivery.
+- Why not from the app: the app's WhatsApp sender can send approved templates, text inside the 24-hour window, and voice
   notes. It cannot send a PDF. Doing that needs a document send added to the WhatsApp server and, because a buyer
   is almost never inside the 24-hour window, a Meta-approved template with a document. She asked for the WhatsApp
   server to be left alone, so that is not built; it needs her go-ahead.
@@ -363,7 +390,7 @@ Launch list complete.
 5. Then link the landing page from the bio page, reels and emails.
 
 **Known and accepted at launch**
-- The report on WhatsApp is sent by hand (tick on the order → link on the order card → she attaches the PDF).
+- The report on WhatsApp cannot be sent yet (13 Dec 2026: official number only, and it cannot send a PDF).
 - No refund screen and no report orders in the revenue figures: coach-side work waiting for the coach-app rebuild.
 - The sample on the landing page is her own report with the name hidden; it carries the SAMPLE stamp.
 - First real deeper order: check the Urine section prints.

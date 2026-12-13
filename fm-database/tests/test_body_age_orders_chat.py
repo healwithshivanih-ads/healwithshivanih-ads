@@ -1,0 +1,263 @@
+"""scripts/body-age-orders.py: a paid body age order worked from a chat. Made-up people only; nothing leaves the test."""
+import hashlib
+import importlib.util
+import io
+import json
+import re
+from datetime import date
+from pathlib import Path
+
+import pytest
+import yaml
+
+WEB = Path(__file__).resolve().parents[2] / "fm-database-web"
+OID = "ba-20270105-ab12cd34"
+ON = date(2027, 1, 5)
+ASHA = {"full_name": "Asha Rao", "date_of_birth": "1980-03-02", "sex": "F", "email": "asha@example.com", "phone": "+919820000000"}
+RAVI = {"full_name": "Ravi Rao", "date_of_birth": "1978-11-20", "sex": "M", "email": "", "phone": "9820000001"}
+
+
+@pytest.fixture
+def tool(tmp_path, monkeypatch):
+    monkeypatch.setenv("FMDB_PLANS_DIR", str(tmp_path))
+    monkeypatch.setenv("FMDB_ENV_FILE", str(tmp_path / "none"))
+    for k in ("OCHRE_FUNNEL_REVENUE_URL", "FM_REVENUE_EXPORT_SECRET", "WHATSAPP_SERVER_URL", "WHATSAPP_SERVER_API_KEY", "FMDB_STAGING_DIR"):
+        monkeypatch.delenv(k, raising=False)
+    spec = importlib.util.spec_from_file_location("body_age_orders", WEB / "scripts" / "body-age-orders.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "today", lambda: ON)
+    mod.emails, mod.wa, mod.records = [], [], []
+    monkeypatch.setattr(mod, "send_email", lambda o, m: mod.emails.append(m) or {"ok": True, "sent_at": "2027-01-05T06:00:00Z", "recorded": {"ok": True}})
+    monkeypatch.setattr(mod, "template_approved", lambda n: True)
+    monkeypatch.setattr(mod, "wa_call", lambda path, body=None: mod.wa.append(body) or {"ok": True})
+
+    class Rec:
+        load_env_file = staticmethod(dict)
+
+        @staticmethod
+        def record_segment(cid, tags, body, root):
+            mod.records.append((cid, tags, body))
+            return {"ok": True}
+
+    monkeypatch.setattr(mod, "_email_tool", lambda: Rec)
+    return mod
+
+
+def put(tool, **over):
+    o = {
+        "order_id": OID, "kind": "body_age_report", "report_kind": "deeper", "people": [ASHA, RAVI],
+        "visit": {"address": "12 Palm Grove, Mumbai", "pincode": "400050", "preferred_date": "2027-01-08", "preferred_slot": "morning", "notes": ""},
+        "amount_inr": 17999, "status": "paid", "test": False, "access_key": "SECRET-KEY", "created_at": "2027-01-05T05:00:00.000Z",
+        "paid_at": "2027-01-05T05:05:00.000Z", "client_ids": ["cl-950", "cl-951"], **over,
+    }
+    d = tool.plans_root() / "body-age-orders"
+    d.mkdir(exist_ok=True)
+    (d / f"{o['order_id']}.yaml").write_text(yaml.safe_dump(o, sort_keys=False))
+    return o
+
+
+def run(tool, capsys, *args):
+    code = tool.main(list(args))
+    return code, capsys.readouterr().out
+
+
+BOOK = ("booked", OID, "--lab-order", "VL0000", "--date", "2027-01-08", "--time", "7 to 8 am")
+
+
+# ── the wording ──────────────────────────────────────────────────────────────
+
+def test_the_wording_is_what_shivani_approved(tool):
+    """13 Dec 2026. If this fails a sentence a buyer reads was changed: show her, and only after her yes update it."""
+    words = json.dumps([tool.EMAIL, tool.WHATSAPP], sort_keys=True)
+    assert hashlib.sha256(words.encode()).hexdigest() == "7672af1b8715dd23096f2c29fe1b693c3aad02d0812735c8a230410c8abc89ca"
+
+
+def test_messages_ask_nothing_and_keep_her_rules(tool):
+    words = json.dumps([tool.EMAIL, tool.WHATSAPP])
+    for banned in (r"\?", r"reply", r"let us know", r"send us", r"message us", r"thyrocare", r"\bfree\b", r"urgent", r"sequoya", r"shivani", "—"):
+        assert not re.search(banned, words, re.I), banned
+
+
+def test_the_draft_fits_the_order(tool):
+    two = tool.render(put(tool), "welcome")
+    assert "Hi Asha," in two["body"] and "report for two." in two["body"] and "report for two." in two["whatsapp"]
+    one = tool.render(put(tool, people=[ASHA]), "welcome")
+    assert "for two" not in one["body"] + one["whatsapp"]
+    visit = tool.render(put(tool, booked_for="2027-01-08", visit_time="7 to 8 am"), "visit")
+    assert "Friday 8 January, 7 to 8 am." in visit["body"] and "Friday 8 January, 7 to 8 am." in visit["whatsapp"]
+    assert "{" not in visit["body"] + visit["whatsapp"] + two["body"] + two["whatsapp"]
+
+
+# ── nothing goes without her yes to those words ──────────────────────────────
+
+def test_nothing_sends_without_the_right_approval(tool, capsys):
+    put(tool)
+    code, out = run(tool, capsys, "send", OID, "welcome", "--approved", "deadbeef")
+    assert code == 1 and "ask again" in out
+    assert tool.emails == [] and tool.wa == []
+
+
+def test_an_approval_dies_when_the_words_or_the_address_change(tool, capsys):
+    code = tool.render(put(tool), "welcome")["code"]
+    put(tool, people=[{**ASHA, "email": "other@example.com"}, RAVI])
+    assert run(tool, capsys, "send", OID, "welcome", "--approved", code)[0] == 1
+    assert tool.emails == []
+
+
+def test_one_yes_sends_both_once_and_records_them(tool, capsys):
+    ok = tool.render(put(tool), "welcome")["code"]
+    code, out = run(tool, capsys, "send", OID, "welcome", "--approved", ok)
+    assert code == 0 and "Email sent to asha@example.com" in out and "WhatsApp sent" in out
+    assert len(tool.emails) == 1 and tool.wa[0]["templateParams"] == ["Asha", "body age report for two"]
+    assert tool.records[0][0] == "cl-950" and "whatsapp_outbound" in tool.records[0][1]
+    assert [(m["channel"], m["approved"]) for m in tool.load_order(OID)["messages"]] == [("email", ok), ("whatsapp", ok)]
+    assert run(tool, capsys, "send", OID, "welcome", "--approved", ok)[0] == 1
+    assert len(tool.emails) == 1 and len(tool.wa) == 1
+
+
+def test_a_failed_whatsapp_is_not_called_sent_and_the_email_does_not_go_twice(tool, capsys, monkeypatch):
+    ok = tool.render(put(tool), "welcome")["code"]
+    monkeypatch.setattr(tool, "wa_call", lambda *a: (_ for _ in ()).throw(TimeoutError("timed out")))
+    assert "MAY have gone" in run(tool, capsys, "send", OID, "welcome", "--approved", ok)[1]
+    monkeypatch.setattr(tool, "wa_call", lambda *a: {"ok": False, "error": "bad number"})
+    assert "WhatsApp NOT sent: bad number" in run(tool, capsys, "send", OID, "welcome", "--approved", ok)[1]
+    assert len(tool.emails) == 1
+    assert [m["channel"] for m in tool.load_order(OID)["messages"]] == ["email"]
+
+
+def test_before_the_template_is_approved_whatsapp_waits_and_the_email_goes_once(tool, capsys, monkeypatch):
+    monkeypatch.setattr(tool, "template_approved", lambda n: False)
+    ok = tool.render(put(tool), "welcome")["code"]
+    out = run(tool, capsys, "send", OID, "welcome", "--approved", ok)[1]
+    assert "WAITING" in out and "+91 89765 63971" in out and tool.wa == []
+    assert "WhatsApp is waiting" in run(tool, capsys)[1]
+    monkeypatch.setattr(tool, "template_approved", lambda n: True)
+    run(tool, capsys, "send", OID, "welcome", "--approved", ok)
+    assert len(tool.emails) == 1 and len(tool.wa) == 1
+
+
+def test_whatsapp_only_ever_goes_from_the_official_number(tool):
+    """Shivani, 13 Dec 2026: "all business communication only from the official whatsapp number". A chat link opens her own."""
+    card = WEB / "src" / "app" / "(v2)" / "report-orders" / "order-card.tsx"
+    for f in (WEB / "scripts" / "body-age-orders.py", card):
+        assert not re.search(r"wa\.me|whatsapp\.com|whatsapp://", f.read_text()), f.name
+    assert "from the official number +91 89765 63971" in tool.render_draft(put(tool), "welcome")
+
+
+@pytest.mark.parametrize("over", [{"test": True}, {"status": "cancelled"}, {"status": "pending"}, {"client_ids": []}])
+def test_orders_that_get_no_message(tool, capsys, over):
+    ok = tool.render(put(tool, **over), "welcome")["code"]
+    assert run(tool, capsys, "send", OID, "welcome", "--approved", ok)[0] == 1
+    assert tool.emails == [] and tool.wa == []
+
+
+# ── the booking ──────────────────────────────────────────────────────────────
+
+def test_the_visit_confirmation_needs_a_real_booking(tool, capsys):
+    put(tool)
+    code, out = run(tool, capsys, "draft", OID, "visit")
+    assert code == 1 and "no booking" in out
+    put(tool, status="booked", booked_for="2027-01-08")  # marked on the page, without the laboratory's details
+    assert run(tool, capsys, "draft", OID, "visit")[0] == 1
+    put(tool)
+    assert run(tool, capsys, *BOOK)[0] == 0
+    code, out = run(tool, capsys, "draft", OID, "visit")
+    assert code == 0 and "Friday 8 January" in out and "VL0000" not in out
+
+
+def test_a_moved_visit_is_confirmed_again_under_a_new_yes(tool, capsys):
+    put(tool)
+    run(tool, capsys, *BOOK)
+    ok = tool.render(tool.load_order(OID), "visit")["code"]
+    run(tool, capsys, "send", OID, "visit", "--approved", ok)
+    assert tool.unsent(tool.load_order(OID), "visit") == []
+    run(tool, capsys, "booked", OID, "--lab-order", "VL0000", "--date", "2027-01-09", "--time", "8 to 9 am")
+    assert tool.unsent(tool.load_order(OID), "visit") == ["email", "whatsapp"]
+    assert run(tool, capsys, "send", OID, "visit", "--approved", ok)[0] == 1
+
+
+def test_waiting_shows_why_keeps_its_date_and_ends_with_the_booking(tool, capsys):
+    put(tool)
+    run(tool, capsys, "waiting", OID, "wallet refused")
+    since = tool.load_order(OID)["waiting"]["since"]
+    run(tool, capsys, "waiting", OID, "support has been asked")
+    assert tool.load_order(OID)["waiting"] == {"why": "support has been asked", "since": since}
+    assert "WAITING" in run(tool, capsys)[1]
+    run(tool, capsys, *BOOK)
+    assert "waiting" not in tool.load_order(OID)
+
+
+@pytest.mark.parametrize("bad", [
+    ("--lab-order", " ", "--date", "2027-01-08", "--time", "7 to 8 am"),
+    ("--lab-order", "V1", "--date", "2027-01-04", "--time", "7 to 8 am"),
+    ("--lab-order", "V1", "--date", "8 Jan", "--time", "7 to 8 am"),
+    ("--lab-order", "V1", "--date", "2027-01-08", "--time", "morning"),
+])
+def test_a_half_known_booking_is_refused(tool, capsys, bad):
+    put(tool)
+    assert run(tool, capsys, "booked", OID, *bad)[0] == 1
+    assert tool.load_order(OID)["status"] == "paid"
+
+
+@pytest.mark.parametrize("day,says", [("2027-01-08", "can be booked today"), ("2027-01-20", "opens on Wednesday 13 January"), ("2027-01-05", "no longer possible")])
+def test_the_booking_sheet_checks_the_day(tool, day, says):
+    o = put(tool)
+    o["visit"]["preferred_date"] = day
+    sheet = tool.booking_sheet(o, ON)
+    assert says in sheet and "for each person" in sheet and "STOP before Submit" in sheet
+    assert "Bogo" in sheet and "Bogo" not in tool.booking_sheet({**o, "people": [ASHA]}, ON)
+
+
+# ── steps, list, file ────────────────────────────────────────────────────────
+
+def test_steps_go_one_at_a_time_as_in_the_app(tool, capsys):
+    put(tool)
+    assert run(tool, capsys, "step", OID, "collected", "--date", "2027-01-05")[0] == 1
+    put(tool, status="booked", lab_order_id="V1", booked_for="2027-01-05", visit_time="7 to 8 am")
+    assert run(tool, capsys, "step", OID, "collected")[0] == 1
+    assert run(tool, capsys, "step", OID, "collected", "--date", "2027-01-05")[0] == 0
+    assert "Sunday 10 January" in run(tool, capsys)[1]  # promised within 5 days
+    assert run(tool, capsys, "step", OID, "results_in")[0] == 0
+    assert run(tool, capsys, "step", OID, "report_sent")[0] == 0
+    assert "No open" in run(tool, capsys)[1]
+    ts = (WEB / "src" / "lib" / "fmdb" / "body-age-orders.ts").read_text()
+    for to, frm in tool.STEP_FROM.items():
+        assert re.search(rf'^  {frm}: \["{to}"', ts, re.M), (frm, to)
+
+
+def test_saving_keeps_every_field_and_dates_stay_text(tool, capsys):
+    before = put(tool)
+    run(tool, capsys, "also", OID, "Asha.Work@example.com")
+    after = yaml.load((tool.plans_root() / "body-age-orders" / f"{OID}.yaml").read_text(), Loader=tool._Loader)
+    assert after == {**before, "other_emails": ["asha.work@example.com"]}
+    text = (tool.plans_root() / "body-age-orders" / f"{OID}.yaml").read_text()
+    assert "preferred_date: '2027-01-08'" in text and "paid_at: '2027-" in text  # quoted: the app reads strings
+    assert run(tool, capsys, "also", OID, "asha@example.com")[1].startswith("Already known")
+
+
+def test_show_never_prints_the_orders_key_and_survives_without_the_marketing_app(tool, capsys):
+    put(tool)
+    code, out = run(tool, capsys, "show", OID)
+    assert code == 0 and "SECRET-KEY" not in out and "Not available" in out and "Nothing yet" in out
+
+
+def test_marketing_history_is_signed_and_points_at_an_address_still_getting_sales_emails(tool, monkeypatch):
+    monkeypatch.setenv("OCHRE_FUNNEL_REVENUE_URL", "https://x.test/api/webhooks/fm-coach-revenue")
+    monkeypatch.setenv("FM_REVENUE_EXPORT_SECRET", "s")
+    seen = []
+    contact = {"name": "Asha Rao", "email": "asha.work@example.com", "source": "import", "since": "2026-01-01T00:00:00Z", "opted_out": False,
+               "marked_as_buyer": False, "emails": {"sent": 3, "opened": 2, "clicked": []}, "interests": ["thyroid"], "workshops": 1}
+
+    def opener(req, timeout):
+        seen.append(req)
+        return io.BytesIO(json.dumps({"contacts": [contact]}).encode())
+
+    out = tool.render_history(*tool.marketing_history(put(tool), opener))
+    assert seen[0].full_url == "https://x.test/api/webhooks/fm-coach-buyer" and "asha" not in seen[0].full_url
+    assert seen[0].get_header("X-fm-coach-signature") and json.loads(seen[0].data)["emails"] == ["asha@example.com"]
+    assert "NOT marked as a buyer" in out and "thyroid" in out
+
+
+def test_a_bad_order_id_reads_nothing(tool, capsys):
+    assert run(tool, capsys, "show", "../../etc/passwd")[0] == 1

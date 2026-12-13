@@ -5,7 +5,7 @@
  */
 import { NextResponse } from "next/server";
 import { loadBodyAgeOrder, orderPageMode, orderRazorpayKeys } from "@/lib/fmdb/body-age-orders";
-import { receiptIsGenuine, settleBodyAgePayment } from "@/lib/fmdb/body-age-payment";
+import { fetchPayerEmail, receiptIsGenuine, settleBodyAgePayment } from "@/lib/fmdb/body-age-payment";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!receiptIsGenuine(order.razorpay_order_id, paymentId, signature, keys.keySecret)) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
-  const res = await settleBodyAgePayment({ orderId: id, rzpOrderId: order.razorpay_order_id, rzpPaymentId: paymentId });
+  const payerEmail = await fetchPayerEmail(paymentId, keys);
+  const res = await settleBodyAgePayment({ orderId: id, rzpOrderId: order.razorpay_order_id, rzpPaymentId: paymentId, payerEmail });
   return NextResponse.json({ ok: res.ok, paid: res.ok });
 }

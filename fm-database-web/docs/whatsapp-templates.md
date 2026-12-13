@@ -169,3 +169,13 @@ If a template gets rejected, common reasons:
 - Links to a domain not verified in WhatsApp Business → add the domain
   under "Verified Domains" first
 - Generic / placeholder-only body → add more specific copy before params
+
+---
+
+## Body age report orders (13 Dec 2026) — NOT yet submitted; needs Shivani's yes
+
+Category UTILITY, language `en`. The text lives in `scripts/body-age-orders.py` (`WHATSAPP`), word for word as she
+approved it; submit exactly that text. Until WhatsApp approves a template the message waits; it never goes from a personal number.
+
+- `body_age_welcome_v1`: {{1}} first name (`Asha`), {{2}} what they bought (`body age report for two`)
+- `body_age_visit_v1`: {{1}} first name (`Asha`), {{2}} day (`Friday 8 January`), {{3}} time (`7 to 8 am`)

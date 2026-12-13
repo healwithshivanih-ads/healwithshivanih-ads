@@ -99,12 +99,12 @@ def load_env_file() -> dict[str, str]:
     return out
 
 
-def mailer(env: dict[str, str]) -> dict | None:
-    """mail-from.ts clientMailer(): coach account, else ops account."""
+def mailer(env: dict[str, str], from_name: str = "") -> dict | None:
+    """mail-from.ts clientMailer(): coach account, else ops account. `from_name` replaces the name shown."""
     def get(k: str) -> str:
         return (os.environ.get(k) or env.get(k) or "").strip()
 
-    name = get("COACH_NAME") or "Shivani Hari"
+    name = from_name or get("COACH_NAME") or "Shivani Hari"
     for user_k, pass_k, personal in (
         ("COACH_GMAIL_USER", "COACH_GMAIL_APP_PASSWORD", True),
         ("GMAIL_USER", "GMAIL_APP_PASSWORD", False),
@@ -131,10 +131,15 @@ def to_html(text: str) -> str:
 
 
 def record(client_id: str, subject: str, body: str, sent_at: str, root: Path) -> dict:
+    tags = f"[source: email_outbound] [subject: {clean_subject(subject)}] [sent_at: {sent_at}]"
+    return record_segment(client_id, tags, body, root)
+
+
+def record_segment(client_id: str, tags: str, body: str, root: Path) -> dict:
+    """Append one tagged message to the person's rolling thread (appendThreadSegment in whatsapp/actions.ts)."""
     from fmdb.plan.lifecycle import load_all_plans  # type: ignore
 
     marker = thread_marker_for(load_all_plans(root), client_id, datetime.now(timezone.utc))["marker"]
-    tags = f"[source: email_outbound] [subject: {clean_subject(subject)}] [sent_at: {sent_at}]"
     payload = {
         "client_id": client_id,
         "session_type": "quick_note",
@@ -159,6 +164,7 @@ def main() -> int:
     ap.add_argument("--body-file", required=True, help="plain-text body, exactly as the client reads it")
     ap.add_argument("--to", help="defaults to the client's email on file")
     ap.add_argument("--purpose", default="transactional", choices=sorted(ALLOWED_STATES))
+    ap.add_argument("--from-name", default="", help='sender name shown, e.g. "The Ochre Tree" for a report buyer')
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--send", action="store_true", help="send, then record")
     mode.add_argument("--record-only", action="store_true", help="record an email already sent elsewhere")
@@ -192,7 +198,7 @@ def main() -> int:
         return out({"ok": False, "error": "empty body"}, 2)
 
     env = load_env_file()
-    creds = mailer(env)
+    creds = mailer(env, a.from_name)
     summary = {
         "client_id": a.client_id,
         "name": client.get("display_name"),

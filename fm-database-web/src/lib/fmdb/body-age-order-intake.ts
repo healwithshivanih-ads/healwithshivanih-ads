@@ -18,7 +18,7 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { getPlansRoot } from "./paths";
 import { dumpYaml } from "./yaml-dump";
-import { patchBodyAgeOrder, type BodyAgeOrder, type OrderPerson } from "./body-age-orders";
+import { loadBodyAgeOrders, patchBodyAgeOrder, type BodyAgeOrder, type OrderPerson } from "./body-age-orders";
 
 export interface Found {
   clientId: string;
@@ -125,6 +125,18 @@ export async function placeBodyAgeOrder(order: BodyAgeOrder, forceNew = false): 
     await fs.writeFile(file, dumpYaml(stampFromOrder(doc, person, order), { sortKeys: false }), "utf8");
     clientIds.push(clientId);
   }
-  await patchBodyAgeOrder(order.order_id, { client_ids: clientIds });
+  await patchBodyAgeOrder(order.order_id, { client_ids: clientIds, place_problem: undefined });
   return { ok: true, clientIds };
+}
+
+/** The Mac's cron: every paid, real order gets its records without the coach opening a page. Returns the new ones. */
+export async function placeWaitingOrders(): Promise<string[]> {
+  const placed: string[] = [];
+  for (const order of await loadBodyAgeOrders()) {
+    if (order.test || order.client_ids?.length || order.status !== "paid") continue;
+    const out = await placeBodyAgeOrder(order).catch((e) => ({ ok: false as const, why: e instanceof Error ? e.message : "could not create the record" }));
+    if (out.ok) placed.push(order.order_id);
+    else if (order.place_problem !== out.why) await patchBodyAgeOrder(order.order_id, { place_problem: out.why });
+  }
+  return placed;
 }
