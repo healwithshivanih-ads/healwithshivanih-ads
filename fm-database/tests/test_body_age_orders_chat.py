@@ -206,7 +206,9 @@ def test_the_booking_sheet_checks_the_day(tool, day, says):
     o["visit"]["preferred_date"] = day
     sheet = tool.booking_sheet(o, ON)
     assert says in sheet and "for each person" in sheet and "STOP before Submit" in sheet
-    assert "Bogo" in sheet and "Bogo" not in tool.booking_sheet({**o, "people": [ASHA]}, ON)
+    assert "Bogo" in sheet and "Free T3 + Free T4 + Phosphorus" in sheet and "NOT confirmed" in sheet
+    assert "Bogo" not in tool.booking_sheet({**o, "people": [ASHA]}, ON)
+    assert "Bogo" not in tool.booking_sheet({**o, "report_kind": "standard"}, ON)
 
 
 # ── steps, list, file ────────────────────────────────────────────────────────

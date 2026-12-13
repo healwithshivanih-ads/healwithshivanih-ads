@@ -188,7 +188,8 @@ Her decision (21 Nov 2026): a public order page anyone can open. `/order/body-ag
 - **Coach list**: `/report-orders` (menu: Report orders). Steps by hand: booked (date) → sample collected (date) →
   results on their record → report sent; cancel does not refund. The coach can never mark an order paid.
 - **What to book** comes from `thyrocare.yaml#longevity_panels`: `body-age` (standard, cost 2,049) and
-  `body-age-deeper` (profile 1 + urine routine, cost 5,094; her yes of 21 Nov 2026). Coach screen only.
+  `body-age-deeper` (profile 1 + urine routine, cost 5,094; her yes of 21 Nov 2026). A couple on the deeper report has its own
+  package, `body-age-deeper-two` (Aarogyam X buy-1-get-1 + six extras, 13 Dec 2026; price not confirmed yet). Coach only.
 
 ## Working an order from chat (13 Dec 2026)
 

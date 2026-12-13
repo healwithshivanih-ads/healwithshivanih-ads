@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 
 export default async function ReportOrdersPage() {
   const rows = await loadBodyAgeOrderList();
-  const items = { standard: await labItemsFor("standard"), deeper: await labItemsFor("deeper") };
+  const items = new Map(
+    await Promise.all(rows.map(async (r) => [r.order.order_id, await labItemsFor(r.order.report_kind, undefined, r.order.people.length)] as const)),
+  );
   const open = rows.filter((r) => r.order.status !== "report_sent");
   const done = rows.filter((r) => r.order.status === "report_sent");
   return (
@@ -29,7 +31,7 @@ export default async function ReportOrdersPage() {
         </FmPanel>
       )}
       {open.map((r) => (
-        <OrderCard key={r.order.order_id} row={r} labItems={items[r.order.report_kind]} />
+        <OrderCard key={r.order.order_id} row={r} labItems={items.get(r.order.order_id)!} />
       ))}
       {done.length > 0 && (
         <FmPanel title={`Report sent (${done.length})`}>
