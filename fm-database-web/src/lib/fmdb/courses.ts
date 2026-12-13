@@ -151,12 +151,12 @@ export const CALM_GUT: CourseDef = {
   // s1 d3, 12 Dec 2026: the room noise and knocks in the pauses at 4:36 and
   // 9:28-9:35 taken out; length and timing unchanged.
   tracks: [
-    { id: "s1", kind: "session", week: 1, title: "Calm belly", subtitle: "Session 1 · settling in", minutes: { music: 17, voice: 17 }, rev: "d3", hi: { rev: "h1", minutes: { music: 23, voice: 23 } }, ...weekReading(1) },
-    { id: "s2", kind: "session", week: 2, title: "Turning down the volume", subtitle: "Session 2 · the volume dial", minutes: { music: 24, voice: 24 }, rev: "d2", hi: { rev: "h1", minutes: { music: 26, voice: 26 } }, ...weekReading(2) },
-    { id: "s3", kind: "session", week: 3, title: "The river", subtitle: "Session 3 · an easy flow", minutes: { music: 25, voice: 24 }, rev: "d2", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(3) },
-    { id: "s4", kind: "session", week: 4, title: "Soft and spacious", subtitle: "Session 4 · for bloating", minutes: { music: 25, voice: 25 }, rev: "d2", hi: { rev: "h1", minutes: { music: 26, voice: 26 } }, ...weekReading(4) },
-    { id: "s5", kind: "session", week: 5, title: "The stress shield", subtitle: "Session 5 · when the day gets busy", minutes: { music: 24, voice: 24 }, rev: "d2", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(5) },
-    { id: "s6", kind: "session", week: 6, title: "Eating with ease", subtitle: "Session 6 · meals and eating out", minutes: { music: 24, voice: 24 }, rev: "d2", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(6) },
+    { id: "s1", kind: "session", week: 1, title: "Calm belly", subtitle: "Session 1 · settling in", minutes: { music: 18, voice: 18 }, rev: "d4", hi: { rev: "h1", minutes: { music: 23, voice: 23 } }, ...weekReading(1) },
+    { id: "s2", kind: "session", week: 2, title: "Turning down the volume", subtitle: "Session 2 · the volume dial", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 26, voice: 26 } }, ...weekReading(2) },
+    { id: "s3", kind: "session", week: 3, title: "The river", subtitle: "Session 3 · an easy flow", minutes: { music: 25, voice: 25 }, rev: "d3", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(3) },
+    { id: "s4", kind: "session", week: 4, title: "Soft and spacious", subtitle: "Session 4 · for bloating", minutes: { music: 25, voice: 25 }, rev: "d3", hi: { rev: "h1", minutes: { music: 26, voice: 26 } }, ...weekReading(4) },
+    { id: "s5", kind: "session", week: 5, title: "The stress shield", subtitle: "Session 5 · when the day gets busy", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(5) },
+    { id: "s6", kind: "session", week: 6, title: "Eating with ease", subtitle: "Session 6 · meals and eating out", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(6) },
     {
       id: "s7",
       kind: "session",
@@ -174,8 +174,8 @@ export const CALM_GUT: CourseDef = {
         "Trouble or pain swallowing, vomiting blood, black stools or chest pain need a doctor first (chest pain can be the heart). Don't stop acidity tablets on your own.",
       ...weekReading(7),
     },
-    { id: "s8", kind: "session", week: 8, title: "Your calm gut, going forward", subtitle: "Session 8 · keeping it", minutes: { music: 24, voice: 24 }, rev: "d2", hi: { rev: "h1", minutes: { music: 24, voice: 24 } }, ...weekReading(8) },
-    { id: "daily", kind: "practice", title: "Daily practice", subtitle: "Once a day", minutes: { music: 16, voice: 16 }, rev: "d2", hi: { rev: "h1", minutes: { music: 18, voice: 18 } }, reading: null },
+    { id: "s8", kind: "session", week: 8, title: "Your calm gut, going forward", subtitle: "Session 8 · keeping it", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 24, voice: 24 } }, ...weekReading(8) },
+    { id: "daily", kind: "practice", title: "Daily practice", subtitle: "Once a day", minutes: { music: 16, voice: 16 }, rev: "d3", hi: { rev: "h1", minutes: { music: 18, voice: 18 } }, reading: null },
     // A ~7-minute version for busy days (audio: calm-gut/d2/daily-short-{music,voice}.m4a).
     { id: "daily-short", kind: "practice", title: "Short daily practice", subtitle: "For a busy day", minutes: { music: 7, voice: 7 }, rev: "d2", hi: { rev: "h1", minutes: { music: 6, voice: 6 } }, reading: null },
     { id: "night", kind: "practice", title: "Night practice", subtitle: "For bed · ends in sleep", minutes: { music: 19, voice: 18 }, rev: "d2", hi: { rev: "h1", minutes: { music: 18, voice: 17 } }, reading: null },

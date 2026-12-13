@@ -72,7 +72,7 @@ describe("Calm Gut course definition", () => {
   });
 
   it("keys audio by course, revision, track and version", () => {
-    expect(courseAudioKey(CALM_GUT, getCourseTrack(CALM_GUT, "s3")!, "voice")).toBe("calm-gut/d2/s3-voice.m4a");
+    expect(courseAudioKey(CALM_GUT, getCourseTrack(CALM_GUT, "s3")!, "voice")).toBe("calm-gut/d3/s3-voice.m4a");
     expect(courseAudioKey(CALM_GUT, getCourseTrack(CALM_GUT, "flare")!, "music")).toBe("calm-gut/d3/flare-music.m4a");
   });
 
