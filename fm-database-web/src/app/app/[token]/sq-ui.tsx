@@ -67,6 +67,8 @@ export type SqSheet =
   | { k: "supps" }
   | { k: "order" }
   | { k: "vitals" }
+  /** a follow-up questionnaire the coach asked for (sq-questionnaire.tsx) */
+  | { k: "questionnaire" }
   | { k: "trip" }
   /** turn reminders on, with steps when the phone blocks it (sq-remind.tsx) */
   | { k: "remind" }

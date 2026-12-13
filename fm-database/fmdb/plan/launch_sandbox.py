@@ -83,6 +83,7 @@ SCRUB: dict[str, Any] = {
     "discovery_call_notes": "",
     "food_diary": None,
     "bp_tracking": None,
+    "questionnaire_ask": None,
     "interests": [],
     "mind_body_shared": [],
     "intake_token": None,

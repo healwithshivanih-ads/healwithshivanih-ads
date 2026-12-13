@@ -1,0 +1,157 @@
+# ============================================================================
+# Case checks — questions a record raises that only a person can answer.
+#
+# Read by fmdb/assess/case_checks.py; printed by client-brief.py under "Ask the
+# coach", so every client chat runs them. Underscore-prefixed, so `fmdb validate`
+# skips it (same footing as _client_screens.yaml).
+#
+# WHY (Shivani, 13 Dec 2026): the coach works in chat, not on the dashboard. Two
+# men with raised blood pressure went through days of lab work before anyone asked
+# about desire, mood, painkillers or an old herbal pill. Those answers changed the
+# reading more than the tests did.
+#
+# RULES
+# - A check ASKS. It never diagnoses, and an answer never becomes a cause by itself.
+# - Only questions whose answer changes what happens next. Five at most.
+# - Order = what cannot wait comes first.
+# - `when`: ANY line fires it. `markers` = name exactly as lab_markers prints it →
+#   flags. `below` / `above` = the same names → a number. `terms` are read in the
+#   condition, history, medicine and goal fields, LABEL only (before " — ");
+#   `terms_anywhere` also reads the coach's notes and the last check-in.
+# - `sex` limits a check to M or F; "(women only)" in a question or in `urgent`
+#   drops that line for a man. `urgent` = what goes to a doctor now.
+# - An answer is kept in clients/<id>/_case_checks.jsonl and is asked again after
+#   `again_after_days` (default 180).
+# - Question ids are permanent: answers on file point at them.
+# ============================================================================
+
+checks:
+  - id: low-mood
+    title: Low mood
+    questionnaire: phq9
+    when:
+      terms: [depression, depressed, low mood, postnatal depression]
+      terms_anywhere: [low mood, mood low, mood generally low, melancholy, melancholic, hopeless, feeling low]
+    ask:
+      since: How long has their mood been low, and did anything start at the same time (a medicine, an illness, a loss)?
+      support: Are they seeing anyone for it, or taking anything for it?
+    urgent: Any thought of self-harm needs a person the same day. Tele-MANAS 14416, or 112.
+    next: Do the mood check (PHQ-9). 10 or more means a doctor or psychologist.
+
+  - id: low-testosterone
+    title: Low testosterone (man)
+    sex: M
+    when:
+      markers: {Testosterone (total): [low]}
+    ask:
+      desire: Has sexual desire dropped? Since when?
+      erections: Are morning erections fewer, and are erections a problem during sex?
+      mood: How are their mood and energy?
+      drugs: Any opioid painkiller, steroid, gym product or testosterone, now or before?
+    urgent: New headaches, loss of side vision or nipple discharge need a doctor now.
+    next: >-
+      One early-morning repeat (before 10 am, fasting) with SHBG, albumin, LH, FSH and
+      prolactin before anyone treats the number. No booster or DHEA first. Erection trouble
+      with high blood pressure is worth telling the doctor: it can be an early sign of
+      blood-vessel disease.
+
+  - id: raised-prolactin
+    title: Raised prolactin
+    when:
+      markers: {Prolactin: [high]}
+    ask:
+      signs: Any new headaches, loss of side vision, or milk or discharge from the nipples?
+      medicines: >-
+        Any medicine for acidity, nausea or bloating (domperidone, levosulpiride,
+        metoclopramide), mood or psychosis, or an Ayurvedic blood-pressure pill (sarpagandha)?
+      pregnancy: Could they be pregnant or are they breastfeeding? (women only)
+      draw: Was the sample taken soon after waking, sex, hard exercise or a stressful morning?
+    urgent: Headaches, vision change or discharge need a doctor now.
+    next: Repeat once, rested, with macroprolactin and TSH. A raised TSH can raise prolactin.
+
+  - id: low-adrenal-hormones
+    title: Low cortisol or DHEA-S
+    when:
+      markers: {AM Cortisol: [low], DHEA-S: [low]}
+      below: {AM Cortisol: 10, DHEA-S: 60}
+    ask:
+      dhea: >-
+        Did they ever take DHEA, pregnenolone, or an anti-ageing, gym or "hormone" blend? When
+        did they stop? A high reading on it drops back within about a month.
+      steroid: >-
+        Any steroid in the last year: tablets, joint or back injection, inhaler, nasal spray,
+        skin cream, or an unlabelled herbal tablet for pain, skin or breathing?
+      ashwagandha: Are they on ashwagandha, or when was the last dose?
+      opioid: Any opioid painkiller, such as tramadol?
+      signs: Any dizziness on standing, fainting, vomiting, salt craving or weight loss?
+    urgent: Fainting, vomiting or weight loss with a low cortisol needs a doctor the same day.
+    next: >-
+      One repeat at about 8 am at the same lab, six weeks after the last ashwagandha or DHEA. A
+      steroid is never stopped suddenly; that is the doctor's call.
+
+  - id: raised-blood-pressure
+    title: Raised blood pressure
+    when:
+      terms: [hypertension, high blood pressure, high bp, raised blood pressure]
+    ask:
+      readings: What are the home readings, morning and evening, and on which machine?
+      raisers: >-
+        Anything that raises it: painkillers (ibuprofen, diclofenac), cold tablets, steroids,
+        liquorice (mulethi), energy drinks, or frequent soluble paracetamol (Crocin)?
+      herbal: Any herbal blood-pressure pill, now or before (sarpagandha, Mukta Vati)?
+      snoring: Do they snore, stop breathing at night, or wake unrefreshed?
+      family: Did a parent or sibling have high blood pressure or a stroke before 50?
+    urgent: 180/120 or more with chest pain, breathlessness, weakness or a bad headache is 112.
+    next: >-
+      A week of morning and evening readings first. If it stays 135/85 or more at home, or has no
+      clear reason, aldosterone and renin once, together, best before any tablet is started.
+
+  - id: raised-tsh
+    title: Raised TSH
+    when:
+      markers: {TSH: [high]}
+    ask:
+      symptoms: Are they more tired, cold, constipated or low than a year ago?
+      pills: On thyroxine? Taken how, and how far from tea, iron or calcium? Any biotin, kelp or iodine?
+      pregnancy: Pregnant, or trying to be? (women only)
+    urgent: Pregnant or trying with a raised TSH needs a doctor this week. (women only)
+    next: Free T4, free T3 and TPO antibodies with the repeat. 10 or more goes to a doctor.
+
+  - id: raised-eosinophils
+    title: Raised eosinophils
+    when:
+      above: {Absolute Eosinophil Count: 500}
+    ask:
+      allergy: Any asthma, wheeze, blocked nose, eczema or hives?
+      worms: Any worm treatment in the last year, or barefoot, well-water or raw-food exposure?
+      medicine: Any new medicine or supplement in the two months before the test?
+    urgent: 1,500 or more, or fever, rash, breathlessness or swelling with it, needs a doctor now.
+    next: A stool test and one repeat count. Deworming is the doctor's call.
+
+  - id: raised-metals
+    title: Lead, cadmium or manganese above the good range
+    when:
+      markers:
+        Lead (blood): [suboptimal, high]
+        Cadmium (blood): [suboptimal, high]
+        Manganese (blood): [suboptimal, high]
+    ask:
+      kitchen: Loose turmeric or spices, brass or old aluminium pots, or glazed clay vessels?
+      home: Old paint, renovation dust, or borewell water?
+      remedies: Any bhasma or metal-based Ayurvedic medicine, surma or sindoor?
+      work: Any work with batteries, welding, paint, soldering or shooting? Do they smoke?
+    urgent: A young child or a pregnancy in the same home makes a raised lead a doctor's matter.
+    next: Find and remove the source, then repeat in three months. Iron stores should be checked too.
+
+  - id: low-haemoglobin
+    title: Low haemoglobin
+    when:
+      markers: {Hemoglobin: [low]}
+    ask:
+      bleeding: Any black or bloody stools, piles, heavy periods or regular painkillers?
+      diet: How much iron-rich food, and tea or coffee with meals?
+      donated: Any blood donation, surgery or long illness in the last six months?
+    urgent: >-
+      Black stools, breathlessness at rest or chest pain need a doctor now. In a man, or after
+      menopause, an unexplained fall also goes to a doctor.
+    next: Read ferritin, B12 and CRP together before giving iron.

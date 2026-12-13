@@ -43,6 +43,8 @@ import yaml
 FMDB_ROOT = Path(__file__).resolve().parents[2] / "fm-database"
 sys.path.insert(0, str(FMDB_ROOT))
 
+from fmdb.assess.case_checks import case_checks  # noqa: E402
+from fmdb.assess.phq9 import load_phq9  # noqa: E402
 from fmdb.plan.dairy import coach_label as _dairy_coach_label  # noqa: E402
 
 from fmdb.plan.lifecycle import (  # noqa: E402
@@ -439,6 +441,7 @@ def build(root: Path, needle: str, today: dt.date) -> dict:
         },
         "plan": plan_block,
         "plans_in_pipeline": pipeline,
+        "case_checks": case_checks(c, cdir, today, (last_checkin or {}).get("in_her_words") or "", load_phq9(cdir)),
         "recent": {
             "thread": thread_messages(sessions),
             "last_checkin": last_checkin,
@@ -456,6 +459,11 @@ def build(root: Path, needle: str, today: dt.date) -> dict:
             "bp_tracking": (
                 {k: str(c["bp_tracking"].get(k)) for k in ("start", "days", "status")}
                 if isinstance(c.get("bp_tracking"), dict) else None
+            ),
+            "questionnaires": (phq9 := load_phq9(cdir))[:3],
+            "questionnaire_open": bool(
+                isinstance(c.get("questionnaire_ask"), dict) and c["questionnaire_ask"].get("status") == "open"
+                and c["questionnaire_ask"].get("id") not in {r["ask_id"] for r in phq9}
             ),
             "last_coach_session": last_session,
             "labs_on_file_dates": lab_dates[-3:],
@@ -484,6 +492,16 @@ def _li(items: list[Any]) -> str:
     return "\n".join(f"- {x}" for x in items) if items else "- (none)"
 
 
+def _case_checks_cli():
+    """case-checks.py has a hyphen, so it cannot be imported by name."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("case_checks_cli", Path(__file__).with_name("case-checks.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def render(b: dict, full: bool = False) -> str:
     if not b.get("ok"):
         return f"**{b.get('error')}**"
@@ -497,6 +515,9 @@ def render(b: dict, full: bool = False) -> str:
             "Not in care: no reviews, sweeps or flags. Rerun with --full only if the coach asks about them."
         )
     lines = [f"# {w['name']} · {w['client_id']}{' (parked in prospects/)' if w['parked'] else ''}", ""]
+    if any(qn["crisis"] for qn in (r.get("questionnaires") or [])[:1]):
+        qn = r["questionnaires"][0]
+        lines += [f"**⚠ MOOD CHECK {qn['date']}: QUESTION 9 (self-harm) ABOVE 0. The coach speaks to them the same day. Tele-MANAS 14416, or 112. Ask her first whether she has.**", ""]
     bits = [f"{w['age']}" if w.get("age") else None, w.get("sex"), w.get("city"), w.get("diet")]
     lines.append("**Who:** " + " · ".join(str(x) for x in bits if x))
     lines.append(f"**Conditions:** {', '.join(w['conditions']) or '—'}")
@@ -538,6 +559,9 @@ def render(b: dict, full: bool = False) -> str:
         lines.append("## Plan: none published")
     if b["plans_in_pipeline"]:
         lines.append("- in pipeline: " + ", ".join(b["plans_in_pipeline"]))
+    asks = _case_checks_cli().render_checks(b.get("case_checks") or [])
+    if asks:
+        lines += ["", "## Ask the coach (case checks: put the open ones to her, save what she says)", *asks]
     lines += ["", "## Recent"]
     if r["thread"]:
         lines.append("- thread (oldest → newest):")
@@ -556,6 +580,10 @@ def render(b: dict, full: bool = False) -> str:
     if r.get("bp_tracking"):
         bt = r["bp_tracking"]
         lines.append(f"- BP tracking: {bt['days']} days from {bt['start']} ({bt['status']}); readings on the Record tab")
+    for qn in r.get("questionnaires") or []:
+        lines.append(f"- PHQ-9 mood check {qn['date']}: {qn['total']}/27, {qn['band']}. {qn['action']} Answers: {','.join(map(str, qn['answers']))}")
+    if r.get("questionnaire_open"):
+        lines.append("- PHQ-9 mood check: card is in the app, not answered yet")
     if r.get("food_diary_running"):
         fr = r["food_diary_running"]
         lines.append(f"- food diary OPEN: {fr.get('days')} days from {fr.get('start')}")

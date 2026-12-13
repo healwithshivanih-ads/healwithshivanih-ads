@@ -38,6 +38,9 @@ the "do not" list — the things the coach used to re-type every time (skill
 `client`). Respect the lifecycle: a `maintenance` or `lapsed` client is not
 mid-programme however the files look, and a `marketing opt-out` is reply-only.
 
+Work through its **Ask the coach** section before writing anything: look for the answer on the
+record, then ask her, at most three at a time, and save what she says (skill `client`, step 3).
+
 If the brief says LAPSED or ARCHIVED, stop and tell the coach before reading anything
 else. Work starts only once she has a new plan in draft or a `renewed` decision.
 

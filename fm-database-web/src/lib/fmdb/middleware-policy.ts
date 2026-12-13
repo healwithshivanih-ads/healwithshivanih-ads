@@ -62,6 +62,7 @@ export const PUBLIC_PATH_PREFIXES = [
   "/api/app-copilot",
   "/api/app-travel",
   "/api/app-body",
+  "/api/app-questionnaire",
   "/api/app-swap",
   // Period-start write-back for the seed-cycling section (client taps "my
   // period started today"). Token-scoped, re-verified server-side. Must be

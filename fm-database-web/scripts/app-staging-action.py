@@ -242,6 +242,9 @@ _APP_CLIENT_KEYS = (
     # The coach's morning + evening blood pressure ask (bp-tracking.ts): the
     # Today card on Fly reads it.
     "bp_tracking",
+    # A follow-up questionnaire the coach asked for (questionnaires.ts). Only
+    # while it is unanswered: dropped in _stage_one once an answer is on the Mac.
+    "questionnaire_ask",
 )
 
 # Coach-only fields stripped from the plan before it reaches the public Fly box —
@@ -520,6 +523,8 @@ def _stage_one(yaml, auth: Path, stag: Path, client_id: str, plan_slug: str) -> 
         merged["weight_loss"] = wl
     # food_diary: `focus` is the coach's private note ("protein", "what she
     # snacks on") — the app needs only the dates and status.
+    if _questionnaire_answered(_auth_person(auth, client_id), merged.get("questionnaire_ask")):
+        merged.pop("questionnaire_ask", None)
     fd = merged.get("food_diary")
     if isinstance(fd, dict):
         merged["food_diary"] = {k: v for k, v in fd.items() if k != "focus"}
@@ -868,6 +873,22 @@ def _mirror_bp(yaml, sdir: Path, auth_person: Path) -> int:
         tmp.replace(person)
         changed = 1
     return changed
+
+
+def _questionnaire_answered(person: Path, ask) -> bool:
+    """True when an answer to this ask is already on the Mac. The answers are
+    never copied back to Fly, so a purged Fly folder must not ask again."""
+    ask_id = ask.get("id") if isinstance(ask, dict) else None
+    if not ask_id:
+        return False
+    for f in person.glob("_questionnaires.*.jsonl"):
+        for ln in f.read_text(encoding="utf-8").splitlines():
+            try:
+                if json.loads(ln).get("ask_id") == ask_id:
+                    return True
+            except (ValueError, AttributeError):
+                continue
+    return False
 
 
 def _mirror_supply(sdir: Path, auth_person: Path) -> "tuple[int, list[str]]":
@@ -1330,6 +1351,13 @@ def _refresh(yaml, auth: Path, stag: Path) -> dict:
                 out["checkins_mirrored"] += _mirror_bp(yaml, sdir, auth_person)
             except Exception as e:
                 out["errors"].append(f"{client_id} bp-mirror: {e}")
+            # Questionnaire answers: Fly → Mac only, union by line.
+            try:
+                out["checkins_mirrored"] += _merge_jsonl(
+                    sdir / "_questionnaires.fly.jsonl", auth_person / "_questionnaires.fly.jsonl", key=None
+                )
+            except Exception as e:
+                out["errors"].append(f"{client_id} questionnaire-mirror: {e}")
 
         # plan revoked / superseded → purge the app artifacts from Fly
         if plan_slug and not _published_files(auth, plan_slug):

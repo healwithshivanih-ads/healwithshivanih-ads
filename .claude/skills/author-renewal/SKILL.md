@@ -21,6 +21,9 @@ cd /Users/shivani/code/healwithshivanih-ads
 fm-database/.venv/bin/python fm-database-web/scripts/client-brief.py <client_id>
 ```
 
+Work through its **Ask the coach** section before writing anything: look for the answer on the
+record, then ask her, at most three at a time, and save what she says (skill `client`, step 3).
+
 Lifecycle state, live plan and week, last messages in and out, app usage, and
 the "do not" list — the things the coach used to re-type every time (skill
 `client`). Respect the lifecycle: a `maintenance` or `lapsed` client is not

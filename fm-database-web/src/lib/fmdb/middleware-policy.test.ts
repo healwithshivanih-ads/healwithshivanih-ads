@@ -67,6 +67,7 @@ const PUBLIC_ROUTES = [
   "/api/app-practice",
   "/api/app-reminders",
   "/api/app-body",
+  "/api/app-questionnaire",
   "/api/app-swap",
   "/api/app-push",
   "/api/app-installed",
