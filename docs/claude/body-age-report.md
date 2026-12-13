@@ -162,6 +162,9 @@ Her decision (21 Nov 2026): a public order page anyone can open. `/order/body-ag
   webhook (`/api/body-age/webhook`, acts only on `notes.kind = body_age_report`). The browser's word alone never
   marks anything paid.
 - **Nothing is sent to the buyer.** A paid order emails the coach only (ops mailbox to `COACH_DIGEST_EMAIL`).
+  `COACH_DIGEST_EMAIL` must be a **Fly secret** as well as in `.env.local`: the first real order (13 Dec 2026) was
+  announced to nobody because Fly did not have it and the email fell back to the ops mailbox. `coach_told_at` on the
+  order = it went to her address; the Mac cron `body-age-orders` (every 5 min) emails any real paid order without it.
 - **Every word a buyer reads** is in `app/order/body-age/order-copy.ts`: APPROVED by Shivani on 21 Nov 2026,
   word for word, with the consent line (`CONSENT_VERSION = approved-2026-11-21`); a changed sentence needs her yes again. A
   test fails on the brand name, the laboratory's name, "urgent", "free", the programme or its price.

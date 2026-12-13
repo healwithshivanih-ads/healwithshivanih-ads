@@ -24,7 +24,7 @@ import {
   voucherNote,
 } from "../body-age-orders";
 import { EMBARGO_UNTIL_MS } from "../body-age-send";
-import { bodyAgeRevenueEvent, coachEmail, receiptIsGenuine, settleBodyAgePayment } from "../body-age-payment";
+import { bodyAgeRevenueEvent, coachEmail, needsTelling, receiptIsGenuine, settleBodyAgePayment, tellCoachAboutMissedOrders } from "../body-age-payment";
 import { isPublicPath } from "../middleware-policy";
 import { COPY } from "../../../app/order/body-age/order-copy";
 
@@ -166,6 +166,34 @@ describe("body age order: getting paid", () => {
     expect(sentMail[0].to).not.toMatch(/asha|ravi/);
     expect(sentMail[0].subject).toMatch(/^\[TEST\]/);
     expect((await loadBodyAgeOrders()).map((x) => x.order_id)).toEqual([o.order_id]);
+  });
+
+  it("an alert that only reached the ops mailbox does not count as told, and the Mac's backstop sends it once", async () => {
+    const o = await placed(false);
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_1", nowIso: "2027-01-05T06:00:00.000Z" });
+    expect((await loadBodyAgeOrder(o.order_id))?.coach_told_at).toBeUndefined(); // COACH_DIGEST_EMAIL unset, as on Fly on 13 Dec 2026
+    process.env.COACH_DIGEST_EMAIL = "coach@example.com";
+    sentMail.length = 0;
+    expect((await tellCoachAboutMissedOrders(Date.parse("2027-01-05T06:02:00Z"))).told).toEqual([]); // still the server's turn
+    const late = Date.parse("2027-01-05T06:06:00Z");
+    expect((await tellCoachAboutMissedOrders(late)).told).toEqual([o.order_id]);
+    expect((await tellCoachAboutMissedOrders(late)).told).toEqual([]);
+    expect(sentMail.map((m) => m.to)).toEqual(["coach@example.com"]);
+  });
+
+  it("the backstop stays quiet when she was told here, or on the server before the copy was taken", async () => {
+    process.env.COACH_DIGEST_EMAIL = "coach@example.com";
+    const o = await placed(false);
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_1", nowIso: "2027-01-05T06:00:00.000Z" });
+    const saved = (await loadBodyAgeOrder(o.order_id))!;
+    expect(saved.coach_told_at).toBeTruthy();
+    const late = Date.parse("2027-01-05T07:00:00Z");
+    expect((await tellCoachAboutMissedOrders(late)).told).toEqual([]);
+    const untold = { ...saved, coach_told_at: undefined };
+    expect(needsTelling(untold, null, late)).toBe(true);
+    expect(needsTelling(untold, saved, late)).toBe(false);
+    expect(needsTelling({ ...untold, test: true }, null, late)).toBe(false);
+    expect(needsTelling({ ...untold, status: "booked" }, null, late)).toBe(false);
   });
 
   it("ignores a payment for another order, an unknown order, and an order that has moved on", async () => {
