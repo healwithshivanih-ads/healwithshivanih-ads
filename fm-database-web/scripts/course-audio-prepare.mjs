@@ -36,7 +36,8 @@ const TRACKS = [
   // 13 Dec 2026 (s1 d4; s2-s6, s8, daily d3): time to breathe at the breathing cues, about 4-5 s in and
   // 6 s out, as in s7 d4. Built by gut-hypnotherapy/pace_breaths.py; no line was re-voiced. s1 starts from
   // d3 (draft 2 with the pause noise at 4:36 and 9:28-9:35 removed).
-  { id: "s1", rev: "d4", dir: "01-calm-belly", music: "Calm belly - session 1 (YOUR voice, with music, draft 3, breathing paced).m4a", voice: "Calm belly - session 1 (YOUR voice, voice only, draft 3, breathing paced).m4a" },
+  // s1 d5 (13 Dec 2026): d4 plus a slower count back from one to five, and the knock after "Welcome back" faded out.
+  { id: "s1", rev: "d5", dir: "01-calm-belly", music: "Calm belly - session 1 (YOUR voice, with music, draft 4, breathing paced).m4a", voice: "Calm belly - session 1 (YOUR voice, voice only, draft 4, breathing paced).m4a" },
   { id: "s2", rev: "d3", dir: "02-volume-dial", music: "Turning down the volume - session 2 (with music, draft 3, breathing paced).m4a", voice: "Turning down the volume - session 2 (voice only, draft 3, breathing paced).m4a" },
   { id: "s3", rev: "d3", dir: "03-the-river", music: "The river - session 3 (with music, draft 3, breathing paced).m4a", voice: "The river - session 3 (voice only, draft 3, breathing paced).m4a" },
   { id: "s4", rev: "d3", dir: "04-soft-and-spacious", music: "Soft and spacious - session 4 (with music, draft 3, breathing paced).m4a", voice: "Soft and spacious - session 4 (voice only, draft 3, breathing paced).m4a" },

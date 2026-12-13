@@ -151,7 +151,7 @@ export const CALM_GUT: CourseDef = {
   // s1 d3, 12 Dec 2026: the room noise and knocks in the pauses at 4:36 and
   // 9:28-9:35 taken out; length and timing unchanged.
   tracks: [
-    { id: "s1", kind: "session", week: 1, title: "Calm belly", subtitle: "Session 1 · settling in", minutes: { music: 18, voice: 18 }, rev: "d4", hi: { rev: "h1", minutes: { music: 23, voice: 23 } }, ...weekReading(1) },
+    { id: "s1", kind: "session", week: 1, title: "Calm belly", subtitle: "Session 1 · settling in", minutes: { music: 18, voice: 18 }, rev: "d5", hi: { rev: "h1", minutes: { music: 23, voice: 23 } }, ...weekReading(1) },
     { id: "s2", kind: "session", week: 2, title: "Turning down the volume", subtitle: "Session 2 · the volume dial", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 26, voice: 26 } }, ...weekReading(2) },
     { id: "s3", kind: "session", week: 3, title: "The river", subtitle: "Session 3 · an easy flow", minutes: { music: 25, voice: 25 }, rev: "d3", hi: { rev: "h1", minutes: { music: 25, voice: 25 } }, ...weekReading(3) },
     { id: "s4", kind: "session", week: 4, title: "Soft and spacious", subtitle: "Session 4 · for bloating", minutes: { music: 25, voice: 25 }, rev: "d3", hi: { rev: "h1", minutes: { music: 26, voice: 26 } }, ...weekReading(4) },
