@@ -8,6 +8,7 @@ aliases:
 - eosinophils %
 - eos %
 - eosinophil %
+- eosinophils percentage
 units: '%'
 sample_type: blood
 conventional_low: 1
@@ -34,5 +35,5 @@ notes_for_coach: A raised eosinophil count is a useful objective pointer toward 
   / atopic tendency — read alongside total IgE and the clinical picture.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-13'
 updated_by: shivani

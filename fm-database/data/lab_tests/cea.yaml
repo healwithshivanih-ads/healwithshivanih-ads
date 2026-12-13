@@ -8,8 +8,8 @@ units: ng/mL
 sample_type: blood
 conventional_low: 0
 conventional_high: 3
-fm_optimal_low: 0
-fm_optimal_high: 3
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: ''
 interpretation_high: '>3 (non-smoker) / >5 (smoker) — non-specific; can rise in GI/other malignancy but
   also smoking, inflammation. Refer if persistently elevated.'
@@ -25,7 +25,7 @@ evidence_tier: strong
 notes_for_coach: Non-specific tumour marker. A single mildly-raised value in a smoker is often benign;
   trend + clinical context matter. Coaching role is to flag for clinician review, not interpret.
 client_visible: false
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

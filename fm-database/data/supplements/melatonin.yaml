@@ -128,9 +128,9 @@ sources:
 - id: vitaone-health-coaching-toolkit
   location: 'Proton-Pump Inhibitors (PPIs): Tapering Instructions for Practitioners'
   quote: 'Switch to H2 blocker, melatonin, or another acid suppressor. Acid suppressing: Melatonin.'
-version: 16
+version: 17
 status: active
-updated_at: '2026-10-07'
+updated_at: '2026-12-13'
 updated_by: shivani
 contraindications:
   conditions:
@@ -148,6 +148,15 @@ interactions:
   with_supplements: []
   with_foods: []
   with_medications:
+  - medication: nifedipine
+    type: avoid_together
+    reason: 'Raised 24-hour BP by 6.5/4.9 mmHg when 5 mg melatonin was added to nifedipine (double-blind cross-over trial, 47 people, 2000; doi 10.1046/j.1365-2125.2000.00195.x). Not repeated since; only the prescriber decides'
+  - medication: amlodipine
+    type: monitor
+    reason: 'Same drug family as nifedipine, where melatonin raised BP (47 people, 2000). Not tested with this drug; check home BP and tell the prescriber'
+  - medication: cilnidipine
+    type: monitor
+    reason: 'Same drug family as nifedipine, where melatonin raised BP (47 people, 2000). Not tested with this drug; check home BP and tell the prescriber'
   - medication: alprazolam
     type: monitor
     reason: Benzodiazepines, z-drugs, other sedatives and alcohol — additive sedation

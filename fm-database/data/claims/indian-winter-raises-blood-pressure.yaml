@@ -1,0 +1,25 @@
+slug: indian-winter-raises-blood-pressure
+statement: In North India the same people had blood pressure 9.0/5.6 mmHg higher in winter than in summer,
+  and hypertension was found in 24% in winter against 10% in summer.
+evidence_tier: strong
+rationale: Goyal 2018 measured 978 rural and urban adults in all four seasons. The rise was bigger in
+  villages and in older people.
+coaching_translation: Compare a winter reading with last winter, not with June. Stay warm, and tell the
+  doctor about a steady winter rise.
+out_of_scope_notes: Any change in medicine with the seasons is the doctor’s decision.
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-29961451
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

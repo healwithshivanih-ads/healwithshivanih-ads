@@ -1,0 +1,29 @@
+slug: hidden-aldosterone-excess-common-in-essential-hypertension
+statement: 'About 1 in 12 people treated for essential hypertension at a Delhi hospital had a hidden adrenal
+  cause (primary aldosteronism): 8% of 492, and 12% of those with the highest pressures. Low potassium
+  was no more common in them than in the others.'
+evidence_tier: strong
+rationale: Goyal 2025 screened 492 adults with the aldosterone-renin ratio and confirmed with a saline
+  test. Hospital patients, so the general rate may be lower. Brown 2020 found a continuous range of excess
+  aldosterone in people labelled essential.
+coaching_translation: If blood pressure is high and no cause is found, one morning blood test for aldosterone
+  and renin is worth doing before the person starts medicine. A normal potassium does not rule it out.
+out_of_scope_notes: The coach suggests the screen; the doctor confirms and treats.
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- low-renin-essential-hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-40583310
+  location: Abstract
+- id: pubmed-32449886
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

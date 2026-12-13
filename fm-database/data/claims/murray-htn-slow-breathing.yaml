@@ -1,9 +1,8 @@
 slug: murray-htn-slow-breathing
-statement: Slow diaphragmatic breathing at six breaths per minute, practiced for 15
-  minutes per day (with or without a guidance device like RESPeRATE), reduces systolic
-  BP by ~10 mmHg and diastolic by ~3.6 mmHg over eight weeks. Shallow breathing conversely
-  promotes sodium retention and may itself contribute to high BP.
-evidence_tier: strong
+statement: Slow breathing at about six breaths a minute is a safe calming practice. The often-quoted drop
+  of 10/3.6 mmHg with RESPeRATE came from one small unblinded study; pooled blinded trials against music
+  or a sham device found no lowering of blood pressure.
+evidence_tier: plausible_emerging
 linked_to_topics:
 - hypertension
 - essential-hypertension
@@ -13,15 +12,18 @@ linked_to_symptoms:
 sources:
 - id: murray-pizzorno-2012-encyclopedia
   location: Chapter 63 — High Blood Pressure, pg 1053-1054
-  quote: Regular, short sessions of slow and regular diaphragmatic breathing have
-    also been shown to lower blood pressure. Deep, slow breathing (six breaths per
-    minute) has been shown to improve oxygen saturation, exercise tolerance, and blood
-    pressure. RESPeRATE used for 15 minutes per day can lead to significant reduction
-    in blood pressure. In one eight-week study, systolic BP was reduced by 10.0 mm
-    Hg and diastolic BP by 3.6 mm Hg in the subjects who used RESPeRATE.
-version: 1
+  quote: Regular, short sessions of slow and regular diaphragmatic breathing have also been shown to lower
+    blood pressure. Deep, slow breathing (six breaths per minute) has been shown to improve oxygen saturation,
+    exercise tolerance, and blood pressure. RESPeRATE used for 15 minutes per day can lead to significant
+    reduction in blood pressure. In one eight-week study, systolic BP was reduced by 10.0 mm Hg and diastolic
+    BP by 3.6 mm Hg in the subjects who used RESPeRATE.
+- id: pubmed-25222103
+  location: Individual-patient meta-analysis; abstract
+version: 2
 status: active
-updated_at: 2026-05-30
+updated_at: '2026-12-13'
 updated_by: Shivani
-rationale: 15-min/day breathing protocol is free, accessible, and has BP-lowering
-  data comparable to many drugs — ideal coach-led lifestyle intervention.
+rationale: 'Landman 2014 pooled individual data from the blinded active-controlled trials: 2.2 mmHg in
+  favour of the control group (95% CI -2.7 to 7.0). Data from 2 of 5 trials were not provided.'
+coaching_translation: Use slow breathing for calm and sleep. Do not promise it will bring blood pressure
+  down.

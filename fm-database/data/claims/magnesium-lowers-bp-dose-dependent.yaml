@@ -1,12 +1,12 @@
 slug: magnesium-lowers-bp-dose-dependent
-statement: Magnesium lowers blood pressure in a dose-dependent manner — a drop of
-  4.3 mm Hg systolic and 2.3 mm Hg diastolic occurs for each 10 mmol/day increase
-  in dose — by activating the Na⁺-K⁺ membrane pump.
+statement: Magnesium lowers blood pressure modestly, by about 2.8/2.1 mmHg on average. The fall is larger
+  in people already on BP medicine (about 7.7 systolic) and in people with low magnesium (about 6). A
+  2025 meta-analysis found no dose-response.
 evidence_tier: plausible_emerging
-rationale: Mechanism is well established; multiple trials support a dose-dependent
-  effect, though trial heterogeneity and modest effect sizes place this below 'strong'.
-coaching_translation: Magnesium helps relax blood vessels and lower blood pressure
-  — the more you get (up to a point), the greater the benefit.
+rationale: Argeros 2025. Trials varied a lot. The older textbook figure of a set fall per 10 mmol is not
+  supported by this newer pooling.
+coaching_translation: Magnesium helps a little, mostly when it is low or the person is already on BP medicine.
+  Taking more does not lower it further.
 linked_to_topics:
 - essential-hypertension
 linked_to_mechanisms:
@@ -15,13 +15,16 @@ linked_to_mechanisms:
 linked_to_supplements:
 - magnesium
 out_of_scope_notes: ''
-caveats: []
+caveats:
+- Check kidney function first; kidney disease needs the doctor’s say.
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: Therapeutic Considerations / Mg
-  quote: Mg lowers BP in a dose-dependent way; a drop of 4.3 mm Hg systolic and 2.3
-    mm Hg diastolic occurs for each 10-mmol/day increase in Mg dose.
-version: 1
+  quote: Mg lowers BP in a dose-dependent way; a drop of 4.3 mm Hg systolic and 2.3 mm Hg diastolic occurs
+    for each 10-mmol/day increase in Mg dose.
+- id: pubmed-41000008
+  location: Meta-analysis of randomised trials; abstract
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

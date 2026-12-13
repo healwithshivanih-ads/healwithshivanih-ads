@@ -8,6 +8,7 @@ aliases:
 - total rbc count
 - erythrocyte count
 - red cell count
+- total rbc
 units: mill/cu.mm
 sample_type: blood
 conventional_low: 3.8
@@ -38,5 +39,5 @@ notes_for_coach: Usual range differs by sex (see ranges_by_sex) - women ~3.8-4.8
   CBC pattern.
 version: 1
 status: active
-updated_at: '2026-12-08'
+updated_at: '2026-12-13'
 updated_by: shivani

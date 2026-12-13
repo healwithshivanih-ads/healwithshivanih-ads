@@ -1,16 +1,17 @@
 slug: potassium-supplements-reduce-bp
-statement: Potassium supplements at 2.5–5.0 g per day can reduce blood pressure in
-  hypertensives; a K/Na ratio above 5:1 is considered necessary to maintain cardiovascular
-  health.
+statement: Potassium supplements at 2.5-5.0 g per day can reduce blood pressure in people with hypertension,
+  mostly those who eat a lot of salt.
 evidence_tier: strong
-rationale: Supported by multiple RCTs and meta-analyses; potassium's natriuretic and
-  vasodilatory mechanisms are well established.
-coaching_translation: Getting more potassium — from fruits, vegetables, or supplements
-  — is as important as reducing sodium for healthy blood pressure.
+rationale: Supported by multiple RCTs and meta-analyses; potassium's natriuretic and vasodilatory mechanisms
+  are well established.
+coaching_translation: Vegetables, fruit and dals bring potassium and help balance salt. Tablets or potassium
+  salt are only for people whose doctor has cleared them.
 caveats:
-- Potassium supplements are contraindicated in kidney disease and in patients on digitalis,
-  K-sparing diuretics, or ACE inhibitors — always check medications.
-- FDA limits OTC potassium supplements to 99 mg/dose; food sources preferred.
+- Never suggest potassium supplements or potassium salt substitutes with kidney disease, ACE inhibitors
+  (names ending -pril), ARBs such as telmisartan, losartan or olmesartan, potassium-sparing diuretics
+  or digitalis. The prescriber decides.
+- The textbook 5:1 potassium-to-sodium ratio is not established by trials, and more is not always better.
+- Food is the first choice.
 linked_to_topics:
 - essential-hypertension
 linked_to_mechanisms:
@@ -22,9 +23,8 @@ out_of_scope_notes: ''
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: DASH Diet / K and Na
-  quote: K supplements alone can reduce BP in hypertensives at a dose of 2.5 to 5.0
-    g q.d. of K.
-version: 1
+  quote: K supplements alone can reduce BP in hypertensives at a dose of 2.5 to 5.0 g q.d. of K.
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

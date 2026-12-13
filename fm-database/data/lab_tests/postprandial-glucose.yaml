@@ -12,6 +12,7 @@ aliases:
 - glucose post prandial
 - postprandial blood sugar
 - glucose postprandial
+- blood glucose - post prandial
 units: mg/dL
 sample_type: blood
 conventional_low: 70
@@ -44,5 +45,5 @@ notes_for_coach: PP glucose catches early IR that fasting glucose + HbA1c miss. 
   fasting glucose so you can see the post-meal excursion. Cheap test in India.
 version: 1
 status: active
-updated_at: '2026-05-11'
+updated_at: '2026-12-13'
 updated_by: shivani

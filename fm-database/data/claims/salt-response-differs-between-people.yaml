@@ -1,0 +1,29 @@
+slug: salt-response-differs-between-people
+statement: In a crossover trial, moving from a very high-salt to a very low-salt week lowered average
+  blood pressure in 73% of adults. In a separate study of people with normal BP, about 11% went the other
+  way and rose on low salt, only among those of normal weight.
+evidence_tier: plausible_emerging
+rationale: Gupta 2023 (systolic 8 mmHg lower after the first week); Romberger 2023 for the opposite response,
+  a small study with extreme diets.
+coaching_translation: 'Test salt on the person: two weeks on usual food, two weeks on clearly less salt,
+  same home machine. Keep what works.'
+out_of_scope_notes: ''
+caveats:
+- Do not add salt back for someone with high BP without their doctor.
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-37950918
+  location: Abstract
+- id: pubmed-36928305
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

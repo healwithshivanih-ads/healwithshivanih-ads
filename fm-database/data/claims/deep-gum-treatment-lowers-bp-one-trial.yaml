@@ -1,0 +1,23 @@
+slug: deep-gum-treatment-lowers-bp-one-trial
+statement: In 101 people with hypertension and moderate to severe gum disease, deep cleaning lowered 24-hour
+  systolic blood pressure by 11 mmHg more than surface cleaning at two months.
+evidence_tier: plausible_emerging
+rationale: Czesnikiewicz-Guzik 2019, one centre. Pooled results across trials are smaller and not consistent,
+  so do not promise this number.
+coaching_translation: 'Bleeding gums with high blood pressure: book the dentist. It is worth doing anyway.'
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- periodontal-disease
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-31504461
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

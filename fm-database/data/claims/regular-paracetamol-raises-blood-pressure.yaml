@@ -1,0 +1,28 @@
+slug: regular-paracetamol-raises-blood-pressure
+statement: Paracetamol 4 g a day for two weeks raised daytime systolic blood pressure by 4.7 mmHg (95%
+  CI 2.9-6.6) in people with hypertension.
+evidence_tier: strong
+rationale: 'PATH-BP: 110 people, placebo-controlled crossover with ambulatory monitoring. It tested the
+  full daily dose every day, not an occasional tablet. Fizzy pain and cold tablets add sodium as well,
+  about 450 mg per dose in a German survey.'
+coaching_translation: Ask about Crocin, Dolo, Calpol and cold-and-flu tablets. An occasional one is fine.
+  Daily use, or fizzy tablets, can push readings up. Mention it to the doctor.
+out_of_scope_notes: Never tell a client to stop a prescribed painkiller.
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-35130054
+  location: Abstract
+- id: pubmed-38011966
+  location: Abstract; German products
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

@@ -34,14 +34,18 @@ timing_options:
 - on_empty_stomach
 - evening
 take_with_food: optional
-notes_for_coach: |-
-  Noted as supportive for stress response. Also recycles glutathione. Consider alongside
+notes_for_coach: 'Noted as supportive for stress response. Also recycles glutathione. Consider alongside
+
   adaptogen protocol.
 
+
   Best used for: Most useful for vegetarian clients with low iron (taken with iron-rich
+
   meals), for modestly shortening colds, and for a small blood-pressure benefit at
+
   moderate doses; very high doses add little and raise oxalate and gut side effects. Not
-  a treatment for thyroid, hormone or gut conditions by itself.
+
+  a treatment for thyroid, hormone or gut conditions by itself.'
 evidence_tier: strong
 linked_to_topics:
 - thyroid
@@ -113,42 +117,37 @@ linked_to_claims:
 - vitamin-c-reduces-sorbitol-accumulation
 - vitamin-c-500mg-lowers-bp-5mmhg
 - murray-vitamin-c-collagen-tendon-repair
-notes_for_client: Vitamin C helps protect blood vessels from oxidative damage and
-  gently lowers blood pressure. Three 500 mg doses spread through the day is a good
-  target.
+notes_for_client: Vitamin C helps protect blood vessels from oxidative damage and gently lowers blood
+  pressure. Three 500 mg doses spread through the day is a good target.
 sources:
 - id: vitaone-supplementation-dosage
   location: Page 1 - Supplement Table
-  quote: Vitamin C (Ascorbic Acid) - Immunity, antioxidant, collagen - 1000-2000 mg/day
-    - Anytime- morning
+  quote: Vitamin C (Ascorbic Acid) - Immunity, antioxidant, collagen - 1000-2000 mg/day - Anytime- morning
 - id: vitaone-thyroid-cheatsheet
   location: Clinical Action Steps — Support Adrenals
   quote: Vitamin C, B5, adaptogens, circadian rhythm correction
 - id: vitaone-sex-hormones-cheatsheet
   location: Top Nutrients to Balance Estrogen
-  quote: 'Liposomal Vitamin C: Aids progesterone production and supports adrenal detox
-    of estrogen.'
+  quote: 'Liposomal Vitamin C: Aids progesterone production and supports adrenal detox of estrogen.'
 - id: vitaone-adrenal-cheatsheet
   location: 50 Hormones Cheatsheet — Cortisol row / Emotional Stress table (p.4, p.10)
-  quote: 'Solution: Salt, Vit C, adrenal support (B5, licorice)... Adrenal adaptogens,
-    phosphatidylserine, stress-modulating nutrients (Active B5, Mg Glycinate, Liposomal
-    Vit C).'
+  quote: 'Solution: Salt, Vit C, adrenal support (B5, licorice)... Adrenal adaptogens, phosphatidylserine,
+    stress-modulating nutrients (Active B5, Mg Glycinate, Liposomal Vit C).'
 - id: vitaone-nutrition-cheatsheet
   location: Vitamin C (Ascorbic Acid)
   quote: 'Supplement: Plain ascorbic acid works; buffered/liposomal improve tolerance.'
 - id: vitaone-thyroid-ebook
   location: 'Chapter 10: Absorption and Optimization'
-  quote: Co-administration of Vitamin C (500-1000 mg) can increase serum T4 and T3
-    levels.
+  quote: Co-administration of Vitamin C (500-1000 mg) can increase serum T4 and T3 levels.
 - id: vitaone-inflammation-toolkit
   location: 'COVID-19: Nutraceutical and Botanical Recommendations for Patients'
-  quote: Vitamin C contributes to immune defense by supporting various cellular functions
-    of the immune system.
+  quote: Vitamin C contributes to immune defense by supporting various cellular functions of the immune
+    system.
 - id: vitaone-nutrition-toolkit
   location: Nutrients for Mitochondrial Health
-  quote: Vitamin C is a vitamin and antioxidant which protects the mitochondria from
-    oxidative stress. Some studies have indicated that restoring the body's vitamin
-    C may help improve feelings of anxiety, fatigue, and well-being.
+  quote: Vitamin C is a vitamin and antioxidant which protects the mitochondria from oxidative stress.
+    Some studies have indicated that restoring the body's vitamin C may help improve feelings of anxiety,
+    fatigue, and well-being.
 - id: vitaone-liver-detox-toolkit
   location: Dental Amalgam Removal Protocol — Pre-Procedure
   quote: 'Vitamin C: 2–3 grams'
@@ -157,9 +156,8 @@ sources:
   quote: Get adequate vitamin C.
 - id: coconote-fm-approach-inflammation
   location: Nutrition – Antioxidant Vitamins
-  quote: vitamin C is a primary anti-inflammatory or antioxidant. So increase the
-    vitamin C from the diet, you can prescribe the vitamin C in a capsule form or
-    paste way, you can prescribe it in a humla.
+  quote: vitamin C is a primary anti-inflammatory or antioxidant. So increase the vitamin C from the diet,
+    you can prescribe the vitamin C in a capsule form or paste way, you can prescribe it in a humla.
 - id: vitaone-instagram-posts
   location: POST https://www.instagram.com/p/DXy9b_KjJT2/
   quote: Pair iron with Vitamin C for better absorption
@@ -171,21 +169,21 @@ sources:
   quote: 'Vitamin C: 250 to 500 mg t.i.d.'
 - id: pizzorno-cardiometabolic-diabetes
   location: Nutritional and Herbal Supplements / Vitamin C
-  quote: Doses ranging from 100 to 2000 mg q.d. reduce accumulation of sorbitol in
-    RBCs of diabetics, independent of glycemic control, by inhibiting aldose reductase.
+  quote: Doses ranging from 100 to 2000 mg q.d. reduce accumulation of sorbitol in RBCs of diabetics,
+    independent of glycemic control, by inhibiting aldose reductase.
 - id: pizzorno-cardiometabolic-hypertension
   location: Therapeutic Considerations / Vitamin C
-  quote: The higher the intake of vitamin C, the lower the BP. Daily dose of 500 mg
-    produces the same benefit as higher doses (1000 or 2000 mg q.d.).
+  quote: The higher the intake of vitamin C, the lower the BP. Daily dose of 500 mg produces the same
+    benefit as higher doses (1000 or 2000 mg q.d.).
 - id: murray-pizzorno-2012-encyclopedia
   location: Chapter 93 — Sports Injuries, Tendinitis, and Bursitis
   quote: Natural treatment for tendinitis, bursitis, and sports injury recovery.
 - id: dirty-genes-lynch
   location: Supplements — Adaptogens, Week 1
   quote: Vitamin B5 and vitamin C are also supportive for stress.
-version: 25
+version: 26
 status: active
-updated_at: '2026-10-07'
+updated_at: '2026-12-13'
 updated_by: shivani
 aliases:
 - vitamin-c-ascorbic-acid
@@ -199,7 +197,11 @@ contraindications:
   medications: []
   life_stages: []
 interactions:
-  with_supplements: []
+  with_supplements:
+  - slug: grapeseed-extract
+    type: monitor
+    reason: Together they raised BP by 4.8/2.7 mmHg in people with treated hypertension (one randomised
+      trial, 2005, not repeated). Avoid the pair when BP is high
   with_foods: []
   with_medications: []
 cycle_phases:

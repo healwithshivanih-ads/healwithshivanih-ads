@@ -1,0 +1,23 @@
+slug: urban-air-pollution-raises-blood-pressure-delhi
+statement: In 5,342 Delhi adults, higher yearly fine-particle pollution went with systolic blood pressure
+  3.3 mmHg higher and about 1.5 times the chance of developing hypertension.
+evidence_tier: plausible_emerging
+rationale: Prabhakaran 2020, an Indian cohort. Observational, so it shows a link, not proof in one person.
+coaching_translation: On bad-air days exercise indoors or later in the day, and keep bedroom air clean
+  if possible.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-32816598
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

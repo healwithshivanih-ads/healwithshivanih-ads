@@ -10,8 +10,8 @@ units: U/mL
 sample_type: blood
 conventional_low: 0
 conventional_high: 35
-fm_optimal_low: 0
-fm_optimal_high: 35
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: ''
 interpretation_high: '>35 — non-specific; raised in ovarian pathology but also endometriosis, fibroids,
   menstruation, pregnancy, inflammation. Refer if persistently high.'
@@ -27,7 +27,7 @@ evidence_tier: strong
 notes_for_coach: Very non-specific in premenopausal women (rises with endometriosis, fibroids, even menstruation).
   Flag for clinician; avoid alarming the client over a mild elevation.
 client_visible: false
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

@@ -12,10 +12,9 @@ rationale: EMA's traditional use designation reflects pharmacopoeial recognition
   100 mg is the operational safety limit derived from the pseudoaldosteronism evidence review, providing
   a concrete formulation target for practitioners. The GI and respiratory indications parallel the WHO
   pharmacopoeial uses.
-coaching_translation: Europe's herbal medicines regulator approves licorice as a traditional herbal remedy
-  for heartburn, gastric irritation, and coughs. The safety limit is 100 mg glycyrrhizin per day (about
-  2–5 g whole root depending on glycyrrhizin content) for a maximum of 4 weeks. DGL preparations fall
-  well below this limit.
+coaching_translation: Europe's regulator lists licorice as a traditional remedy for heartburn and coughs,
+  for at most 4 weeks. Anyone with high blood pressure should not take it. A 2024 trial found BP rose
+  even at the 100 mg glycyrrhizin limit.
 out_of_scope_notes: Hypertension, hypokalaemia, hepatic/renal disease, or concurrent cardiac glycoside/antihypertensive
   use — refer to clinician before recommending whole licorice root preparations.
 caveats:
@@ -27,6 +26,8 @@ caveats:
   — all clinically significant.'
 - Traditional use only — no positive controlled-trial evidence package sufficient for well-established
   use classification in either the GI or respiratory indication.
+- 'The 100 mg cap is the regulator’s limit, not proof of safety: 100 mg a day raised home systolic BP
+  by about 3 mmHg in a 2024 crossover trial.'
 linked_to_topics:
 - peptic-ulcer-disease
 - essential-hypertension
@@ -42,7 +43,9 @@ sources:
 - id: ema-hmpc-herbal-monographs
   location: EMA/HMPC Community Herbal Monograph on Glycyrrhiza glabra L. and/or Glycyrrhiza inflata Bat.
     and/or Glycyrrhiza uralensis Fisch., radix (EMA/HMPC/571122/2009, adopted 2012) (https://www.ema.europa.eu/en/medicines/herbal/liquiritiae-radix)
-version: 1
+- id: pubmed-38246526
+  location: Randomised crossover; abstract
+version: 2
 status: active
-updated_at: '2026-06-09'
+updated_at: '2026-12-13'
 updated_by: Shivani

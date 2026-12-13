@@ -1,0 +1,24 @@
+slug: oral-butyrate-raised-bp-in-hypertension
+statement: Oral butyrate for four weeks RAISED daytime blood pressure by 9.6/5.1 mmHg against placebo
+  in people with hypertension.
+evidence_tier: plausible_emerging
+rationale: Verhaar 2024. One small trial with a wide margin, but it goes the opposite way to what is often
+  claimed.
+coaching_translation: Do not use butyrate capsules to lower blood pressure, and think twice about them
+  in anyone whose BP is high. Fibre from food is different and helps.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-39034917
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

@@ -1,0 +1,24 @@
+slug: normal-weight-big-waist-hypertension-india
+statement: Indians aged 45 and over with a normal weight but a large waist had about 1.5 times the odds
+  of hypertension.
+evidence_tier: strong
+rationale: LASI 2017-19, 54,016 people. A snapshot, so it shows a link.
+coaching_translation: Measure the waist, not only the weight. A slim person with a belly still has work
+  to do.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- metabolic-syndrome
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-37544873
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

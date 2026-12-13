@@ -1,0 +1,24 @@
+slug: hypertension-under-40-needs-a-cause-search
+statement: Among 2,090 people aged 18 to 40 sent to a French hypertension centre, 30% had an identifiable
+  cause, most often excess aldosterone. A cause was more likely in slim people and in those with no family
+  history.
+evidence_tier: strong
+rationale: De Freminville 2024. These were referred patients, so the rate in ordinary practice is lower.
+coaching_translation: High blood pressure before 40 goes to a doctor to look for a cause, especially if
+  the person is slim or no one in the family has it.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-39297209
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

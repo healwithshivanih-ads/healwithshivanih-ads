@@ -5,11 +5,10 @@ aliases:
 - yashti-madhu-tea-hypoglycemia
 - licorice-blood-sugar-tea
 category: herbal_tea
-summary: Lad recommends licorice root (yashti madhu / mulethi) tea as a rapid remedy when
-  hypoglycaemic symptoms arise — lightheadedness, faintness, tremors or palpitations. Licorice
-  is a natural adaptogen with mild cortisol-sparing and glycyrrhizin-mediated blood sugar-stabilising
-  properties. Lad notes clearly that individuals with hypertension should use it sparingly,
-  as it increases water retention and may raise blood pressure.
+summary: 'Lad recommends licorice root (yashti madhu / mulethi) tea as a rapid remedy when hypoglycaemic
+  symptoms arise — lightheadedness, faintness, tremors or palpitations. Licorice is a natural adaptogen
+  with mild cortisol-sparing and glycyrrhizin-mediated blood sugar-stabilising properties. Not for anyone
+  with high blood pressure: even small daily amounts raise it.'
 indications:
 - low blood sugar symptoms (lightheadedness, faintness, tremors)
 - reactive hypoglycaemia
@@ -17,16 +16,15 @@ indications:
 - post-meal blood sugar crash
 - adrenal fatigue with low cortisol contributing to hypoglycaemia
 contraindications:
-- hypertension — use sparingly or avoid; licorice increases water retention and can raise
-  blood pressure
+- high blood pressure — avoid; licorice holds on to salt and water and raises blood pressure even at small
+  daily amounts
 - oedema or fluid retention
 - kidney disease
 - pregnancy (high-dose licorice is contraindicated)
 - cardiac conditions (may cause hypokalaemia with excessive use)
 - do not use for insulin-dependent diabetics without physician guidance
-preparation: Use 1 teaspoon of dried licorice root (mulethi) per cup of water. Bring water
-  to a boil, add licorice root, and simmer for 5 minutes, or steep for 10 minutes. Strain
-  and drink warm.
+preparation: Use 1 teaspoon of dried licorice root (mulethi) per cup of water. Bring water to a boil,
+  add licorice root, and simmer for 5 minutes, or steep for 10 minutes. Strain and drink warm.
 typical_dose: 1 cup as needed when hypoglycaemic symptoms arise, or 1-2 cups daily
 duration: Short-term use (2-4 weeks); address underlying blood sugar dysregulation
 timing_notes: At onset of hypoglycaemic symptoms; or after lunch and dinner for prevention
@@ -59,7 +57,7 @@ sources:
 - id: lad-complete-book-ayurvedic-home-remedies-1998
   location: Hypoglycemia — Licorice Tea
 evidence_tier: plausible_emerging
-version: 1
+version: 2
 status: active
-updated_at: 2026-06-09
+updated_at: '2026-12-13'
 updated_by: Shivani

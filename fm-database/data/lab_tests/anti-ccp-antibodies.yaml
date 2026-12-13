@@ -10,8 +10,8 @@ units: U/mL
 sample_type: blood
 conventional_low: 0
 conventional_high: 17
-fm_optimal_low: 0
-fm_optimal_high: 17
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: ''
 interpretation_high: '>17 (assay-dependent) — highly specific for rheumatoid arthritis; can predate symptoms
   by years.'
@@ -26,7 +26,7 @@ sources:
 evidence_tier: strong
 notes_for_coach: More specific for RA than rheumatoid factor. Cut-off is assay-dependent — anchor on the
   lab's own range.
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

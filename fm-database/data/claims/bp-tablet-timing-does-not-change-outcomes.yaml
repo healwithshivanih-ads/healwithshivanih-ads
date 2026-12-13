@@ -1,0 +1,22 @@
+slug: bp-tablet-timing-does-not-change-outcomes
+statement: Taking blood pressure tablets in the evening or the morning made no difference to heart attacks,
+  strokes or vascular deaths in 21,104 adults.
+evidence_tier: strong
+rationale: 'TIME trial 2022: hazard ratio 0.95 (0.83-1.10) over 5.2 years.'
+coaching_translation: The best time is the one the client remembers. Any change goes through the doctor.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-36240838
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

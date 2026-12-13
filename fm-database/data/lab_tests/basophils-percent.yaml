@@ -7,6 +7,7 @@ aliases:
 - basophil percentage
 - basophils %
 - basophil %
+- basophils percentage
 units: '%'
 sample_type: blood
 conventional_low: 0
@@ -30,5 +31,5 @@ notes_for_coach: Basophils release histamine — a persistently raised count can
   allergic / inflammatory picture, though it is non-specific.
 version: 1
 status: active
-updated_at: '2026-05-22'
+updated_at: '2026-12-13'
 updated_by: shivani

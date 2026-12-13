@@ -261,7 +261,7 @@ def test_phenoage_needs_age_and_every_input():
 def test_rdw_sd_never_read_as_rdw_cv():
     m = _by_name([_lab("RDW-SD", 42.1, "fL"), _lab("RDW-CV", 13.0, "%")])
     assert m["RDW (cell variability)"]["value"] == 13.0
-    assert m["RDW-SD"]["flag"] == "optimal"
+    assert m["RDW-SD"]["flag"] == "normal"      # only a lab range exists for it
     only_sd = _by_name([_lab("Red Cell Distribution Width - SD (RDW-SD)", 44.0, "fL")])
     assert "RDW (cell variability)" not in only_sd
 

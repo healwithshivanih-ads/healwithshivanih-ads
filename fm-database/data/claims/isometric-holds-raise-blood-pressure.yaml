@@ -34,19 +34,19 @@ coaching_translation: 'Holds are the one kind of strength work to be careful wit
 
   '
 caveats:
-- The source is a general-readership fitness book, not a clinical guideline, and states
-  the avoidance advice without citing trial evidence. It is recorded here because it
-  is a real and mechanistically coherent caution that the Otago manual does not cover
-  — not because the source is authoritative.
-- Deliberately NOT the whole story. Short supervised isometric training has been studied
-  as a way to LOWER resting blood pressure over time, so "isometrics are bad for
-  hypertension" would be too strong. The hazard is a long, strained, breath-held effort
-  while blood pressure is uncontrolled or unmeasured.
-- No blood-pressure threshold is given by the source, so none is asserted here. Treat
-  "unmanaged or unmeasured" as the trigger rather than inventing a number.
-out_of_scope_notes: 'Deciding whether a client''s blood pressure is controlled, and clearing
-  them for resistance work, is the prescriber''s call and not the coach''s. The coaching
-  action is the breathing instruction and the hold duration.
+- The source is a general-readership fitness book, not a clinical guideline, and states the avoidance
+  advice without citing trial evidence. It is recorded here because it is a real and mechanistically coherent
+  caution that the Otago manual does not cover — not because the source is authoritative.
+- Deliberately NOT the whole story. Short supervised isometric training has been studied as a way to LOWER
+  resting blood pressure over time, so "isometrics are bad for hypertension" would be too strong. The
+  hazard is a long, strained, breath-held effort while blood pressure is uncontrolled or unmeasured.
+- No blood-pressure threshold is given by the source, so none is asserted here. Treat "unmanaged or unmeasured"
+  as the trigger rather than inventing a number.
+- Trials show regular short wall-sits lower clinic BP over weeks, but the fall has not shown up on 24-hour
+  readings. Use only once BP is controlled, with normal breathing.
+out_of_scope_notes: 'Deciding whether a client''s blood pressure is controlled, and clearing them for
+  resistance work, is the prescriber''s call and not the coach''s. The coaching action is the breathing
+  instruction and the hold duration.
 
   '
 linked_to_topics:
@@ -56,11 +56,11 @@ linked_to_mechanisms: []
 linked_to_supplements: []
 sources:
 - id: martinoli-5-minute-fitness-2011
-  location: Chapter 2, "Isometrics" (boxed Important note); applied at Chapter 4, Wall
-    Squat and Squat Hold
-  quote: Useful exercises to include for the mini-workouts, however they should be avoided
-    by anyone with high blood pressure.
-version: 1
+  location: Chapter 2, "Isometrics" (boxed Important note); applied at Chapter 4, Wall Squat and Squat
+    Hold
+  quote: Useful exercises to include for the mini-workouts, however they should be avoided by anyone with
+    high blood pressure.
+version: 2
 status: active
-updated_at: '2026-08-04'
+updated_at: '2026-12-13'
 updated_by: Shivani

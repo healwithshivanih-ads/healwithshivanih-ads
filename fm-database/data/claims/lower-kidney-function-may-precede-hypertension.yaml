@@ -1,0 +1,24 @@
+slug: lower-kidney-function-may-precede-hypertension
+statement: Genetic evidence suggests that lower kidney function raises blood pressure, while the reverse
+  was not shown in the same study.
+evidence_tier: plausible_emerging
+rationale: Yu 2020, two-way Mendelian randomisation in very large datasets. It speaks about populations,
+  not one person.
+coaching_translation: With unexplained high BP, look at creatinine and eGFR over the years, not only the
+  latest one, and at a urine albumin test.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-32454124
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

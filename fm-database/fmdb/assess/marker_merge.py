@@ -20,9 +20,14 @@ The rule here is "the value decides":
      range fixed for a man's sex turned creatinine 1.29 from high to optimal)
      the engine's own old line is replaced, or "optimal" sits beside "Elevated".
      Text a person wrote is still kept.
+     A second one (13 Dec 2026): the engine's "not yet in the lab-test
+     catalogue" line never rides along once the test is in the catalogue.
   2. An old marker no rebuilt marker covers is kept when it was not computed
      (hand-entered, or a lab passed through from an older report). A computed
-     marker the engine no longer produces is dropped: its inputs are gone.
+     marker the engine no longer produces is dropped: its inputs are gone. So is
+     an uncatalogued lab row whose spelling the catalogue now knows, when the
+     rebuilt marker carries the same value (cl-911: "TC/HDL Cholesterol Ratio"
+     2.7 "low" sat beside "TC/HDL ratio" 2.706 "optimal").
 
 Who wrote it: engine text is stamped with `engine_text_id`, a short hash of the
 line. Text that still matches its stamp is the engine's; edited text no longer
@@ -144,6 +149,31 @@ def _engine_wrote(old: dict) -> bool:
     return not [w for w in left.split() if len(w) > 2 and not w.isdigit() and w not in known]
 
 
+_UNCATALOGUED = "not yet in the lab-test catalogue"
+
+
+def _uncatalogued(old: dict) -> bool:
+    """An engine placeholder for a lab row the catalogue did not know."""
+    return _UNCATALOGUED in str(old.get("fm_interpretation") or "") and _engine_wrote(old)
+
+
+def _now_catalogued(old: dict, rebuilt: list[dict]) -> bool:
+    """Is this old placeholder the same test, same value, as a rebuilt marker?"""
+    if not _uncatalogued(old):
+        return False
+    from fmdb.assess.lab_ratios import _lab_test_index, _norm_marker  # lazy: lab_ratios is heavy
+    idx = _lab_test_index()
+    entry = idx.get(_norm_marker(old.get("marker_name")))
+    for m in rebuilt:
+        if not _same_value(m.get("value"), old.get("value")):
+            continue
+        if _covers(m, old):
+            return True
+        if entry and (idx.get(_norm_marker(m.get("marker_name"))) or {}).get("slug") == entry.get("slug"):
+            return True
+    return False
+
+
 def merge_markers(previous: list[dict] | None, rebuilt: list[dict] | None) -> list[dict]:
     """The rebuilt markers, with unchanged values keeping their old text, plus
     every old hand-entered marker the rebuild does not cover."""
@@ -167,7 +197,8 @@ def merge_markers(previous: list[dict] | None, rebuilt: list[dict] | None) -> li
             # 2026). That text must not ride along on an unchanged value.
             wrong_sex = ("Female" in str(old.get("panel") or "")
                          and "Male" in str(m.get("panel") or ""))
-            stale = old.get("flag") != m.get("flag") and _engine_wrote(old)
+            stale = ((old.get("flag") != m.get("flag") and _engine_wrote(old))
+                     or (_uncatalogued(old) and _UNCATALOGUED not in str(m.get("fm_interpretation"))))
             if (text and not wrong_sex and not stale
                     and _same_value(m.get("value"), old.get("value"))
                     and text != m.get("fm_interpretation")):
@@ -178,7 +209,7 @@ def merge_markers(previous: list[dict] | None, rebuilt: list[dict] | None) -> li
                     m["engine_text_id"] = old["engine_text_id"]
         out.append(m)
     for i, old in enumerate(previous):
-        if i in covered or old.get("computed"):
+        if i in covered or old.get("computed") or _now_catalogued(old, rebuilt):
             continue
         out.append(old)
     return out

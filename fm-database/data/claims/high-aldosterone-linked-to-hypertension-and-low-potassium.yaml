@@ -1,16 +1,17 @@
 slug: high-aldosterone-linked-to-hypertension-and-low-potassium
-statement: High aldosterone is described as causing hypertension, fluid retention,
-  and low potassium.
+statement: High aldosterone is described as causing hypertension, fluid retention, and low potassium.
 evidence_tier: confirm_with_clinician
-rationale: Hyperaldosteronism is a diagnosable medical condition; blood pressure and
-  electrolyte management require clinician oversight.
-out_of_scope_notes: Aldosterone testing, electrolyte management, and antihypertensive
-  therapy are clinician-scope.
+rationale: Hyperaldosteronism is a diagnosable medical condition; blood pressure and electrolyte management
+  require clinician oversight.
+out_of_scope_notes: Aldosterone testing, electrolyte management, and antihypertensive therapy are clinician-scope.
 caveats:
 - Requires clinician evaluation.
+- In a Delhi series low potassium was no more common in people with primary aldosteronism (2.7%) than
+  in other people with hypertension (3.5%).
 linked_to_topics:
 - cardiovascular-health
-coaching_translation: ''
+coaching_translation: High aldosterone can raise blood pressure. Potassium is normal in most people who
+  have it, so a normal potassium does not rule it out.
 linked_to_mechanisms: []
 linked_to_supplements: []
 linked_to_symptoms:
@@ -19,9 +20,10 @@ linked_to_symptoms:
 sources:
 - id: vitaone-fm-adrenal-hormones
   location: Evidence-Backed Claims — Page 6
-  quote: High aldosterone is described as causing hypertension, fluid retention, and
-    low potassium.
-version: 1
+  quote: High aldosterone is described as causing hypertension, fluid retention, and low potassium.
+- id: pubmed-40583310
+  location: Delhi series; abstract
+version: 2
 status: active
-updated_at: '2026-05-06'
+updated_at: '2026-12-13'
 updated_by: shivani

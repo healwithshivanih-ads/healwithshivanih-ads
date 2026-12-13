@@ -11,8 +11,8 @@ units: IU/mL
 sample_type: blood
 conventional_low: 0
 conventional_high: 14
-fm_optimal_low: 0
-fm_optimal_high: 14
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: ''
 interpretation_high: '>14 — positive; suggests rheumatoid arthritis or other autoimmune/chronic-inflammatory
   conditions. Not specific — interpret with symptoms + anti-CCP.'
@@ -27,7 +27,7 @@ sources:
 evidence_tier: strong
 notes_for_coach: Assay cut-off varies; anchor on the lab's own range. A positive RF is not diagnostic
   on its own — pair with anti-CCP (more specific for RA) and clinical picture.
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

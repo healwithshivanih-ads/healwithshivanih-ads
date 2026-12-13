@@ -1,11 +1,12 @@
 slug: white-coat-htn-doubles-sustained-htn-risk
-statement: White coat hypertension is linked to higher mortality and twice the risk
-  of developing sustained hypertension compared with normotensives.
-evidence_tier: strong
-rationale: Well-established clinical finding documented in major reference text; white
-  coat hypertension is no longer considered a benign phenomenon.
-coaching_translation: If your blood pressure only rises at the doctor's office, it
-  still matters — treat it with the same lifestyle strategies as true hypertension.
+statement: White-coat hypertension (high only in the clinic) can turn into lasting hypertension, so it
+  needs follow-up. In a cohort of 59,124 people it did not raise the risk of death, while masked hypertension
+  (high only at home) did.
+evidence_tier: plausible_emerging
+rationale: The textbook reports twice the risk of later sustained hypertension and higher mortality. Staplin
+  2023 did not find higher mortality for white-coat hypertension.
+coaching_translation: If it is high only at the doctor’s, keep checking at home. Good food, sleep and
+  walking are enough for now, and it is not a reason to worry.
 linked_to_topics:
 - white-coat-hypertension
 out_of_scope_notes: ''
@@ -17,9 +18,11 @@ linked_to_symptoms:
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: General Considerations
-  quote: It is not an innocent phenomenon because it is linked to higher mortality
-    and twice the risk of developing sustained hypertension as normotensives.
-version: 1
+  quote: It is not an innocent phenomenon because it is linked to higher mortality and twice the risk
+    of developing sustained hypertension as normotensives.
+- id: pubmed-37156250
+  location: 59,124-patient cohort; abstract
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

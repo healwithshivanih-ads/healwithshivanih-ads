@@ -21,11 +21,10 @@ ranges_by_sex:
   male:
     conventional_low: 264
     conventional_high: 916
-interpretation_low: Adrenal insufficiency, perimenopausal decline, hypothalamic suppression,
-  oral OCP suppression
+interpretation_low: Adrenal insufficiency, perimenopausal decline, hypothalamic suppression, oral OCP
+  suppression
 interpretation_high: PCOS, ovarian / adrenal hyperandrogenism, exogenous androgens
-when_to_order: First-line androgen marker; PCOS workup, low libido, fatigue, hirsutism,
-  hair thinning
+when_to_order: First-line androgen marker; PCOS workup, low libido, fatigue, hirsutism, hair thinning
 fasting_required: false
 typical_cost_inr: 600
 linked_to_topics:
@@ -41,12 +40,16 @@ linked_to_mechanisms:
 sources:
 - id: vitaone-skill-practice-guide
   location: Lab interpretation — Total Testosterone
+- id: pubmed-28324103
+  location: Harmonised range; abstract
+- id: pubmed-38739921
+  location: Mortality meta-analysis; abstract
 evidence_tier: strong
-notes_for_coach: Total T can mislead — it includes both free + SHBG-bound. Always
-  pair with SHBG. Female reference ranges differ from male significantly. Decline
-  with age + perimenopause is normal but symptomatic women may benefit from coaching
-  on adrenal support before considering HRT.
-version: 1
+notes_for_coach: 'Total T can mislead — it includes both free + SHBG-bound. Always pair with SHBG. Female
+  reference ranges differ from male significantly. Decline with age + perimenopause is normal but symptomatic
+  women may benefit from coaching on adrenal support before considering HRT. Men: 264-916 ng/dL usual
+  (healthy young men). Below 264, repeat in the morning, then the doctor.'
+version: 2
 status: active
-updated_at: '2026-12-08'
+updated_at: '2026-12-13'
 updated_by: shivani

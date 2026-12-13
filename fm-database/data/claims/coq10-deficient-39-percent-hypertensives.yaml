@@ -1,13 +1,11 @@
 slug: coq10-deficient-39-percent-hypertensives
-statement: CoQ10 is deficient in 39% of hypertensive patients; supplementation at
-  ~225 mg/day may reduce systolic BP by 11–17 mm Hg and diastolic by 8–10 mm Hg after
-  4–12 weeks, with many patients able to reduce antihypertensive medications.
-evidence_tier: plausible_emerging
-rationale: Evidence exists but most studies are poorly designed or confounded by concurrent
-  drug use; the metabolic correction hypothesis is mechanistically credible.
-coaching_translation: CoQ10 is often low in people with high blood pressure — supplementing
-  over 4–12 weeks may allow some people to reduce their medications (with medical
-  supervision).
+statement: 'Low CoQ10 was reported in 39% of people with high blood pressure in one older source. The
+  large falls quoted with CoQ10 (11-17 mmHg) are not supported: the Cochrane review found no significant
+  effect in the two usable trials.'
+evidence_tier: fm_specific_thin
+rationale: Evidence exists but most studies are poorly designed or confounded by concurrent drug use;
+  the metabolic correction hypothesis is mechanistically credible.
+coaching_translation: Do not offer CoQ10 as a way to lower blood pressure or reduce medicine.
 caveats:
 - Most CoQ10 studies in hypertension have methodological limitations.
 - Reduction of antihypertensive medications must be supervised by a prescribing clinician.
@@ -20,10 +18,12 @@ linked_to_mechanisms: []
 sources:
 - id: pizzorno-cardiometabolic-hypertension
   location: Therapeutic Considerations / CoQ10
-  quote: CoQ10 is deficient in 39% of hypertensive patients. Decreases in systolic
-    BP range from 11 to 17 mm Hg; in diastolic BP from 8 to 10 mm Hg. Many patients
-    were able to cease taking at least one antihypertensive drug.
-version: 1
+  quote: CoQ10 is deficient in 39% of hypertensive patients. Decreases in systolic BP range from 11 to
+    17 mm Hg; in diastolic BP from 8 to 10 mm Hg. Many patients were able to cease taking at least one
+    antihypertensive drug.
+- id: pubmed-26935713
+  location: Cochrane review; abstract
+version: 2
 status: active
-updated_at: '2026-05-18'
+updated_at: '2026-12-13'
 updated_by: Shivani

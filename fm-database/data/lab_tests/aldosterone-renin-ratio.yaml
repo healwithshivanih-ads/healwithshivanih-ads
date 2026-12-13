@@ -31,9 +31,15 @@ linked_to_topics:
 sources:
 - id: adler-2025-endocrine-society-primary-aldosteronism
   location: Screening recommendations
+- id: pubmed-32449886
+  location: Abstract
+- id: pubmed-39669529
+  location: Abstract
+- id: pubmed-40583310
+  location: Abstract
 evidence_tier: strong
-notes_for_coach: A normal ratio from a well-timed mid-morning draw makes an adrenal cause of high blood pressure unlikely.
-version: 1
+notes_for_coach: 'A normal ratio makes an adrenal cause less likely but does not rule it out. In one US study that measured aldosterone over 24 hours the ratio missed many cases (Brown 2020); a 2024 meta-analysis found it did better. If the suspicion stays (high BP with a suppressed renin, a low potassium, or BP that resists medicine), the doctor repeats it or orders the 24-hour urine test. At AIIMS Delhi 8% of 492 people labelled essential hypertension had confirmed primary aldosteronism, mostly with normal potassium.'
+version: 2
 status: active
-updated_at: '2026-12-06'
+updated_at: '2026-12-13'
 updated_by: shivani

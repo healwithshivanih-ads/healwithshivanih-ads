@@ -1,0 +1,26 @@
+slug: liquorice-mulethi-raises-bp-at-low-dose
+statement: Licorice giving 100 mg glycyrrhizic acid a day raised home systolic blood pressure by 3.1 mmHg
+  and suppressed renin and aldosterone in a randomised crossover trial.
+evidence_tier: strong
+rationale: Af Geijerstam 2024, healthy young adults. The people whose hormones were suppressed most also
+  showed a sign of fluid strain on the heart. The low renin can also confuse an aldosterone-renin test.
+coaching_translation: Daily mulethi tea, churan or throat mixes can raise blood pressure. With high BP,
+  leave it out, and stop it 4 weeks before an aldosterone-renin test.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- blood-pressure-management
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements:
+- licorice-root
+sources:
+- id: pubmed-38246526
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani

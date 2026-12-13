@@ -161,6 +161,21 @@ def _find(labs: list[dict], *patterns: str) -> float | None:
     return best_value
 
 
+def _dheas_labs(labs: list[dict]) -> list[dict]:
+    """The rows that are DHEA-SULPHATE. Plain DHEA is another hormone on another
+    scale (ng/dL, 180-1250 in men) and must not be read as DHEA-S (µg/dL). A row
+    called just "DHEA" counts as the sulphate only when its unit is µg/dL."""
+    out = []
+    for lab in labs:
+        n = str(lab.get("test_name", "")).lower()
+        if not re.search(r"\bdhea|dehydro.?epiandrosterone", n):
+            continue
+        unit = re.sub(r"\s", "", str(lab.get("unit") or "").lower())
+        if re.search(r"dhea[\s-]*s\b|sul(?:ph|f)", n) or re.fullmatch(r"(?:u|µ|μ|mc)g/dl", unit):
+            out.append(lab)
+    return out
+
+
 def _find_range(labs: list[dict], *patterns: str) -> str | None:
     """Return the `reference_range` string of the MOST RECENT lab matching any
     pattern. Mirrors `_find` but surfaces the assay's own range rather than the
@@ -1188,8 +1203,9 @@ def _add_male_hormones(add, labs: list[dict], values: dict[str, float | None]) -
         value = values.get(key)
         if value is None:
             continue
-        unit = _find_unit(labs, pat) or default_unit
-        lo, hi = _parse_ref_range(_find_range(labs, pat))
+        rows_for = _dheas_labs(labs) if key == "dheas" else labs
+        unit = _find_unit(rows_for, pat) or default_unit
+        lo, hi = _parse_ref_range(_find_range(rows_for, pat))
         source = "lab range"
         # The catalogue band is in default_unit; never hold it against another measure.
         if lo is None and hi is None and slug and _unit_class(unit) == _unit_class(default_unit):
@@ -1319,18 +1335,41 @@ def compute_ratios(
             PANEL_META)
 
     if uric_acid is not None:
-        flag = "high" if uric_acid > 5.5 else ("suboptimal" if uric_acid > 4.5 else "optimal")
-        add("Uric acid", uric_acid, "mg/dL",
-            "<4.5 FM optimal; >5.5 signals metabolic burden (women)",
-            flag,
-            f"Uric acid {uric_acid}: {'Elevated — linked to IR, gout risk, kidney stress; reduce fructose, purine load' if uric_acid>5.5 else 'Borderline — watch fructose and alcohol intake' if uric_acid>4.5 else 'Good metabolic clearance'}",
-            PANEL_META)
+        # The 4.5 / 5.5 cuts are the women's. A man is read against his own band
+        # (catalogue ranges_by_sex): its FM range once one is approved, until
+        # then his usual range, as "normal" and never "optimal". Before 13 Dec
+        # 2026 every man was judged, and labelled, by the women's numbers.
+        band = (_sex_band("uric-acid", "M") or {}) if client_sex == "M" else {}
+        if band.get("conventional_high") is not None:
+            u_lo, u_hi = band.get("conventional_low"), float(band["conventional_high"])
+            fm_hi = band.get("fm_optimal_high")
+            usual = f"{u_lo:g}–{u_hi:g}" if u_lo is not None else f"<{u_hi:g}"
+            if uric_acid > u_hi:
+                flag, msg = "high", "Elevated — linked to IR, gout risk, kidney stress; reduce fructose, purine load"
+            elif u_lo is not None and uric_acid < u_lo:
+                flag, msg = "low", "Below a man's usual range; rarely meaningful on its own"
+            elif fm_hi is not None:
+                flag = "suboptimal" if uric_acid > fm_hi else "optimal"
+                msg = ("Borderline — watch fructose and alcohol intake" if flag == "suboptimal"
+                       else "Good metabolic clearance")
+            else:
+                flag = "normal"
+                msg = ("Inside a man's usual range. No functional range for men is approved yet, so "
+                       "this is not a claim that it is ideal; read it with BP, kidney and insulin markers")
+            rng = (f"<{fm_hi:g} FM optimal; men {usual} usual range" if fm_hi is not None
+                   else f"{usual} men (usual range)")
+        else:
+            flag = "high" if uric_acid > 5.5 else ("suboptimal" if uric_acid > 4.5 else "optimal")
+            msg = ("Elevated — linked to IR, gout risk, kidney stress; reduce fructose, purine load" if uric_acid > 5.5
+                   else "Borderline — watch fructose and alcohol intake" if uric_acid > 4.5 else "Good metabolic clearance")
+            rng = "<4.5 FM optimal; >5.5 signals metabolic burden (women)"
+        add("Uric acid", uric_acid, "mg/dL", rng, flag, f"Uric acid {uric_acid}: {msg}", PANEL_META)
 
     # ══════════════════════════════════════════════════════════════════════════
     # 2. THYROID
     # ══════════════════════════════════════════════════════════════════════════
     tsh = _find(extracted_labs,
-        r"\btsh\b|thyroid.stimulating.hormone|thyrotropin")
+        r"^(?!.*(?:receptor|antibod|trab)).*(?:\btsh\b|thyroid.stimulating.hormone|thyrotropin)")
     t4_free = _find(extracted_labs,
         r"free t4|ft4\b|t4.free|free thyroxine|fT4")
     t3_free = _find(extracted_labs,
@@ -1398,14 +1437,14 @@ def compute_ratios(
         upper = _range_upper(_find_range(extracted_labs, _TPO_PAT))
         cutoff = upper if upper is not None else 34.0
         positive = tpo_ab > cutoff
-        flag = "high" if positive else "optimal"
+        flag = "high" if positive else "normal"   # a yes/no test, never "optimal"
         tpo_msg = (
             "Elevated — confirms Hashimoto's; address gut, immune, stress, gluten"
             if positive
             else "Negative"
         )
         add("TPO antibodies", tpo_ab, "IU/mL",
-            (f"lab negative <{cutoff:g}" if upper is not None
+            (f"lab cut-off: negative <{cutoff:g}" if upper is not None
              else "<34 negative (generic — no lab range supplied)"),
             flag,
             f"TPO Ab {tpo_ab}: {tpo_msg}",
@@ -1415,14 +1454,14 @@ def compute_ratios(
         upper = _range_upper(_find_range(extracted_labs, _TGAB_PAT))
         cutoff = upper if upper is not None else 40.0
         positive = tgab > cutoff
-        flag = "high" if positive else "optimal"
+        flag = "high" if positive else "normal"
         tgab_msg = (
             "Positive — autoimmune thyroid; assess for Hashimoto's or Graves'"
             if positive
             else "Negative"
         )
         add("Thyroglobulin Ab (TgAb)", tgab, "IU/mL",
-            (f"lab negative <{cutoff:g}" if upper is not None
+            (f"lab cut-off: negative <{cutoff:g}" if upper is not None
              else "<40 negative (generic — no lab range supplied)"),
             flag,
             f"TgAb {tgab}: {tgab_msg}",
@@ -1654,11 +1693,18 @@ def compute_ratios(
         else:
             c_lo, c_hi = 0.6, 1.1
             c_rng = "0.6–1.1 FM optimal (varies by muscle mass)"
-        flag = "high" if creatinine > c_hi else ("low" if creatinine < c_lo else "optimal")
+        # A usual range is not a functional one: inside it is "normal". And a
+        # creatinine never reads "optimal" beside an eGFR under 90 (cl-911:
+        # 1.29 "optimal" next to eGFR 65).
+        inside = "normal" if band or (egfr is not None and egfr < 90) else "optimal"
+        flag = "high" if creatinine > c_hi else ("low" if creatinine < c_lo else inside)
+        ok = "Normal range"
+        if egfr is not None and egfr < 90:
+            ok += f", but the eGFR of {egfr:g} is the better guide to filtration; follow that"
         add("Creatinine", creatinine, "mg/dL",
             c_rng,
             flag,
-            f"Creatinine {creatinine}: {'Elevated — kidney filtration stress; assess eGFR trend' if creatinine>c_hi else 'Very low — low muscle mass; assess protein intake and muscle health' if creatinine<c_lo else 'Normal range'}",
+            f"Creatinine {creatinine}: {'Elevated — kidney filtration stress; assess eGFR trend' if creatinine>c_hi else 'Very low — low muscle mass; assess protein intake and muscle health' if creatinine<c_lo else ok}",
             PANEL_KIDNEY)
 
     if bun and creatinine and creatinine > 0:
@@ -1911,7 +1957,8 @@ def compute_ratios(
     lymphocytes = _find(extracted_labs,
         r"\blymphocyte|absolute lymphocyte")
     platelets = _find(extracted_labs,
-        r"\bplatelet|\bplt\b|platelet count")
+        # not MPV, PDW, PCT, P-LCR or a platelet ratio: those are their own markers
+        r"^(?!.*(?:volume|distribution|crit|ratio|large|lcr|/)).*(?:\bplatelet|\bplt\b)")
 
     hgb_band = _sex_band("hemoglobin", client_sex) if client_sex == "M" else None
     if hemoglobin is not None and hgb_band and None not in (
@@ -2035,9 +2082,9 @@ def compute_ratios(
             PANEL_IRON)
 
     if rdw_sd is not None:
-        flag = "high" if rdw_sd > 46 else ("low" if rdw_sd < 39 else "optimal")
+        flag = "high" if rdw_sd > 46 else ("low" if rdw_sd < 39 else "normal")
         add("RDW-SD", rdw_sd, "fL",
-            "39-46 fL",
+            "39-46 fL (lab range)",
             flag,
             f"RDW-SD {rdw_sd}: {'Raised — mixed red-cell sizes; read with RDW-CV and MCV (iron, B12 or folate shortfall)' if rdw_sd > 46 else 'Low-normal variability' if rdw_sd < 39 else 'Normal red-cell size spread'}",
             PANEL_IRON)
@@ -2367,7 +2414,7 @@ def compute_ratios(
             f"resistance; high SHBG lowers free hormone availability.",
             PANEL_HORMONES_F)
 
-    dheas = _find(extracted_labs, r"\bdhea\b|dhea.s|dheas|dehydro.?epiandrosterone")
+    dheas = _find(_dheas_labs(extracted_labs), r".")
     add_f("DHEA-S", dheas, "µg/dL",
         "Female, age-dependent — read against the report's own range",
         "normal",
@@ -2578,6 +2625,7 @@ def compute_ratios(
         "albumin-globulin-ratio": "Albumin/Globulin ratio",
         "cholesterol-hdl-ratio": "TC/HDL ratio",
         "ldl-hdl-ratio": "LDL/HDL ratio",
+        "tg-hdl-ratio": "TG/HDL ratio",
         # Liver & Metabolic Risk indices (computed in section 6b)
         "fib-4": "FIB-4",
         "tyg-index": "TyG index",
@@ -2710,6 +2758,14 @@ def compute_ratios(
                 num = num * 1000.0
                 lab_lo = lab_lo * 1000.0 if lab_lo is not None else None
                 lab_hi = lab_hi * 1000.0 if lab_hi is not None else None
+        # Metals: the catalogue holds µg/L; some labs print µg/dL (or the same
+        # number as mcg/dL). Lead 5.9 µg/dL read raw would look "optimal".
+        if re.fullmatch(r"(u|µ|μ)g/l", cat_unit) and re.search(
+                r"(?:^|[^a-z])(?:u|µ|μ|mc)g\s*/\s*dl", str(lab.get("unit") or "").lower()):
+            unit_note = f" (reported as {num:g} µg/dL; shown in µg/L)"
+            num = num * 10.0
+            lab_lo = lab_lo * 10.0 if lab_lo is not None else None
+            lab_hi = lab_hi * 10.0 if lab_hi is not None else None
         # A different MEASURE, not a different spelling: the catalogue's range
         # does not apply. Lp-PLA2 is sold as a mass test (ng/mL, catalogue
         # 0-150) and as an activity test (nmol/min/mL, low risk under 225);

@@ -1,0 +1,25 @@
+slug: isolated-night-hypertension-indians
+statement: Among 14,977 untreated Indians who wore a 24-hour monitor, 14.9% of women and 10.6% of men
+  had high blood pressure only at night.
+evidence_tier: strong
+rationale: India ABPM study (Kaul 2020). People were attending primary-care doctors, so the general rate
+  may differ.
+coaching_translation: Normal daytime readings do not cover the night. If the picture does not fit, ask
+  the doctor about a 24-hour monitor.
+out_of_scope_notes: ''
+caveats: []
+linked_to_topics:
+- essential-hypertension
+- hypertension
+- white-coat-hypertension
+linked_to_mechanisms: []
+linked_to_symptoms:
+- elevated-blood-pressure
+linked_to_supplements: []
+sources:
+- id: pubmed-32558208
+  location: Abstract
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: Shivani
