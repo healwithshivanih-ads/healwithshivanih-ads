@@ -33,19 +33,20 @@ if (!OUT) {
 // Source files → app keys. Music drafts 2 (flare-up 3), 23 Nov 2026: the music
 // 15 dB under the voice. rev must match courses.ts.
 const TRACKS = [
-  // s1 d3 (12 Dec 2026): draft 2 with the pause noise at 4:36 and 9:28-9:35 removed. Already 96 kbps;
-  // it went up as calm-gut/d3/s1-*.m4a from gut-hypnotherapy/app-upload-d3 (remuxed +faststart, not re-encoded).
-  { id: "s1", rev: "d3", dir: "app-upload-d2/calm-gut/d2", music: "s1-music (noise fixed 9m28-9m35 and 4m36).m4a", voice: "s1-voice (noise fixed 9m28-9m35 and 4m36).m4a" },
-  { id: "s2", rev: "d2", dir: "02-volume-dial", music: "Turning down the volume - session 2 (with music, draft 2).m4a", voice: "Turning down the volume - session 2 (voice only, draft 1).m4a" },
-  { id: "s3", rev: "d2", dir: "03-the-river", music: "The river - session 3 (with music, draft 2).m4a", voice: "The river - session 3 (voice only, draft 1).m4a" },
-  { id: "s4", rev: "d2", dir: "04-soft-and-spacious", music: "Soft and spacious - session 4 (with music, draft 2).m4a", voice: "Soft and spacious - session 4 (voice only, draft 1).m4a" },
-  { id: "s5", rev: "d2", dir: "05-stress-shield", music: "The stress shield - session 5 (with music, draft 2).m4a", voice: "The stress shield - session 5 (voice only, draft 1).m4a" },
-  { id: "s6", rev: "d2", dir: "06-eating-with-ease", music: "Eating with ease - session 6 (with music, draft 2).m4a", voice: "Eating with ease - session 6 (voice only, draft 1).m4a" },
+  // 13 Dec 2026 (s1 d4; s2-s6, s8, daily d3): time to breathe at the breathing cues, about 4-5 s in and
+  // 6 s out, as in s7 d4. Built by gut-hypnotherapy/pace_breaths.py; no line was re-voiced. s1 starts from
+  // d3 (draft 2 with the pause noise at 4:36 and 9:28-9:35 removed).
+  { id: "s1", rev: "d4", dir: "01-calm-belly", music: "Calm belly - session 1 (YOUR voice, with music, draft 3, breathing paced).m4a", voice: "Calm belly - session 1 (YOUR voice, voice only, draft 3, breathing paced).m4a" },
+  { id: "s2", rev: "d3", dir: "02-volume-dial", music: "Turning down the volume - session 2 (with music, draft 3, breathing paced).m4a", voice: "Turning down the volume - session 2 (voice only, draft 3, breathing paced).m4a" },
+  { id: "s3", rev: "d3", dir: "03-the-river", music: "The river - session 3 (with music, draft 3, breathing paced).m4a", voice: "The river - session 3 (voice only, draft 3, breathing paced).m4a" },
+  { id: "s4", rev: "d3", dir: "04-soft-and-spacious", music: "Soft and spacious - session 4 (with music, draft 3, breathing paced).m4a", voice: "Soft and spacious - session 4 (voice only, draft 3, breathing paced).m4a" },
+  { id: "s5", rev: "d3", dir: "05-stress-shield", music: "The stress shield - session 5 (with music, draft 3, breathing paced).m4a", voice: "The stress shield - session 5 (voice only, draft 3, breathing paced).m4a" },
+  { id: "s6", rev: "d3", dir: "06-eating-with-ease", music: "Eating with ease - session 6 (with music, draft 3, breathing paced).m4a", voice: "Eating with ease - session 6 (voice only, draft 3, breathing paced).m4a" },
   // s7 d3 (12 Dec 2026): three lines re-voiced so it also works as the 2nd session (acidity focus).
   // s7 d4 (12 Dec 2026): d3 plus time to breathe after the breathing lines.
   { id: "s7", rev: "d4", dir: "07-cool-calm-chest", music: "Cool calm chest - session 7 (with music, draft 5 clone, breathing paced).m4a", voice: "Cool calm chest - session 7 (voice only, draft 5 clone, breathing paced).m4a" },
-  { id: "s8", rev: "d2", dir: "08-going-forward", music: "Your calm gut going forward - session 8 (with music, draft 2).m4a", voice: "Your calm gut going forward - session 8 (voice only, draft 1).m4a" },
-  { id: "daily", rev: "d2", dir: "00-daily-practice", music: "Daily practice (draft 2, with music).m4a", voice: "Daily practice (draft 1).m4a" },
+  { id: "s8", rev: "d3", dir: "08-going-forward", music: "Your calm gut going forward - session 8 (with music, draft 3, breathing paced).m4a", voice: "Your calm gut going forward - session 8 (voice only, draft 3, breathing paced).m4a" },
+  { id: "daily", rev: "d3", dir: "00-daily-practice", music: "Daily practice (with music, draft 3, breathing paced).m4a", voice: "Daily practice (voice only, draft 3, breathing paced).m4a" },
   { id: "night", rev: "d2", dir: "00b-night-practice", music: "Night practice (with music, draft 2).m4a", voice: "Night practice (voice only, draft 1).m4a" },
   { id: "flare", rev: "d3", dir: "09-flare-up", music: "Flare-up (with music, draft 3).m4a", voice: "Flare-up (voice only, draft 2).m4a" },
   { id: "daily-short", rev: "d2", dir: "00c-short-daily", music: "Short daily practice (with music, draft 2).m4a", voice: "Short daily practice (voice only, draft 1).m4a" },
