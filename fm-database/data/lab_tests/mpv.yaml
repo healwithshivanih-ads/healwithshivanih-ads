@@ -8,8 +8,8 @@ units: fL
 sample_type: blood
 conventional_low: 7.5
 conventional_high: 11.5
-fm_optimal_low: 7.5
-fm_optimal_high: 11.5
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: Small platelets — bone-marrow suppression, some thrombocytopenias.
 interpretation_high: Large young platelets — increased turnover, inflammation, or early recovery of marrow.
 when_to_order: Part of the CBC — read alongside platelet count and PDW.
@@ -23,7 +23,7 @@ sources:
 evidence_tier: plausible_emerging
 notes_for_coach: Platelet-size index; mildly abnormal values are usually incidental. Read with platelet
   count + PDW, not alone.
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

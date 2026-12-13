@@ -10,18 +10,24 @@ ranges_by_sex:
     conventional_high: 6.0
   male:
     conventional_low: 3.5
-    conventional_high: 7.2
+    conventional_high: 7.0
+    fm_optimal_high: 5.6
 linked_to_topics: []
 linked_to_mechanisms: []
 sources:
 - id: vitaone-mind-map-tool
   location: mindmap-mining 2026-05-13 (haiku classify)
   quote: ''
-evidence_tier: fm_specific_thin
-notes_for_coach: Usual adult range differs by sex (ranges_by_sex) - men ~3.5-7.2, women ~2.6-6.0
-  mg/dL, the common printed adult reference; the lab's own printed range wins. Interpretation
-  and FM-optimal still to be authored.
-version: 1
+- id: pubmed-33765764
+  location: URRAH cohort; abstract
+evidence_tier: plausible_emerging
+notes_for_coach: 'Men: good up to 5.6, watch 5.7-7.0, high above 7.0 (approved by the coach 13 Dec 2026;
+  URRAH cohort, doi 10.23736/S0031-0808.21.04357-3). Women keep their own cuts in the lab engine (below
+  4.5 good, above 5.5 high); usual printed range about 2.6-6.0.'
+version: 2
 status: active
-updated_at: '2026-12-08'
+updated_at: '2026-12-13'
 updated_by: shivani
+interpretation_high: 'Raised. In men, heart deaths rose from 5.6 mg/dL in a large Italian cohort. It is
+  a risk marker: lowering it has not been shown to treat blood pressure in adults. Look at sugary drinks,
+  alcohol, weight at the waist and kidney function.'

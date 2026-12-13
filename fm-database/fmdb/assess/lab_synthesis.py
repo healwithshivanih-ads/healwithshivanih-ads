@@ -457,7 +457,8 @@ def _score_systems(markers: list[dict], patterns: list[dict]) -> list[dict]:
             status = "no_data"
         elif len(firm) >= 2 or any(m.get("flag") == "very_high" for m in firm) or red_p:
             status = "red"
-        elif firm or firm_lc or len(mild) >= 2 or amber_p:
+        elif firm or firm_lc or len(mild) >= 2 or amber_p or (key == "toxic" and mild):
+            # one metal above its functional range is enough to look for the source
             status = "amber"
         else:
             status = "green"

@@ -8,8 +8,8 @@ units: fL
 sample_type: blood
 conventional_low: 9
 conventional_high: 17
-fm_optimal_low: 9
-fm_optimal_high: 17
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: Uniform platelet size — usually incidental.
 interpretation_high: Variable platelet size — platelet activation, inflammation, or marrow turnover.
 when_to_order: Part of the CBC platelet indices.
@@ -22,7 +22,7 @@ sources:
   location: Lab interpretation
 evidence_tier: plausible_emerging
 notes_for_coach: Platelet size variability. Incidental in isolation; interpret with MPV + platelet count.
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani

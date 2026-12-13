@@ -79,7 +79,10 @@ def test_uric_acid_for_a_man_is_not_judged_by_the_womens_cut():
     # 13 Dec 2026: cl-005 (7.0) and cl-911 (6.29) both read "high (women)".
     labs = [_lab("Uric Acid", 6.29, "mg/dL")]
     man = _flag(labs, "Uric acid", "M")
-    assert man["flag"] == "normal" and "women" not in man["reference_range"]
+    # Men's functional range approved by the coach 13 Dec 2026: good to 5.6, high above 7.0.
+    assert man["flag"] == "suboptimal" and "women" not in man["reference_range"]
+    assert _flag([_lab("Uric Acid", 5.4, "mg/dL")], "Uric acid", "M")["flag"] == "optimal"
+    assert _flag([_lab("Uric Acid", 7.0, "mg/dL")], "Uric acid", "M")["flag"] == "suboptimal"
     assert _flag(labs, "Uric acid", "F")["flag"] == "high"
     assert _flag(labs, "Uric acid")["flag"] == "high"            # unknown: unchanged
     assert _flag([_lab("Uric Acid", 7.6, "mg/dL")], "Uric acid", "M")["flag"] == "high"
@@ -103,3 +106,29 @@ def test_a_ratio_the_lab_also_prints_appears_once():
     for needle in ("tc/hdl", "tg/hdl", "albumin/globulin"):
         hits = [r for r in out if needle in r["marker_name"].lower()]
         assert len(hits) == 1 and hits[0]["flag"] == "optimal", (needle, hits)
+
+
+def test_lead_and_cadmium_use_the_approved_ranges_not_the_labs():
+    # 13 Dec 2026: lead 59 read "normal" against the lab's <150.
+    def f(name, v, unit="µg/L"): return _flag([_lab(name, v, unit)], name, "M")["flag"]
+    assert f("Lead (blood)", 59.2) == "suboptimal" and f("Lead (blood)", 16.6) == "optimal"
+    assert f("Cadmium (blood)", 0.24) == "optimal" and f("Cadmium (blood)", 0.45) == "suboptimal"
+    assert f("Cadmium (blood)", 0.9) == "high"
+    assert f("Lead (blood)", 5.9, "µg/dL") == "suboptimal"      # 59 µg/L, not 5.9
+
+
+def test_a_yes_no_antibody_is_never_optimal():
+    assert _flag([_lab("Anti-TPO", 1.3, "IU/mL")], "TPO antibodies", "M")["flag"] == "normal"
+
+
+def test_a_loose_name_pattern_does_not_swallow_another_result():
+    # 13 Dec 2026: TRAb was claimed by the TSH pattern, MPV/PDW/PCT by "platelet"
+    # (so October's values stayed on the page) and plain DHEA by DHEA-S.
+    labs = [_lab("TSH Receptor Antibodies (TRAb)", 0.98, "IU/L"), _lab("TSH - Ultrasensitive", 9.9, "µIU/mL"),
+            _lab("Mean Platelet Volume (MPV)", 11, "fL"), _lab("Platelet Count", 165, "X 10³/µL"),
+            _lab("DHEA (Dehydroepiandrosterone)", 179.34, "ng/dL"), _lab("DHEA-S", 58, "µg/dL")]
+    assert _flag(labs, "TSH", "M")["value"] == 9.9
+    assert _flag(labs, "TSH Receptor Antibodies (TRAb)", "M")["value"] == 0.98
+    assert _flag(labs, "MPV", "M")["value"] == 11 and _flag(labs, "Platelets", "M")["value"] == 165
+    assert _flag(labs, "DHEA-S", "M")["value"] == 58
+    assert _flag(labs, "DHEA (Dehydroepiandrosterone)", "M")["value"] == 179.3

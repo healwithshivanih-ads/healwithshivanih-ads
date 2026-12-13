@@ -1,0 +1,38 @@
+slug: lead-blood
+display_name: Lead (blood)
+full_name: Lead (blood)
+aliases:
+- lead
+- blood lead
+- lead blood
+units: µg/L
+sample_type: blood
+conventional_low: null
+conventional_high: 150
+fm_optimal_low: null
+fm_optimal_high: 35
+interpretation_low: ''
+interpretation_high: 'Above 35 µg/L: look for where it comes from (loose turmeric, brass or cheap aluminium
+  pots, old paint and renovation dust, metal-based Ayurvedic medicines, work). Removing the source is
+  the action; chelation is only ever a doctor’s decision.'
+when_to_order: When there is a likely source (work, cookware, metal-based Ayurvedic medicines, smoking),
+  or as part of a metals panel.
+fasting_required: false
+typical_cost_inr: null
+linked_to_topics:
+- heavy-metal-toxicity
+linked_to_mechanisms: []
+sources:
+- id: pubmed-30273869
+  location: Indian blood-lead meta-analysis; abstract
+- id: pubmed-29544878
+  location: US cohort, blood lead and mortality; abstract
+evidence_tier: plausible_emerging
+notes_for_coach: 'Good up to 35 µg/L, which is 3.5 µg/dL, the US reference level for adults (approved
+  by the coach 13 Dec 2026). The average Indian adult is near 75 µg/L, so a value above 35 is common and
+  not an emergency. The lab prints below 150. Mind the units: some labs report µg/dL.'
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: shivani
+client_visible: false

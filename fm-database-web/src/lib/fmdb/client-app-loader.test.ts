@@ -37,7 +37,8 @@ const OTHER_TOKEN = "tok_someone_else_bbbbbb";
 
 /** YYYY-MM-DD n days before today, in UTC. */
 function daysAgo(n: number): string {
-  const d = new Date();
+  // The app counts days in India: shift to IST first, or this is a day out from midnight to 5:30 am IST.
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000);
   d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10);
 }

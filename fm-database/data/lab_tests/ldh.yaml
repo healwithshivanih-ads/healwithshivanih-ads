@@ -9,8 +9,8 @@ units: U/L
 sample_type: blood
 conventional_low: 140
 conventional_high: 280
-fm_optimal_low: 140
-fm_optimal_high: 280
+fm_optimal_low: null
+fm_optimal_high: null
 interpretation_low: Low LDH — rarely significant.
 interpretation_high: High LDH — non-specific cell turnover/tissue damage (haemolysis, liver, muscle, infection,
   malignancy). Interpret with the clinical picture.
@@ -25,7 +25,7 @@ sources:
 evidence_tier: plausible_emerging
 notes_for_coach: Very non-specific. Reference range is assay-dependent — anchor on the lab's own range.
   Haemolysed samples falsely raise it.
-version: 1
+version: 2
 status: active
-updated_at: '2026-07-02'
+updated_at: '2026-12-13'
 updated_by: shivani
