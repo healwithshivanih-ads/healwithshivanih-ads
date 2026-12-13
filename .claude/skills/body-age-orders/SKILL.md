@@ -29,6 +29,8 @@ Run `--help` for every command. Only open orders are listed; do not go looking f
 4. `booked <order> --lab-order <id> --date YYYY-MM-DD --time "7 to 8 am"`, then `draft <order> visit`, her yes, `send`.
    A moved visit: run `booked` again; the confirmation is due again and needs a new yes.
 5. `step <order> collected --date …` → `results_in` → build and send the report (its own gate) → `report_sent`.
+6. If they asked for the report on WhatsApp, the list says so once the email has gone: `draft <order> report`, show her the
+   message, the file name and the number it goes from, her yes, `send <order> report --approved <code>`.
 
 ## Never
 - Give her a link or a text to send from her own WhatsApp: business messages go only from the official number, vendors included.

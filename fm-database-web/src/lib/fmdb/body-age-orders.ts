@@ -136,7 +136,7 @@ export interface BodyAgeOrder {
   /** Why the booking is stuck, and since when. Gone once it is booked. */
   waiting?: { why: string; since: string };
   /** What the buyer was sent, each one approved by the coach first. */
-  messages?: Array<{ kind: "welcome" | "visit"; channel: "email" | "whatsapp"; to: string; sent_at: string; approved: string }>;
+  messages?: Array<{ kind: "welcome" | "visit" | "report"; channel: "email" | "whatsapp"; to: string; sent_at: string; approved: string }>;
 }
 
 export interface OrderInput {

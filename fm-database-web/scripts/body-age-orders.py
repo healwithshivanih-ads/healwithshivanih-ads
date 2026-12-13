@@ -3,8 +3,8 @@
 
     body-age-orders.py                                  # every open order and its next step
     body-age-orders.py show    <order>                  # who they are, marketing history, booking sheet, drafts
-    body-age-orders.py draft   <order> welcome|visit    # the exact email + WhatsApp, and their approval code
-    body-age-orders.py send    <order> welcome|visit --approved <code>
+    body-age-orders.py draft   <order> welcome|visit|report   # the exact message and its approval code
+    body-age-orders.py send    <order> welcome|visit|report --approved <code>
     body-age-orders.py waiting <order> "why the booking is stuck"
     body-age-orders.py booked  <order> --lab-order <id> --date YYYY-MM-DD --time "7 to 8 am"
     body-age-orders.py step    <order> collected --date YYYY-MM-DD | results_in | report_sent
@@ -12,7 +12,8 @@
 
 What it will not do: book with the laboratory, spend, refund, or send a message Shivani has not said yes to. The
 approval code is worked out from the words and the address, so changed words need a new yes. `visit` exists only
-once a real booking is on the order. $0: the messages are fixed wording, no model call.
+once a real booking is on the order. `report` is the WhatsApp copy of a report that has already been emailed, only for a
+buyer who ticked the box for it: the same PDFs, as one file. $0: the messages are fixed wording, no model call.
 
 WhatsApp goes ONLY from the official business number, through the WhatsApp server. Never print a link that opens a chat
 for the coach: it opens her personal WhatsApp (her rule, 13 Dec 2026). Until WhatsApp approves the template the message
@@ -23,9 +24,11 @@ The wording is pinned by test_body_age_orders_chat.py (13 Dec 2026; a change nee
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import hmac
 import importlib.util
+import io
 import json
 import os
 import re
@@ -106,6 +109,12 @@ WHATSAPP = {
     "visit": ("body_age_visit_v1", VISIT.replace("{first}", "{{1}}").replace("{day}", "{{2}}").replace("{time}", "{{3}}")),
 }
 
+# The WhatsApp copy of the report: the PDF is the template's document header.
+REPORT = (
+    "body_age_report_v1",
+    "Hi {{1}}, your {{2}} is attached. We have also emailed it to you.\n\nThe Ochre Tree",
+)
+
 
 def first_name(order: dict) -> str:
     return order["people"][0]["full_name"].split()[0]
@@ -142,6 +151,94 @@ def render(order: dict, kind: str) -> dict:
     said = "\x1f".join([order["order_id"], kind, out["email_to"], subject, out["body"], out["phone"], wa])
     out["code"] = hashlib.sha256(said.encode()).hexdigest()[:8]
     return out
+
+
+# ── the report on WhatsApp ───────────────────────────────────────────────────
+
+def emailed_report(order: dict) -> dict | None:
+    """The report that was really emailed for this order, from the app's own send log. None = not emailed yet."""
+    ids, two = order.get("client_ids") or [], len(order["people"]) == 2
+    if len(ids) != len(order["people"]):
+        return None
+    found = []
+    for f in plans_root().glob(f"*/{ids[0]}/files/body-age/*/report.json"):
+        try:
+            r, log = json.loads(f.read_text()), json.loads((f.parent / "sent.json").read_text())
+        except (OSError, ValueError):
+            continue
+        if r.get("kind") != order["report_kind"] or bool(r.get("two")) != two or (two and r.get("client_ids") != ids):
+            continue
+        went = [e["sent_at"] for e in log if not e.get("test") and e["sent_at"] > (order.get("paid_at") or order["created_at"])]
+        if went:
+            found.append({"dir": f.parent, "sent_at": went[-1], "pdfs": r["attachments"] if two else [r["attachment"]]})
+    return max(found, key=lambda r: r["sent_at"]) if found else None
+
+
+def report_owed(order: dict) -> bool:
+    return bool(order.get("report_on_whatsapp")) and not order.get("test") and not sent(order, "report", "whatsapp")
+
+
+def render_report(order: dict) -> dict:
+    """The exact message and file. The code covers the file too: a report built again needs a new yes."""
+    if order.get("test"):
+        raise Refused("This is a test order: nothing is sent for it.")
+    if not order.get("report_on_whatsapp"):
+        raise Refused("This buyer did not ask for the report on WhatsApp, so it never goes there.")
+    rep = emailed_report(order)
+    if not rep:
+        raise Refused("The report has not been emailed yet. The email goes first.")
+    paths = [rep["dir"] / Path(n).name for n in rep["pdfs"]]
+    emailed = datetime.fromisoformat(rep["sent_at"].replace("Z", "+00:00")).timestamp()
+    if any(not p.exists() for p in paths):
+        raise Refused("A file of the report is missing on this Mac.")
+    if any(p.stat().st_mtime > emailed for p in paths):
+        raise Refused("The report was built again after it was emailed, so the two copies would differ. Email the new one first.")
+    two = len(paths) > 1
+    params = [first_name(order), f"body age report{' for two' if two else ''}"]
+    template, wa = REPORT
+    for i, x in enumerate(params, 1):
+        wa = wa.replace("{{%d}}" % i, x)
+    digits = re.sub(r"\D", "", order["people"][0]["phone"])
+    phone = f"91{digits}" if len(digits) == 10 else digits
+    files = [p.read_bytes() for p in paths]
+    said = "\x1f".join([order["order_id"], "report", phone, wa, *(hashlib.sha256(b).hexdigest() for b in files)])
+    return {"phone": phone, "whatsapp": wa, "template": template, "params": params, "paths": paths, "files": files,
+            "filename": "Body age report for two.pdf" if two else paths[0].name,
+            "code": hashlib.sha256(said.encode()).hexdigest()[:8]}
+
+
+def one_pdf(files: list[bytes]) -> bytes:
+    """The emailed PDFs as one file, page for page."""
+    if len(files) == 1:
+        return files[0]
+    from pypdf import PdfReader, PdfWriter
+    out, buf = PdfWriter(), io.BytesIO()
+    for b in files:
+        out.append(PdfReader(io.BytesIO(b)))
+    out.write(buf)
+    return buf.getvalue()
+
+
+def render_report_draft(order: dict) -> str:
+    m = render_report(order)
+    gone = sent(order, "report", "whatsapp", m["code"])
+    return "\n".join([
+        f"**WhatsApp** to +{m['phone']}, from the official number {OFFICIAL_NUMBER}{' (ALREADY SENT)' if gone else ''}",
+        f"Attached: {m['filename']} ({len(one_pdf(m['files'])) / 1e6:.1f} MB), made of what was emailed: {', '.join(p.name for p in m['paths'])}",
+        "", m["whatsapp"], "",
+        f"Approval code: {m['code']} (use it only after Shivani says yes to this message and this report)",
+    ])
+
+
+def do_send_report(order: dict, code: str) -> str:
+    m = render_report(order)
+    if code != m["code"]:
+        raise Refused("That approval is not for this message and this report. Show Shivani the current draft and ask again.")
+    if sent(order, "report", "whatsapp", code):
+        raise Refused("This has already gone. Nothing was sent again.")
+    if not template_approved(m["template"]):
+        return f"WhatsApp is WAITING: its template is not approved yet, so nothing went from {OFFICIAL_NUMBER}. They have the email."
+    return send_whatsapp(order, "report", m, documentBase64=base64.b64encode(one_pdf(m["files"])).decode(), documentFilename=m["filename"])
 
 
 # ── orders on disk ───────────────────────────────────────────────────────────
@@ -258,7 +355,10 @@ def next_steps(order: dict, on: date) -> list[str]:
         steps.append(f"Waiting for results. The report is promised by {day_words(due.isoformat())}.")
     elif st == "results_in":
         due = date.fromisoformat(order["collected_on"]) + timedelta(days=5) if order.get("collected_on") else None
-        steps.append("Build and send the report" + (f", promised by {day_words(due.isoformat())}." if due else "."))
+        steps.append("The report has been emailed: mark it (`step <order> report_sent`)." if emailed_report(order)
+                     else "Build and send the report" + (f", promised by {day_words(due.isoformat())}." if due else "."))
+    if st in ("results_in", "report_sent") and report_owed(order) and emailed_report(order):
+        steps.append("The report on WhatsApp, as they asked: show the draft (`draft <order> report`), Shivani says yes.")
     return steps
 
 
@@ -270,7 +370,8 @@ def title(order: dict) -> str:
 
 
 def render_list(orders: list[dict], on: date) -> str:
-    rows = [o for o in orders if o["status"] not in ("pending", "cancelled", "report_sent") and not o.get("test")]
+    rows = [o for o in orders if o["status"] not in ("pending", "cancelled") and not o.get("test")
+            and (o["status"] != "report_sent" or next_steps(o, on))]
     if not rows:
         return "No open body age orders."
     return "\n\n".join("\n".join([f"**{title(o)}**", *(f"- {s}" for s in next_steps(o, on))]) for o in rows)
@@ -415,7 +516,7 @@ def send_email(order: dict, m: dict) -> dict:
         return {"ok": False, "error": f"the email tool gave no answer: {r.stderr.strip()[-200:]}"}
 
 
-def wa_call(path: str, body: dict | None = None) -> dict:
+def wa_call(path: str, body: dict | None = None, timeout: int = 25) -> dict:
     url, key = setting("WHATSAPP_SERVER_URL").rstrip("/"), setting("WHATSAPP_SERVER_API_KEY")
     if not url or not key:
         raise OSError("WhatsApp is not set up here")
@@ -424,7 +525,7 @@ def wa_call(path: str, body: dict | None = None) -> dict:
         headers={"Content-Type": "application/json", "x-api-key": key}, method="POST" if body else "GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=25) as res:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
             return json.loads(res.read())
     except urllib.error.HTTPError as e:
         if e.code >= 500:  # it may have passed the message on before it failed
@@ -453,6 +554,19 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def send_whatsapp(order: dict, kind: str, m: dict, **document) -> str:
+    try:
+        out = wa_call("/api/send", {
+            "phone": f"+{m['phone']}", "name": first_name(order), "type": "template", "templateName": m["template"],
+            "templateLanguage": "en", "templateParams": m["params"], "origin": "api", "originRef": "fm-coach", **document,
+        }, timeout=180 if document else 25)
+    except (OSError, ValueError) as e:
+        return f"WhatsApp: no clear answer ({e}). It MAY have gone: check the WhatsApp chat before trying again."
+    if not out.get("ok"):
+        return f"WhatsApp NOT sent: {out.get('error') or 'refused'}"
+    return f"WhatsApp sent to +{m['phone']} from {OFFICIAL_NUMBER}.{record_whatsapp(order, kind, m, now_iso())}"
+
+
 def do_send(order: dict, kind: str, code: str) -> str:
     m = approved(order, kind, code)
     left, said = unsent(order, kind), []
@@ -468,16 +582,7 @@ def do_send(order: dict, kind: str, code: str) -> str:
             said.append(f"Email NOT sent: {out.get('error')}")
     if "whatsapp" in left:
         if template_approved(m["template"]):
-            try:
-                out = wa_call("/api/send", {
-                    "phone": f"+{m['phone']}", "name": first_name(order), "type": "template", "templateName": m["template"],
-                    "templateLanguage": "en", "templateParams": m["params"], "origin": "api", "originRef": "fm-coach",
-                })
-            except (OSError, ValueError) as e:
-                said.append(f"WhatsApp: no clear answer ({e}). It MAY have gone: check the WhatsApp chat before trying again.")
-            else:
-                said.append(f"WhatsApp sent to +{m['phone']} from {OFFICIAL_NUMBER}.{record_whatsapp(order, kind, m, now_iso())}" if out.get("ok")
-                            else f"WhatsApp NOT sent: {out.get('error') or 'refused'}")
+            said.append(send_whatsapp(order, kind, m))
         else:
             said.append(f"WhatsApp is WAITING: its template is not approved yet, so nothing went from {OFFICIAL_NUMBER}. "
                         "Once it is approved, run the same command again; the email will not go twice.")
@@ -570,7 +675,7 @@ def show(order: dict) -> str:
     if order.get("lab_order_id"):
         parts.append(f"**Booking** (laboratory order {order['lab_order_id']})\n- {day_words(order['booked_for'])}, {order['visit_time']}")
     if order.get("report_on_whatsapp"):
-        parts.append(f"They asked for the report on WhatsApp too. {OFFICIAL_NUMBER} cannot send a PDF yet, so the email carries it.")
+        parts.append(f"They asked for the report on WhatsApp too. It goes from {OFFICIAL_NUMBER} after the email, with Shivani's yes.")
     msgs = order.get("messages") or []
     parts.append("**Sent to them**\n" + ("\n".join(f"- {m['sent_at'][:16].replace('T', ' ')} UTC · {m['kind']} · {m['channel']}" for m in msgs) or "- Nothing yet."))
     return "\n\n".join(parts)
@@ -584,7 +689,7 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("order")
         if name in ("draft", "send"):
-            p.add_argument("kind", choices=("welcome", "visit"))
+            p.add_argument("kind", choices=("welcome", "visit", "report"))
         if name == "send":
             p.add_argument("--approved", required=True, metavar="CODE")
         if name == "waiting":
@@ -607,13 +712,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\n**{t}**\n- Just paid: it reaches this Mac in a few minutes.")
             return 0
         o = load_order(a.order)
-        if a.cmd == "draft":
+        if a.cmd == "draft" and a.kind == "report":
+            print(render_report_draft(o))
+        elif a.cmd == "draft":
             check_sendable(o, a.kind, today())
             print(render_draft(o, a.kind))
         else:
             print({
                 "show": lambda: show(o),
-                "send": lambda: do_send(o, a.kind, a.approved),
+                "send": lambda: do_send_report(o, a.approved) if a.kind == "report" else do_send(o, a.kind, a.approved),
                 "waiting": lambda: do_waiting(o, a.why),
                 "booked": lambda: do_booked(o, a.lab_order, a.date, a.time),
                 "step": lambda: do_step(o, a.to, a.date),

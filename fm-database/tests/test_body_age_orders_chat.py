@@ -1,10 +1,12 @@
 """scripts/body-age-orders.py: a paid body age order worked from a chat. Made-up people only; nothing leaves the test."""
+import base64
 import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -30,7 +32,7 @@ def tool(tmp_path, monkeypatch):
     mod.emails, mod.wa, mod.records = [], [], []
     monkeypatch.setattr(mod, "send_email", lambda o, m: mod.emails.append(m) or {"ok": True, "sent_at": "2027-01-05T06:00:00Z", "recorded": {"ok": True}})
     monkeypatch.setattr(mod, "template_approved", lambda n: True)
-    monkeypatch.setattr(mod, "wa_call", lambda path, body=None: mod.wa.append(body) or {"ok": True})
+    monkeypatch.setattr(mod, "wa_call", lambda path, body=None, timeout=25: mod.wa.append(body) or {"ok": True})
 
     class Rec:
         load_env_file = staticmethod(dict)
@@ -118,9 +120,9 @@ def test_one_yes_sends_both_once_and_records_them(tool, capsys):
 
 def test_a_failed_whatsapp_is_not_called_sent_and_the_email_does_not_go_twice(tool, capsys, monkeypatch):
     ok = tool.render(put(tool), "welcome")["code"]
-    monkeypatch.setattr(tool, "wa_call", lambda *a: (_ for _ in ()).throw(TimeoutError("timed out")))
+    monkeypatch.setattr(tool, "wa_call", lambda *a, **k: (_ for _ in ()).throw(TimeoutError("timed out")))
     assert "MAY have gone" in run(tool, capsys, "send", OID, "welcome", "--approved", ok)[1]
-    monkeypatch.setattr(tool, "wa_call", lambda *a: {"ok": False, "error": "bad number"})
+    monkeypatch.setattr(tool, "wa_call", lambda *a, **k: {"ok": False, "error": "bad number"})
     assert "WhatsApp NOT sent: bad number" in run(tool, capsys, "send", OID, "welcome", "--approved", ok)[1]
     assert len(tool.emails) == 1
     assert [m["channel"] for m in tool.load_order(OID)["messages"]] == ["email"]
@@ -261,3 +263,99 @@ def test_marketing_history_is_signed_and_points_at_an_address_still_getting_sale
 
 def test_a_bad_order_id_reads_nothing(tool, capsys):
     assert run(tool, capsys, "show", "../../etc/passwd")[0] == 1
+
+
+# ── the report on WhatsApp ───────────────────────────────────────────────────
+
+def pdf(pages: int) -> bytes:
+    from pypdf import PdfWriter
+    w, b = PdfWriter(), io.BytesIO()
+    for _ in range(pages):
+        w.add_blank_page(width=100, height=100)
+    w.write(b)
+    return b.getvalue()
+
+
+def report(tool, two=True, sent="2099-01-12T05:00:00.000Z", test=False):
+    d = tool.plans_root() / "clients" / "cl-950" / "files" / "body-age" / "BA-1"
+    d.mkdir(parents=True, exist_ok=True)
+    names = ["Asha.pdf", "Ravi.pdf", "Two.pdf"] if two else ["Asha.pdf"]
+    for i, n in enumerate(names, 1):
+        (d / n).write_bytes(pdf(i))
+    meta = {"kind": "deeper", "two": True, "client_ids": ["cl-950", "cl-951"], "attachments": names} if two else {"kind": "deeper", "attachment": names[0]}
+    (d / "report.json").write_text(json.dumps(meta))
+    if sent:
+        (d / "sent.json").write_text(json.dumps([{"sent_at": sent, "to": "asha@example.com", "test": test}]))
+    return d
+
+
+DONE = {"status": "report_sent", "collected_on": "2027-01-08", "report_on_whatsapp": True}
+
+
+def test_the_report_message_is_the_one_shown_to_shivani(tool):
+    assert tool.REPORT[1] == "Hi {{1}}, your {{2}} is attached. We have also emailed it to you.\n\nThe Ochre Tree"
+
+
+def test_the_report_goes_once_as_one_file_after_her_yes(tool, capsys):
+    from pypdf import PdfReader
+    put(tool, **DONE)
+    report(tool)
+    assert "The report on WhatsApp" in run(tool, capsys)[1]
+    code, out = run(tool, capsys, "draft", OID, "report")
+    assert code == 0 and "+91 89765 63971" in out and "Asha.pdf, Ravi.pdf, Two.pdf" in out
+    assert run(tool, capsys, "send", OID, "report", "--approved", "deadbeef")[0] == 1 and tool.wa == []
+    ok = tool.render_report(tool.load_order(OID))["code"]
+    assert run(tool, capsys, "send", OID, "report", "--approved", ok)[0] == 0
+    sent = tool.wa[0]
+    assert sent["phone"] == "+919820000000" and sent["templateName"] == "body_age_report_v1"
+    assert sent["templateParams"] == ["Asha", "body age report for two"]
+    assert len(PdfReader(io.BytesIO(base64.b64decode(sent["documentBase64"]))).pages) == 6
+    assert tool.emails == [] and tool.records[0][0] == "cl-950"
+    assert run(tool, capsys, "send", OID, "report", "--approved", ok)[0] == 1 and len(tool.wa) == 1
+    assert "No open" in run(tool, capsys)[1]
+
+
+def test_one_persons_report_goes_exactly_as_emailed(tool, capsys):
+    put(tool, **DONE, people=[ASHA], client_ids=["cl-950"])
+    d = report(tool, two=False)
+    ok = tool.render_report(tool.load_order(OID))["code"]
+    run(tool, capsys, "send", OID, "report", "--approved", ok)
+    assert base64.b64decode(tool.wa[0]["documentBase64"]) == (d / "Asha.pdf").read_bytes()
+    assert tool.wa[0]["documentFilename"] == "Asha.pdf" and tool.wa[0]["templateParams"][1] == "body age report"
+
+
+@pytest.mark.parametrize("order,rep,says", [
+    ({"report_on_whatsapp": False}, {}, "did not ask"),
+    ({"test": True}, {}, "test order"),
+    ({}, {"sent": None}, "not been emailed"),
+    ({}, {"test": True}, "not been emailed"),  # a test copy to the coach is not a delivery
+    ({}, {"sent": "2027-01-04T05:00:00.000Z"}, "not been emailed"),  # an earlier order's report
+    ({}, {"sent": "2027-01-06T05:00:00.000Z", "rebuilt": True}, "built again"),
+])
+def test_reports_that_never_go(tool, capsys, order, rep, says):
+    rebuilt = rep.pop("rebuilt", False)
+    put(tool, **{**DONE, **order})
+    d = report(tool, **rep)
+    if rebuilt:
+        at = datetime(2027, 1, 7, tzinfo=timezone.utc).timestamp()
+        for f in d.glob("*.pdf"):
+            os.utime(f, (at, at))
+    code, out = run(tool, capsys, "send", OID, "report", "--approved", "00000000")
+    assert code == 1 and says in out and tool.wa == []
+
+
+def test_a_report_built_again_needs_a_new_yes(tool, capsys):
+    put(tool, **DONE)
+    d = report(tool)
+    ok = tool.render_report(tool.load_order(OID))["code"]
+    (d / "Asha.pdf").write_bytes(pdf(5))
+    assert run(tool, capsys, "send", OID, "report", "--approved", ok)[0] == 1 and tool.wa == []
+
+
+def test_the_report_waits_for_its_template(tool, capsys, monkeypatch):
+    put(tool, **DONE)
+    report(tool)
+    monkeypatch.setattr(tool, "template_approved", lambda n: False)
+    ok = tool.render_report(tool.load_order(OID))["code"]
+    assert "WAITING" in run(tool, capsys, "send", OID, "report", "--approved", ok)[1]
+    assert tool.wa == [] and not tool.load_order(OID).get("messages")

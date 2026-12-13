@@ -61,7 +61,7 @@ export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems
         {voucher && <div>{voucher}</div>}
         {o.report_on_whatsapp && (
           <div>
-            Asked for the report on <b>WhatsApp too</b>. Email it as usual. The official number cannot send a PDF yet, and reports never go from a personal one.
+            Asked for the report on <b>WhatsApp too</b>. Email it as usual. The copy then goes from the official number: say &quot;body age orders&quot; in a chat.
           </div>
         )}
         {o.booked_for && <div>Booked for {o.booked_for}{o.collected_on ? ` · sample taken ${o.collected_on}` : ""}</div>}
