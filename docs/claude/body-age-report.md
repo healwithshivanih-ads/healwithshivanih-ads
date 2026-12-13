@@ -331,20 +331,21 @@ Her rule (21 Nov 2026): the PIN code is checked at the time of booking, before p
   wrong both ways, which is why `pin.no` sends the buyer to WhatsApp. After a deploy, check on Fly that the file is
   shipped (ask the pincode route for a code that is in the list; it must not answer `unknown`).
 
-## A copy of the report on WhatsApp (22 Nov 2026) — consent built, sending not possible yet
+## A copy of the report on WhatsApp (consent 22 Nov 2026, sending 13 Dec 2026)
 
 Her rule (21 Nov 2026): "yes we can send the report on whatsapp also (need their consent for this)".
 
 - Order form: an optional, unticked box (`COPY.whatsappTick`, approved by her on 22 Nov 2026). Ticked → the order carries
   `report_on_whatsapp: true` (consent time = `consent_at`). Absent = never send it there. Only a real `true` from
   the form counts.
-- Coach order card (`/report-orders`): a line "Asked for the report on WhatsApp too". Until 13 Dec 2026 it linked to the
-  buyer's chat so she could attach the PDF herself; that opened her personal WhatsApp, so the link is gone. The copy
-  cannot be sent until the official number can send a PDF. The email is the delivery.
-- Why not from the app: the app's WhatsApp sender can send approved templates, text inside the 24-hour window, and voice
-  notes. It cannot send a PDF. Doing that needs a document send added to the WhatsApp server and, because a buyer
-  is almost never inside the 24-hour window, a Meta-approved template with a document. She asked for the WhatsApp
-  server to be left alone, so that is not built; it needs her go-ahead.
+- **Sent from chat, after the email, with her yes:** `body-age-orders.py draft <order> report`, then `send <order> report
+  --approved <code>`. One message to the first person's number with one PDF: the emailed PDFs joined in order (an order
+  for two = both reports and the page for two). From +91 89765 63971 only, template `body_age_report_v1` (document header).
+- It refuses: no tick on the order, a test order, a report not yet emailed (the app's own `sent.json`, test copies do not
+  count), or one built again after its email (the two copies would differ). The approval code covers the file itself.
+- An order already at `report_sent` stays on the chat's list until this copy has gone.
+- WhatsApp server: `POST /api/send` takes `documentBase64` + `documentFilename` with `type: template`. The file is uploaded
+  to WhatsApp for that send; our messages table keeps the file name only, never the bytes.
 - The email stays the delivery of record ("a report is re-sent only to the email on the order").
 
 ## Launch day: the one checklist (written 22 Nov 2026)
@@ -390,7 +391,7 @@ Launch list complete.
 5. Then link the landing page from the bio page, reels and emails.
 
 **Known and accepted at launch**
-- The report on WhatsApp cannot be sent yet (13 Dec 2026: official number only, and it cannot send a PDF).
+- The report on WhatsApp goes by itself to nobody: it is sent from chat, see "A copy of the report on WhatsApp".
 - No refund screen and no report orders in the revenue figures: coach-side work waiting for the coach-app rebuild.
 - The sample on the landing page is her own report with the name hidden; it carries the SAMPLE stamp.
 - First real deeper order: check the Urine section prints.
