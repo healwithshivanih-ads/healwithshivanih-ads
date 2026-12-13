@@ -168,11 +168,6 @@ describe("body age order: what to book at the laboratory", () => {
     expect(std.ourCostInr).toBe(2049);
     expect(deep.ourCostInr).toBe(5094);
     expect(deep.items.join(" ")).toMatch(/urine/i);
-    const two = await labItemsFor("deeper", file, 2);
-    expect(two.items[0]).toMatch(/Aarogyam X/);
-    expect(two.items).toHaveLength(7); // the package and all six extras
-    expect(two.ourCostInr).toBeNull(); // no order has confirmed the price yet
-    expect((await labItemsFor("standard", file, 2)).items).toEqual(std.items);
     expect((await labItemsFor("deeper", "/nope.yaml")).items).toEqual([]);
   });
 });

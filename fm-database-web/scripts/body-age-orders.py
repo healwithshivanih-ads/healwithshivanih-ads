@@ -279,11 +279,9 @@ def render_list(orders: list[dict], on: date) -> str:
 # ── the booking sheet ────────────────────────────────────────────────────────
 
 def panel_for(order: dict) -> dict:
-    """What to book: a couple's own package when the price file has one (body-age-lab-items.ts picks the same way)."""
     f = FMDB_ROOT / "data" / "lab_providers" / "thyrocare.yaml"
-    panels = {p["key"]: p for p in yaml.safe_load(f.read_text())["longevity_panels"]}
     key = "body-age-deeper" if order["report_kind"] == "deeper" else "body-age"
-    return (panels.get(f"{key}-two") if len(order["people"]) == 2 else None) or panels[key]
+    return next(p for p in yaml.safe_load(f.read_text())["longevity_panels"] if p["key"] == key)
 
 
 def booking_sheet(order: dict, on: date) -> str:
@@ -302,7 +300,6 @@ def booking_sheet(order: dict, on: date) -> str:
         f"- Morning asked for: {day_words(v['preferred_date'])} ({SLOT.get(v['preferred_slot'], v['preferred_slot'])}): {when}",
         *([f"- Their note: {v['notes']}"] if v.get("notes") else []),
         f"- Tests{', for each person' if len(order['people']) == 2 else ''}: {' + '.join(panel['thyrocare_items'])}",
-        *([f"- {panel['booking_note']}"] if panel.get("booking_note") else []),
         "- Payment: Prepaid, from the wallet. Fill the form and STOP before Submit: Shivani says yes to every booking.",
     ]
     return "\n".join(lines)

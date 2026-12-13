@@ -236,19 +236,9 @@ longevity_panels:
     # Approved by Shivani 21 Nov 2026 ("Yes, add it"): cost 4,959 → 5,094. Profile 1 itself is unchanged.
     thyrocare_items: ["Aarogyam F Pro", "Fasting Blood Sugar (FBS)", "Urine routine"]
     our_cost_inr: 5094
+    # Couples get this package too (Shivani, 13 Dec 2026). "Aarogyam X With Utsh Bogo Offer" was compared: it needs
+    # FT3, FT4, phosphorus, RF and IgE added back, so two people cost 10,230 against 10,188 here, with a shorter urine test.
     list_inr: 7259
     covers:
       - "Everything in profile 1 (see profiles_final)"
       - "Urine routine"
-  - key: body-age-deeper-two
-    name: "Body age, with deeper tests, for two"
-    # The standard for a couple, chosen 13 Dec 2026. Compared with body-age-deeper on ThyroNXT that day: no blood test
-    # is missing, but FT3, FT4, phosphorus, RF and IgE come ONLY from the six extras, so none may be dropped. Urine has
-    # the 10 dipstick checks, not colour or microscopy, and no urine add-on can be ticked with it (accepted).
-    # Price UNCONFIRMED: no such order has gone through yet. The form showed 12,930 for two, 2,700 off.
-    thyrocare_items: ["Aarogyam X With Utsh Bogo Offer", "Free T3", "Free T4", "Phosphorus", "Rheumatoid factor", "Total IgE", "Potassium"]
-    our_cost_inr: null
-    expected_cost_for_two_inr: 10230
-    booking_note: >-
-      One order, both people on one mobile number (the offer needs two patients on it). Expected ₹10,230 for both, NOT
-      confirmed by a completed order. If the offer has gone, tell Shivani; do not swap the package.
