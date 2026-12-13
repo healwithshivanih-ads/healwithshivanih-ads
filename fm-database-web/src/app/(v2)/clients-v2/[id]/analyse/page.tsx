@@ -46,6 +46,8 @@ import { loadFoodDiaryAction } from "@/lib/server-actions/food-diary";
 import { FoodDiaryPanel } from "./food-diary-panel";
 import { loadBpTrackingAction } from "@/lib/server-actions/bp-tracking";
 import { BpPanel } from "./bp-panel";
+import { loadQuestionnairesAction } from "@/lib/server-actions/questionnaires";
+import { QuestionnairePanel } from "./questionnaire-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -131,7 +133,7 @@ export default async function AnalysePage({
   const { id } = await params;
   const todayStr = new Date().toISOString().slice(0, 10);
 
-  const [client, sessions, journey, allPlans, clientBookings, foodDiary, bp] = await Promise.all([
+  const [client, sessions, journey, allPlans, clientBookings, foodDiary, bp, questionnaires] = await Promise.all([
     loadClientById(id),
     loadClientSessions(id),
     loadClientJourney(id, todayStr),
@@ -139,6 +141,7 @@ export default async function AnalysePage({
     loadClientBookings(id),
     loadFoodDiaryAction(id),
     loadBpTrackingAction(id),
+    loadQuestionnairesAction(id),
   ]);
   if (!client) notFound();
 
@@ -566,6 +569,9 @@ export default async function AnalysePage({
 
           {/* Morning + evening blood pressure (lib/fmdb/bp-tracking.ts). */}
           {bp.ok && <BpPanel clientId={id} initial={bp} />}
+
+          {/* Follow-up questionnaires, PHQ-9 first (lib/fmdb/questionnaires.ts). */}
+          {questionnaires.ok && <QuestionnairePanel clientId={id} initial={questionnaires} />}
 
           {/* The v2 forms have been live since Phase 3.5 — each session
               type tile above is a direct link to its own /analyse/<type>

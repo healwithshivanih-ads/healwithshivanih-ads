@@ -546,3 +546,11 @@ transition": `compute_ratios` ran one women's block for everybody.
 - The coach asks for readings on the Record tab (`bp-panel.tsx`): 3, 7, 14 or 30 days. The switch is `client.yaml#bp_tracking`; nothing is messaged. It ends by itself after the last day.
 - While it runs the client has a card at the TOP of Today (`sq-bp.tsx`, new front only) and two reminders, `bp-am` 07:00 and `bp-pm` 20:00, ON by default. `bp-am` is the only reminder allowed before `EARLIEST_TIME` (`early: true`, approved by Shivani). The cron skips one whose reading is already in. No push subscription = no reminder; the card and the panel both say so.
 - **Every reading is kept with its time** in `_bp.<host>.jsonl` (`bp-tracking.ts`, `bp-store.ts`); a line with a known id corrects that reading. `health_snapshots` still holds ONE figure per day: `_mirror_bp` sets it to the day's average, on `client_app` snapshots only.
+
+## Case checks and the PHQ-9 mood check (13 Dec 2026)
+
+- **Case checks** (`data/_case_checks.yaml`, `fmdb/assess/case_checks.py`): the questions a record raises that only a person can answer. `client-brief.py` prints them under "Ask the coach", so every client chat runs them. Answers go to `clients/<id>/_case_checks.jsonl` through `scripts/case-checks.py` and are asked again after 180 days. A check asks; it never diagnoses. Question ids are permanent.
+- **PHQ-9**: the ask is `client.yaml#questionnaire_ask`, the answers `_questionnaires.<host>.jsonl`, Fly → Mac only. An ask is done when an answer carries its id; `_stage_one` then stops staging it, so a purged Fly folder never asks twice. The answers are never copied back to Fly.
+- Wording is owned by `src/lib/fmdb/questionnaires.ts`, word for word the published text; `fmdb/assess/phq9.py` is the pinned Python copy. Never reword an item: the cut-offs belong to it. A half-filled form is refused, never scored.
+- **Question 9 above 0**: the helpline card shows on the phone before anything is sent, the coach gets an urgent mail and push even when the save fails, and the brief says so first. The client never sees a score.
+- The card is on the new front only. For anyone else the coach fills it in together, from chat (`case-checks.py mood <id> --save …`) or the Record tab.

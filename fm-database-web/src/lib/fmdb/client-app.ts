@@ -343,6 +343,8 @@ import { diaryEstimate, gramsByDate } from "./food-diary-estimate";
 import { loadDiary } from "./food-diary-store";
 import { bpPhase, parseBpTracking, type ClientBpView } from "./bp-tracking";
 import { loadBp } from "./bp-store";
+import { openAsk, parseAsk, type QuestionnaireKind } from "./questionnaires";
+import { loadResults } from "./questionnaire-store";
 import { loadSupply } from "./supply-store";
 import { loadMenuSwaps } from "./menu-swaps-store";
 import { DOWS, swapKey } from "./menu-swaps";
@@ -1691,6 +1693,8 @@ export interface ClientAppData {
   foodDiary?: ClientDiaryView | null;
   /** Blood-pressure readings with their times, and the coach's ask for them. */
   bp?: ClientBpView;
+  /** The questionnaire the coach is waiting for. Never a score or an answer. */
+  questionnaire?: { id: string; kind: QuestionnaireKind } | null;
   /** The day's nutrient target in grams (day-targets.ts), new app only and
    *  only while menu grams are on. */
   dayTargets?: DayTargets | null;
@@ -6395,6 +6399,7 @@ export async function loadClientAppData(
     tracking: bpAsk && bpPhase(bpAsk, tzTodayYmd(appTz)) !== "finished" ? { start: bpAsk.start, days: bpAsk.days } : null,
     readings: loadBp(clientId).slice(-60),
   };
+  const qnAsk = openAsk(parseAsk(client.questionnaire_ask), loadResults(clientId));
   const diaryCfg = parseDiaryConfig(client.food_diary);
   let foodDiary: ClientDiaryView | null = null;
   if (diaryCfg) {
@@ -7025,6 +7030,7 @@ export async function loadClientAppData(
     reminders,
     foodDiary,
     bp,
+    questionnaire: qnAsk ? { id: qnAsk.id, kind: qnAsk.kind } : null,
     supply: loadSupply(clientId),
     dayTargets: macroLookup && sqShell === "v2" ? await loadDayTargets(client, clientId, week, asStr(nutrition.pattern)) : null,
   };

@@ -378,6 +378,18 @@ class BpTracking(BaseModel):
     ended_at: Optional[datetime] = None
 
 
+class QuestionnaireAsk(BaseModel):
+    """A follow-up questionnaire the coach asked one client to fill in. Only the
+    ask: answers live in _questionnaires.<host>.jsonl. Shape owned by
+    fm-database-web/src/lib/fmdb/questionnaires.ts."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    kind: Literal["phq9"]
+    status: Literal["open", "stopped"] = "open"
+    asked_at: Optional[datetime] = None
+
+
 class FoodDiary(BaseModel):
     """The coach's time-boxed photo food diary for this client
     (docs/FOOD_DIARY_PLAN.md). The coach starts it on the Record tab; while it
@@ -847,6 +859,7 @@ class Client(BaseModel):
     # Fly minus `focus`. See FoodDiary.
     food_diary: Optional[FoodDiary] = None
     bp_tracking: Optional[BpTracking] = None
+    questionnaire_ask: Optional[QuestionnaireAsk] = None
     # The coach-authored Starting Map shown in the consult-tier app after the
     # discovery call. Authored on /analyse/discovery (post-results stage). The
     # client app reads it via parseDiscoverySummary. Optional — pre-call clients

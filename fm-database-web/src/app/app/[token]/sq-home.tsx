@@ -33,6 +33,7 @@ import {
 import { SqAskBox } from "./sq-ask-ui";
 import { SqDiaryCard, type SqDiaryState } from "./sq-diary";
 import { SqBpCard, type SqBpState } from "./sq-bp";
+import { SqQuestionnaireCard, type SqQuestionnaireState } from "./sq-questionnaire";
 import { SqStartCard } from "./sq-start";
 import { leftWords, lowRows, travellingNow, tripDates } from "./sq-everything";
 import { SqIcon, type SqSheet } from "./sq-ui";
@@ -68,6 +69,8 @@ export interface SqHomeProps {
   diary?: SqDiaryState;
   /** blood pressure, while the coach has asked for readings (sq-bp.tsx) */
   bp?: SqBpState;
+  /** a questionnaire the coach asked for (sq-questionnaire.tsx) */
+  questionnaire?: SqQuestionnaireState;
   /** the day row and tomorrow's prep line, drawn under the greeting */
   dayRow?: ReactNode;
   /** the return card has been put away today */
@@ -272,6 +275,8 @@ export function SqHome(p: SqHomeProps) {
           onRemind={() => p.open({ k: "remind" })}
         />
       )}
+
+      {p.questionnaire && <SqQuestionnaireCard q={p.questionnaire} onOpen={() => p.open({ k: "questionnaire" })} />}
 
       {showReturnCard(sq?.daysSinceLastOpen) && !p.returnDismissed && (
         <section className="sq-card sq-welcome">

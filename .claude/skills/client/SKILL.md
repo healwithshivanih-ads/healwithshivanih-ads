@@ -47,7 +47,32 @@ person refuses and lists them; pick the id and run again. Parked prospects
 - **Do not** — foods to avoid, triggers, non-negotiables (coach-only; never
   client-facing), anxious-client flags, coach notes.
 
-## 3. Rules
+## 3. Ask the coach: the case checks
+
+The coach works here, not on the dashboard. The brief's **Ask the coach** section lists
+what this record raises that only a person can answer (low mood, low testosterone, raised
+prolactin, blood pressure, metals…). Run it every time, without being asked:
+
+1. **Look first.** If the notes, sessions or labs already answer a question, save that
+   answer and do not ask it.
+2. **Ask in this chat, in plain words, at most three at a time**, most serious first, one
+   line on why it matters. Finish what she asked for as well; the questions come with it.
+3. **Save what she says**, in her words, so nobody asks again:
+   `fm-database/.venv/bin/python fm-database-web/scripts/case-checks.py answer <id> <check.question> "…"`
+4. **Use the answer.** `then` is the one next step; `doctor` is what cannot wait. An answer
+   never proves a cause.
+5. **Mood check (PHQ-9).** When it is due, ask her: in the client's app, or together?
+   - app: `case-checks.py mood <id> --ask`, only on her yes. Nothing is sent, so give her one
+     line to paste to the client.
+   - together: `case-checks.py mood <id>` prints the questions; save the nine numbers with
+     `--save 2,1,3,… --difficulty 1`.
+   - Question 9 above 0 comes before everything else in the reply: she speaks to them today.
+   - The score is hers. It never goes to the client.
+
+Something new came up that a check should have asked? Add it to
+`fm-database/data/_case_checks.yaml`, with her yes.
+
+## 4. Rules
 
 - **Expired means stop.** If the brief says LAPSED or ARCHIVED, you get three lines
   on purpose. Report that and stop, unless the coach asked about this person. Never

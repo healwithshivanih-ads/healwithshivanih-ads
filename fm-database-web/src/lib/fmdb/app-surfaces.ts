@@ -67,6 +67,8 @@ export type Surface =
   | "orderSupplements"
   // ── You ────────────────────────────────────────────────────────────────
   | "vitals"
+  /** a follow-up questionnaire, while the coach has one open (questionnaires.ts) */
+  | "questionnaire"
   | "travel"
   | "progress"
   | "record"
@@ -81,7 +83,7 @@ const COMMON: readonly Surface[] = [
   "planRules", "eatingOut",
   "results", "labs",
   "supplements", "orderSupplements",
-  "vitals", "travel", "progress", "record", "reminders", "homeScreen", "trackToggle",
+  "vitals", "travel", "progress", "record", "reminders", "homeScreen", "trackToggle", "questionnaire",
 ];
 
 /** The programme (Sequoya / Sequoya+, 12 or 24 weeks): the weekly machinery. */
