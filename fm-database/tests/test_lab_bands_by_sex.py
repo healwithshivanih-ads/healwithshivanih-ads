@@ -132,3 +132,11 @@ def test_a_loose_name_pattern_does_not_swallow_another_result():
     assert _flag(labs, "MPV", "M")["value"] == 11 and _flag(labs, "Platelets", "M")["value"] == 165
     assert _flag(labs, "DHEA-S", "M")["value"] == 58
     assert _flag(labs, "DHEA (Dehydroepiandrosterone)", "M")["value"] == 179.3
+
+
+def test_manganese_and_cobalt_use_the_approved_tops():
+    # Approved by the coach 13 Dec 2026: top of usual, not the lab's 20 and 1.5.
+    def f(name, v): return _flag([_lab(name, v, "µg/L")], name, "M")["flag"]
+    assert f("Manganese (blood)", 18.9) == "suboptimal" and f("Manganese (blood)", 8.5) == "optimal"
+    assert f("Cobalt (blood)", 0.9) == "suboptimal" and f("Cobalt (blood)", 0.47) == "optimal"
+    assert f("Manganese (blood)", 22) == "high" and f("Cobalt (blood)", 1.8) == "high"

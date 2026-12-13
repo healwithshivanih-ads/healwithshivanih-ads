@@ -1,0 +1,37 @@
+slug: cobalt-blood
+display_name: Cobalt (blood)
+full_name: Cobalt (blood)
+aliases:
+- cobalt
+- blood cobalt
+- cobalt blood
+units: µg/L
+sample_type: blood
+conventional_low: 0.1
+conventional_high: 1.5
+fm_optimal_low: null
+fm_optimal_high: 0.6
+interpretation_low: ''
+interpretation_high: Above what is usual in people with no special exposure. Cobalt supplements, a metal
+  hip joint and metal work are the places to look.
+when_to_order: When there is a likely source (work, cookware, metal-based Ayurvedic medicines, smoking),
+  or as part of a metals panel.
+fasting_required: false
+typical_cost_inr: null
+linked_to_topics:
+- heavy-metal-toxicity
+linked_to_mechanisms: []
+sources:
+- id: health-canada-2013-human-biomonitoring-metals
+  location: 'Tables 8.5.1-8.5.2: 95th percentile 0.40 µg/L'
+- id: pubmed-27931767
+  location: Northern France, 1,992 adults; abstract, percentiles as reproduced in INRS Biotox
+evidence_tier: plausible_emerging
+notes_for_coach: Good up to 0.6 µg/L (approved by the coach 13 Dec 2026); the lab prints 0.1-1.5. 0.6
+  is the top of usual (95th percentile in French adults 0.45 men, 0.62 women; 0.40 in Canada), not a level
+  where harm starts.
+version: 1
+status: active
+updated_at: '2026-12-13'
+updated_by: shivani
+client_visible: false
