@@ -86,7 +86,7 @@ if (!SECRET) {
 // do must never look the same, so the hourly heartbeat further down always
 // reports run counts — `runs 0` there is the alarm. (2026-08-22)
 // ---------------------------------------------------------------------------
-const QUIET_JOBS = ["pending-sends", "intake-reconcile", "app-reminders", "infra-health", "food-diary"];
+const QUIET_JOBS = ["pending-sends", "intake-reconcile", "app-reminders", "infra-health", "food-diary", "body-age-orders"];
 
 // Shape guard. If a payload does not carry the field the predicate reads, we
 // do NOT get to call it noise — otherwise renaming a response field (say
@@ -98,6 +98,7 @@ const REQUIRED_KEYS = {
   "intake-reconcile": ["reconciled"],
   "infra-health": ["problems", "repaired"],
   "food-diary": ["read", "summaries"],
+  "body-age-orders": ["told", "failed"],
 };
 
 // intake-reconcile per-client outcomes that mean "steady state, nothing done".
@@ -119,6 +120,8 @@ const RECONCILE_QUIET_ACTIONS = new Set(["noop", "skipped_coach_newer"]);
 const HAS_ACTIVITY = {
   "pending-sends": (p) =>
     (p.fired || 0) > 0 || (p.failed || 0) > 0 || (p.errors || []).length > 0,
+
+  "body-age-orders": (p) => (p.told || []).length > 0 || (p.failed || []).length > 0,
 
   "app-reminders": (p) => (p.sent || 0) > 0 || (p.skipped || 0) > 0,
 
@@ -443,6 +446,15 @@ cron.schedule(
 cron.schedule(
   "*/5 * * * *",
   () => fire("food-diary"),
+  { timezone: "Asia/Kolkata" },
+);
+
+// Every 5 minutes — a paid body age order the coach was never told about
+// (13 Dec 2026: Fly had no COACH_DIGEST_EMAIL, so the first real order's email
+// went to the ops mailbox). Quiet unless it sends one or fails to.
+cron.schedule(
+  "*/5 * * * *",
+  () => fire("body-age-orders"),
   { timezone: "Asia/Kolkata" },
 );
 

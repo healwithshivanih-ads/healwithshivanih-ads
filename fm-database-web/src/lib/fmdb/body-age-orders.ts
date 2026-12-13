@@ -111,6 +111,8 @@ export interface BodyAgeOrder {
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
   paid_at?: string;
+  /** When the "ordered" email went to the coach's own address. Absent on a paid order = she has not been told. */
+  coach_told_at?: string;
   /** Set on the coach's Mac once the order has been turned into records, one per person, in order. */
   client_ids?: string[];
   /** The buyer ticked "also send my report on WhatsApp" on the order form (consent, given at `consent_at`). The
@@ -288,6 +290,17 @@ export async function loadBodyAgeOrder(orderId: string): Promise<BodyAgeOrder | 
   try {
     const o = yaml.load(await fs.readFile(path.join(await ordersDir(), `${orderId}.yaml`), "utf8")) as BodyAgeOrder;
     return o && o.kind === BODY_AGE_ORDER_KIND ? o : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The same order as it stands on the synced Fly tree (Mac only); null without FMDB_STAGING_DIR. Read-only. */
+export async function loadStagedBodyAgeOrder(orderId: string): Promise<BodyAgeOrder | null> {
+  const root = process.env.FMDB_STAGING_DIR;
+  if (!root || !ORDER_ID.test(orderId)) return null;
+  try {
+    return yaml.load(await fs.readFile(path.join(root, "body-age-orders", `${orderId}.yaml`), "utf8")) as BodyAgeOrder;
   } catch {
     return null;
   }
