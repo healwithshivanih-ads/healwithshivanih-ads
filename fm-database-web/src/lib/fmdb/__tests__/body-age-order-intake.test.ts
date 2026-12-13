@@ -19,7 +19,7 @@ vi.mock("../booking-lead-intake", () => ({
   },
 }));
 
-import { matchPerson, placeBodyAgeOrder, stampFromOrder } from "../body-age-order-intake";
+import { matchPerson, placeBodyAgeOrder, placeWaitingOrders, stampFromOrder } from "../body-age-order-intake";
 import { buildBodyAgeOrder, loadBodyAgeOrder, saveBodyAgeOrder, type BodyAgeOrder, type OrderPerson } from "../body-age-orders";
 import { attachTestOrder, loadBodyAgeOrderList, moveBodyAgeOrder } from "../../server-actions/body-age-orders";
 import { labItemsFor } from "../body-age-lab-items";
@@ -133,6 +133,22 @@ describe("body age order: the coach's steps", () => {
     expect((await moveBodyAgeOrder(o.order_id, "results_in")).ok).toBe(true);
     expect((await moveBodyAgeOrder(o.order_id, "report_sent")).ok).toBe(true);
     expect(await loadBodyAgeOrder(o.order_id)).toMatchObject({ status: "report_sent", booked_for: "2027-01-08", collected_on: "2027-01-08" });
+  });
+
+  it("the Mac's cron gives a paid order its records by itself, and says why when it cannot", async () => {
+    existing("clients", "cl-1", { email: "asha@example.com" });
+    existing("clients", "cl-2", { mobile_number: "9820000000" });
+    const unclear = await order([ASHA]);
+    expect(await placeWaitingOrders()).toEqual([]);
+    expect((await loadBodyAgeOrder(unclear.order_id))?.place_problem).toMatch(/more than one record/);
+    fs.rmSync(path.join(root, "clients", "cl-2"), { recursive: true });
+    await order([ASHA], { test: true }, 2);
+    await order([ASHA], { status: "pending" }, 3);
+    expect(await placeWaitingOrders()).toEqual([unclear.order_id]);
+    const saved = await loadBodyAgeOrder(unclear.order_id);
+    expect(saved?.client_ids).toEqual(["cl-1"]);
+    expect(saved).not.toHaveProperty("place_problem");
+    expect(await placeWaitingOrders()).toEqual([]);
   });
 
   it("the coach can never mark an order paid, and a real order cannot go on the test profile", async () => {

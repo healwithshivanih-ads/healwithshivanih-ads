@@ -24,7 +24,7 @@ import {
   voucherNote,
 } from "../body-age-orders";
 import { EMBARGO_UNTIL_MS } from "../body-age-send";
-import { bodyAgeRevenueEvent, coachEmail, needsTelling, receiptIsGenuine, settleBodyAgePayment, tellCoachAboutMissedOrders } from "../body-age-payment";
+import { bodyAgeRevenueEvent, coachEmail, fetchPayerEmail, needsTelling, otherEmailsEvent, sendOtherEmails, receiptIsGenuine, settleBodyAgePayment, tellCoachAboutMissedOrders, tidyPayerEmail } from "../body-age-payment";
 import { isPublicPath } from "../middleware-policy";
 import { COPY } from "../../../app/order/body-age/order-copy";
 
@@ -225,6 +225,61 @@ describe("body age order: getting paid", () => {
     expect(ev.data.amount_paisa).toBe(o.amount_inr * 100);
     expect(ev.data.client).toEqual({ client_id: null, email: "asha@example.com", phone_e164: "919820000000" });
     expect(ev.data.buyers).toEqual(o.people.map((p) => p.email.toLowerCase()));
+  });
+
+  const feed = () => fs.readFileSync(path.join(process.env.FMDB_PLANS_DIR!, "_revenue_export_outbox.yaml"), "utf-8");
+
+  it("an address used only on the payment form counts as a buyer (the first real order, 13 Dec 2026)", async () => {
+    const o = await placed(false);
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_9", payerEmail: " Asha.Work@Example.com " });
+    const saved = (await loadBodyAgeOrder(o.order_id))!;
+    expect(saved.other_emails).toEqual(["asha.work@example.com"]);
+    expect(bodyAgeRevenueEvent(saved)!.data.buyers).toEqual(["asha@example.com", "ravi@example.com", "asha.work@example.com"]);
+    expect(feed().match(/event_id:/g)).toHaveLength(1);
+  });
+
+  it("the payment's address learned from the second door goes out once, without a second coach email", async () => {
+    const o = await placed(false);
+    const pay = { orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_9" };
+    await settleBodyAgePayment(pay);
+    const mails = sentMail.length;
+    await settleBodyAgePayment({ ...pay, payerEmail: "asha.work@example.com" });
+    await settleBodyAgePayment({ ...pay, payerEmail: "asha.work@example.com" });
+    expect(sentMail).toHaveLength(mails);
+    expect(feed().match(/event_id: payment:pay_9:others:/g)).toHaveLength(1);
+    expect(feed().match(/asha\.work@example\.com/g)).toHaveLength(1);
+  });
+
+  it("an address already on the order, or none at all, changes nothing", async () => {
+    const o = await placed(false);
+    await settleBodyAgePayment({ orderId: o.order_id, rzpOrderId: "order_X", rzpPaymentId: "pay_9", payerEmail: "ASHA@example.com" });
+    const saved = (await loadBodyAgeOrder(o.order_id))!;
+    expect(saved.other_emails).toBeUndefined();
+    expect(otherEmailsEvent(saved)).toBeNull();
+    expect(tidyPayerEmail("void@razorpay.com")).toBeUndefined();
+    expect(tidyPayerEmail(undefined)).toBeUndefined();
+  });
+
+  it("a payment company that does not answer never holds up an order", async () => {
+    const keys = { keyId: "rzp_test_x", keySecret: "s" };
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    expect(await fetchPayerEmail("pay_9", keys)).toBeUndefined();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ email: "Asha.Work@example.com" })));
+    expect(await fetchPayerEmail("pay_9", keys)).toBe("asha.work@example.com");
+    expect(await fetchPayerEmail("../orders", keys)).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it("an address the chat added reaches the mailing list once; a cancelled or test order's does not", async () => {
+    const o = await placed(false);
+    await patchBodyAgeOrder(o.order_id, { status: "cancelled", razorpay_payment_id: "pay_9", other_emails: ["asha.old@example.com"] });
+    await sendOtherEmails();
+    expect(fs.existsSync(path.join(process.env.FMDB_PLANS_DIR!, "_revenue_export_outbox.yaml"))).toBe(false);
+    await patchBodyAgeOrder(o.order_id, { status: "paid" });
+    await sendOtherEmails();
+    await sendOtherEmails();
+    expect(feed().match(/event_id:/g)).toHaveLength(1);
+    expect(otherEmailsEvent({ ...(await loadBodyAgeOrder(o.order_id))!, test: true })).toBeNull();
   });
 
   it("a real order's coach email is not marked test and says nothing was sent", async () => {

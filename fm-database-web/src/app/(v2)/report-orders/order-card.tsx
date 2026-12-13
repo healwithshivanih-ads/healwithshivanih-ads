@@ -18,12 +18,6 @@ const STATUS: Record<string, string> = {
 };
 const SLOT: Record<string, string> = { morning: "early morning (7 to 9)", late_morning: "late morning (9 to 11)" };
 
-/** Her own WhatsApp, opened on the buyer's number. Nothing is sent by the app: she attaches the PDF and sends. */
-function whatsappLink(phone: string): string {
-  const d = phone.replace(/\D/g, "");
-  return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
-}
-
 export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems }) {
   const { order: o, unplaced, twoReport = null, voucher = null } = row;
   const router = useRouter();
@@ -67,8 +61,7 @@ export function OrderCard({ row, labItems }: { row: OrderRow; labItems: LabItems
         {voucher && <div>{voucher}</div>}
         {o.report_on_whatsapp && (
           <div>
-            Asked for the report on <b>WhatsApp too</b>. Email it as usual, then{" "}
-            <a href={whatsappLink(o.people[0].phone)} target="_blank" rel="noreferrer">open their WhatsApp chat</a> and attach the PDF yourself.
+            Asked for the report on <b>WhatsApp too</b>. Email it as usual. The official number cannot send a PDF yet, and reports never go from a personal one.
           </div>
         )}
         {o.booked_for && <div>Booked for {o.booked_for}{o.collected_on ? ` · sample taken ${o.collected_on}` : ""}</div>}

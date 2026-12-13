@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 interface Entity {
   id?: string;
   order_id?: string;
+  email?: string;
   notes?: { order_id?: string; kind?: string };
 }
 
@@ -47,6 +48,6 @@ export async function POST(req: Request) {
   const rzpOrderId = o?.id ?? p?.order_id ?? "";
   const rzpPaymentId = p?.id ?? "";
   if (!rzpOrderId || !rzpPaymentId) return NextResponse.json({ ok: true, skipped: "missing ids" });
-  const res = await settleBodyAgePayment({ orderId: notes.order_id, rzpOrderId, rzpPaymentId });
+  const res = await settleBodyAgePayment({ orderId: notes.order_id, rzpOrderId, rzpPaymentId, payerEmail: p?.email });
   return NextResponse.json(res.ok ? { ok: true, already: res.already } : { ok: true, skipped: res.skipped });
 }

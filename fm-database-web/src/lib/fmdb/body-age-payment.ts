@@ -9,6 +9,8 @@
  * A real (not test) paid order also goes to ochre-funnel on the revenue feed (revenue-export.ts) as product
  * `body_age`, naming every buyer, so the mailing list can leave buyers out of the emails selling the report
  * (Shivani, 11 Dec 2026). Same outbox and daily retry as every other payment; it never sends anyone anything.
+ * The email typed on the PAYMENT form counts as a buyer too (`other_emails`): the first real order was paid with an
+ * address that was not on the order, and that address would have gone on getting the emails selling the report.
  */
 import crypto from "node:crypto";
 import { loadBodyAgeOrder, loadBodyAgeOrders, loadStagedBodyAgeOrder, patchBodyAgeOrder, type BodyAgeOrder } from "./body-age-orders";
@@ -23,6 +25,26 @@ export function receiptIsGenuine(rzpOrderId: string, rzpPaymentId: string, signa
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/** The email on a payment, tidied; undefined when there is none (the payment company then sends void@razorpay.com). */
+export function tidyPayerEmail(v: unknown): string | undefined {
+  const e = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(e) && e !== "void@razorpay.com" ? e : undefined;
+}
+
+/** Ask the payment company which email a payment was made with. Best effort and quick: it never holds up an order. */
+export async function fetchPayerEmail(paymentId: string, keys: { keyId: string; keySecret: string }): Promise<string | undefined> {
+  if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) return undefined;
+  try {
+    const res = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${keys.keyId}:${keys.keySecret}`).toString("base64")}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    return res.ok ? tidyPayerEmail(((await res.json()) as { email?: unknown }).email) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export type SettleResult =
   | { ok: true; order: BodyAgeOrder; already: boolean }
   | { ok: false; skipped: string };
@@ -32,6 +54,8 @@ export async function settleBodyAgePayment(input: {
   orderId: string;
   rzpOrderId: string;
   rzpPaymentId: string;
+  /** The email on the payment itself, when the door that got here knows it. */
+  payerEmail?: string;
   nowIso?: string;
 }): Promise<SettleResult> {
   const order = await loadBodyAgeOrder(input.orderId);
@@ -39,13 +63,22 @@ export async function settleBodyAgePayment(input: {
   if (!order.razorpay_order_id || order.razorpay_order_id !== input.rzpOrderId) {
     return { ok: false, skipped: "payment does not belong to this order" };
   }
+  const payer = tidyPayerEmail(input.payerEmail);
   if (order.status !== "pending") {
-    // Paid already (by the other door, or a redelivery) or moved on: nothing to do, and no second coach email.
+    // Paid already (by the other door, or a redelivery) or moved on: no second coach email. The one thing this
+    // door may add is the payment's email, if the first door did not know it.
+    if (payer && order.razorpay_payment_id === input.rzpPaymentId && !buyerEmailsOf(order).includes(payer)) {
+      const known = await patchBodyAgeOrder(order.order_id, { other_emails: [...(order.other_emails ?? []), payer] });
+      const late = known && otherEmailsEvent(known);
+      if (late) await emitRevenueEvent(late);
+      return { ok: true, order: known ?? order, already: true };
+    }
     return order.razorpay_payment_id ? { ok: true, order, already: true } : { ok: false, skipped: `status ${order.status}` };
   }
   const next = await patchBodyAgeOrder(order.order_id, {
     status: "paid",
     razorpay_payment_id: input.rzpPaymentId,
+    ...(payer && !buyerEmailsOf(order).includes(payer) ? { other_emails: [payer] } : {}),
     paid_at: input.nowIso ?? new Date().toISOString(),
   });
   if (!next) return { ok: false, skipped: "order gone" };
@@ -64,7 +97,7 @@ function phoneE164(phone: string | undefined): string | null {
 
 /**
  * The revenue-feed event for a paid order: product `body_age`, the payer as `client` (no client id: a buyer
- * is a prospect), and `buyers` = every person on the order. Null for a test order or one with no payment id.
+ * is a prospect), and `buyers` = every address we know them by. Null for a test order or one with no payment id.
  */
 export function bodyAgeRevenueEvent(order: BodyAgeOrder): RevenueEventInput | null {
   if (order.test || !order.razorpay_payment_id || order.people.length === 0) return null;
@@ -76,7 +109,33 @@ export function bodyAgeRevenueEvent(order: BodyAgeOrder): RevenueEventInput | nu
     paidAt: order.paid_at ?? null,
     client: { client_id: null, email: payer.email.trim().toLowerCase(), phone_e164: phoneE164(payer.phone) },
   });
-  return { ...ev, data: { ...ev.data, buyers: order.people.map((p) => p.email.trim().toLowerCase()) } };
+  return { ...ev, data: { ...ev.data, buyers: buyerEmailsOf(order) } };
+}
+
+/** Every address we know the buyers by: the ones on the order, then the payment's and any other found since. */
+function buyerEmailsOf(order: BodyAgeOrder): string[] {
+  const all = [...order.people.map((p) => p.email), ...(order.other_emails ?? [])];
+  return [...new Set(all.map((e) => (e ?? "").trim().toLowerCase()).filter(Boolean))];
+}
+
+/**
+ * The same payment again under an id of its own, for addresses learned after the first event went out. The other
+ * side counts money by payment id, so it is not counted twice; it only marks the extra addresses as buyers. The id
+ * follows the list, so the same list is sent once. Null when there is no extra address.
+ */
+export function otherEmailsEvent(order: BodyAgeOrder): RevenueEventInput | null {
+  const extra = (order.other_emails ?? []).length ? bodyAgeRevenueEvent(order) : null;
+  if (!extra) return null;
+  const list = crypto.createHash("sha256").update(buyerEmailsOf(order).sort().join("|")).digest("hex").slice(0, 8);
+  return { ...extra, event_id: `${extra.event_id}:others:${list}` };
+}
+
+/** The Mac's half: addresses the chat added to an order (scripts/body-age-orders.py also) reach the mailing list. */
+export async function sendOtherEmails(): Promise<void> {
+  for (const order of await loadBodyAgeOrders()) {
+    const ev = order.status === "cancelled" ? null : otherEmailsEvent(order);
+    if (ev) await emitRevenueEvent(ev); // once per list: the outbox and the receiver both drop a repeat
+  }
 }
 
 export function coachEmail(order: BodyAgeOrder): { subject: string; text: string } {
@@ -91,7 +150,7 @@ export function coachEmail(order: BodyAgeOrder): { subject: string; text: string
     "",
     ...order.people.map((p) => `${p.full_name} · ${p.sex} · born ${p.date_of_birth} · ${p.phone} · ${p.email}`),
     "",
-    `Order ${order.order_id}. Nothing has been sent to them. Book the home visit, then mark it booked in the coach app.`,
+    `Order ${order.order_id}. Nothing has been sent to them. Say "body age orders" in a chat for the welcome messages and the booking sheet.`,
   ];
   return { subject: `${order.test ? "[TEST] " : ""}Body age report ordered: ${who}`, text: lines.join("\n") };
 }
