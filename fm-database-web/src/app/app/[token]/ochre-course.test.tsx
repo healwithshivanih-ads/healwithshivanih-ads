@@ -46,8 +46,11 @@ describe("Today for a course buyer", () => {
     const html = wrap(course("2026-12-08T06:00:00Z"), <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     expect(html).toContain("Having a bad moment?");
     expect(html).toContain("Calm belly");
-    expect(html).toContain("Daily practice");
-    expect(html).toContain("Short daily practice · 7 min");
+    // One choice, three ways (Shivani, 14 Dec 2026), never three tasks.
+    expect(html).toContain("Your daily practice");
+    for (const [label, min] of [["Short", 7], ["Full", 16], ["At bedtime", 19]]) expect(html).toContain(`Play the daily practice, ${String(label).toLowerCase()}, ${min} minutes`);
+    expect(html).not.toContain("Every day");
+    expect(html).not.toContain("Or replay a session"); // nothing heard yet
     expect(html).toContain("Week 1 of 8");
     // Week-0 symptom check is offered on day 0 (the welcome email promises it).
     expect(html).toContain("Symptom check");
@@ -103,7 +106,10 @@ describe("the weekly reading and intro", () => {
 describe("Sessions", () => {
   it("lists all eight, later ones locked with their opening date", () => {
     const html = wrap(course("2026-12-08T06:00:00Z"), <CourseSessionsScreen openPlayer={noop} openBreathe={noop} />);
-    for (const t of CALM_GUT.tracks.filter((x) => x.kind !== "intro")) expect(html).toContain(t.title);
+    for (const t of CALM_GUT.tracks.filter((x) => x.kind === "session" || x.kind === "flare")) expect(html).toContain(t.title);
+    expect(html).toContain("One new session a week. One practice on the other days");
+    expect(html).toContain("At bedtime");
+    expect(html).not.toContain("most days");
     expect(html).not.toContain("Week 1 intro"); // intros live with their session, not in the list
     expect(html).toContain("Opens Tue 15 Dec");
     expect((html.match(/cg-track locked/g) ?? []).length).toBe(7);
@@ -148,17 +154,17 @@ describe("progress", () => {
 });
 
 describe("persona-review fixes (22 Nov)", () => {
-  it("Today's order: this week's session, then flare-up, then the daily practice, then the log; check only when due", () => {
+  it("Today's order: this week's session, then the daily practice, then flare-up, then the log; check only when due", () => {
     const c = course("2026-12-15T06:00:00Z");
     c.scoreDue = null;
     const html = wrap(c, <CourseTodayScreen openPlayer={noop} openLog={noop} openScore={noop} openBreathe={noop} goTab={noop} />);
     const at = (t: string) => html.indexOf(t);
     expect(at("Turning down the volume")).toBeGreaterThan(-1);
-    expect(at("Turning down the volume")).toBeLessThan(at("Flare-up, 4 minutes"));
-    expect(at("Flare-up, 4 minutes")).toBeLessThan(at("Daily practice"));
-    expect(at("Daily practice")).toBeLessThan(at("30-second log"));
+    expect(at("Turning down the volume")).toBeLessThan(at("Your daily practice"));
+    expect(at("Your daily practice")).toBeLessThan(at("Flare-up, 4 minutes"));
+    expect(at("Flare-up, 4 minutes")).toBeLessThan(at("30-second log"));
     expect(html).not.toContain("Symptom check");
-    expect(html).not.toContain("Night practice"); // trimmed from Today; still under Sessions
+    expect(html).not.toContain("Night practice"); // a way to do the daily practice ("At bedtime"), not its own task
   });
 
   it("someone behind sees one thing to catch up on, not two new sessions", () => {
