@@ -554,3 +554,8 @@ transition": `compute_ratios` ran one women's block for everybody.
 - Wording is owned by `src/lib/fmdb/questionnaires.ts`, word for word the published text; `fmdb/assess/phq9.py` is the pinned Python copy. Never reword an item: the cut-offs belong to it. A half-filled form is refused, never scored.
 - **Question 9 above 0**: the helpline card shows on the phone before anything is sent, the coach gets an urgent mail and push even when the save fails, and the brief says so first. The client never sees a score.
 - The card is on the new front only. For anyone else the coach fills it in together, from chat (`case-checks.py mood <id> --save …`) or the Record tab.
+
+### 14 Dec 2026 — Calm Gut: one session a week, one practice on the other days
+
+- `courses.ts::DAILY_PRACTICE` is the one rule and the one list: short, full and at bedtime are three ways to do the SAME daily practice, shown as one choice on Today, Sessions and the Sequoya card, never as separate tasks. Replaying an open session counts too. The recordings do not change by week; per-week versions wait for pilot feedback on boredom.
+- No screen says "every day" or "most days" for the weekly session. The website and emails carry the same rule (ochre-funnel `lib/calm-gut/config.ts`, `email.ts`).

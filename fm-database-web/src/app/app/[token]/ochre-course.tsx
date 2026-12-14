@@ -4,7 +4,7 @@
  * Calm Gut — the course section of the client app.
  *
  * For a course-only buyer this IS the app: Today (flare-up tile, this week's
- * session, the daily and night practice, the 30-second log), Sessions (all
+ * session, the daily practice as one choice, the 30-second log), Sessions (all
  * eight, one opening a week), Progress (bloating + the 5-question score, the
  * days listened, never a streak) and Help (reminders, safety, support). Written to sit
  * inside the full app too, for programme clients later (course.only false).
@@ -17,7 +17,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { AppCourse, AppCourseTrack } from "@/lib/fmdb/course-app";
 import type { CourseDayLog, CourseScore } from "@/lib/fmdb/course-store";
-import { COURSE_SCORE_QUESTIONS } from "@/lib/fmdb/courses";
+import { COURSE_SCORE_QUESTIONS, DAILY_PRACTICE } from "@/lib/fmdb/courses";
 import { CALM_GUT_BREATHE } from "@/lib/fmdb/course-readings";
 import { usePush } from "@/lib/fmdb/use-push";
 import {
@@ -314,17 +314,43 @@ export function catchUpSession(course: AppCourse, listened: Set<string>): AppCou
   return behind ?? null;
 }
 
+/** The three ways to do the daily practice, as one short list. */
+function DailyChoices({ openPlayer }: { openPlayer: (id: string) => void }) {
+  const { course } = useCourse();
+  return (
+    <>
+      {DAILY_PRACTICE.choices.map((c) => {
+        const t = course.tracks.find((x) => x.id === c.id);
+        if (!t) return null;
+        return (
+          <button key={c.id} className="cg-track" onClick={() => openPlayer(t.id)} aria-label={`Play the daily practice, ${c.label.toLowerCase()}, ${t.minutes.music} minutes`}>
+            <span className="cg-track-l">
+              <span className="cg-t">{c.label}</span>
+              {c.hint && <span className="cg-m">{c.hint}</span>}
+            </span>
+            <span className="cg-track-r">
+              <span className="cg-m">{t.minutes.music} min</span>
+            </span>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
 export function CourseTodayScreen({
   openPlayer,
   openLog,
   openScore,
   openBreathe,
+  goTab,
 }: {
   openPlayer: (id: string) => void;
   openLog: () => void;
   openScore: () => void;
   /** Slow breathing, any time (course-breathe.tsx). */
   openBreathe: () => void;
+  /** "labs" is the Sessions tab, where an open session can be replayed. */
   goTab?: (t: string) => void;
 }) {
   const { course, days, today, scoreDue, listened } = useCourse();
@@ -333,8 +359,7 @@ export function CourseTodayScreen({
   // Behind? Show the one to catch up on, not two new things at once.
   const catchUp = catchUpSession(course, listened);
   const session = catchUp ?? current;
-  const daily = course.tracks.find((t) => t.id === "daily");
-  const short = course.tracks.find((t) => t.id === "daily-short");
+  const heardASession = course.tracks.some((t) => t.kind === "session" && t.unlocked && listened.has(t.id));
   const todayLog = days[today];
   const logged = !!todayLog && (todayLog.bloating !== undefined || todayLog.meals !== undefined || todayLog.stress !== undefined);
   const nextLocked = course.tracks.find((t) => t.kind === "session" && !t.unlocked);
@@ -387,6 +412,30 @@ export function CourseTodayScreen({
             )}
           </div>
         )}
+        {/* One choice, not three tasks: short, full or at bedtime (DAILY_PRACTICE). */}
+        <div className="cg-it cg-it-card">
+          <div className="cg-it-main cg-it-head">
+            <span className="cg-dot grow" aria-hidden />
+            <span className="cg-it-body">
+              <span className="cg-k">{DAILY_PRACTICE.label}</span>
+              <span className="cg-t">{DAILY_PRACTICE.title}</span>
+              <span className="cg-m">{DAILY_PRACTICE.note}</span>
+            </span>
+          </div>
+          <div className="cg-it-choices">
+            <DailyChoices openPlayer={openPlayer} />
+            {heardASession && goTab && (
+              <button className="cg-track" onClick={() => goTab("labs")}>
+                <span className="cg-track-l">
+                  <span className="cg-t">{DAILY_PRACTICE.replay}</span>
+                </span>
+                <span className="cg-go" aria-hidden>
+                  ›
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
         {scoreDue !== null && (
           <Row
             dot="cedar"
@@ -401,28 +450,6 @@ export function CourseTodayScreen({
         )}
         {/* DRAFT wording (CALM_GUT_BREATHE), awaiting Shivani's approval */}
         <Row dot="cedar" label={CALM_GUT_BREATHE.rowLabel} title={CALM_GUT_BREATHE.rowTitle} meta={CALM_GUT_BREATHE.rowMeta} onClick={openBreathe} />
-        {daily && (
-          <div className="cg-it cg-it-card">
-            <button className="cg-it-main" onClick={() => openPlayer(daily.id)}>
-              <span className="cg-dot grow" aria-hidden />
-              <span className="cg-it-body">
-                <span className="cg-k">Every day</span>
-                <span className="cg-t">{daily.title}</span>
-                <span className="cg-m">{daily.minutes.music} minutes</span>
-              </span>
-              <span className="cg-go" aria-hidden>
-                ›
-              </span>
-            </button>
-            {short && (
-              <div className="cg-it-links">
-                <button className="cg-link-btn" onClick={() => openPlayer(short.id)}>
-                  Short daily practice · {short.minutes.music} min
-                </button>
-              </div>
-            )}
-          </div>
-        )}
         <Row
           dot="grey"
           label="Today"
@@ -476,17 +503,27 @@ function TrackLine({ t, onOpen, current }: { t: AppCourseTrack; onOpen: (id: str
 export function CourseSessionsScreen({ openPlayer, openBreathe }: { openPlayer: (id: string) => void; openBreathe: () => void }) {
   const { course } = useCourse();
   const sessions = course.tracks.filter((t) => t.kind === "session");
-  const others = course.tracks.filter((t) => t.kind !== "session" && t.kind !== "intro");
+  const daily = new Set<string>(DAILY_PRACTICE.choices.map((c) => c.id));
+  const others = course.tracks.filter((t) => t.kind !== "session" && t.kind !== "intro" && !daily.has(t.id));
   return (
     <div className="cg-screen">
       <h1 className="cg-h1">Sessions</h1>
-      <p className="cg-sub">{`${course.tagline} Listen to this week's session most days, and the daily practice on the others.`}</p>
+      <p className="cg-sub">{`${course.tagline} ${DAILY_PRACTICE.rule}`}</p>
       <div className="cg-card">
         <h2 className="cg-h2">The eight sessions</h2>
         <div className="cg-lines">
           {sessions.map((t) => (
             <TrackLine key={t.id} t={t} onOpen={openPlayer} current={t.id === course.currentSessionId} />
           ))}
+        </div>
+      </div>
+      <div className="cg-card">
+        <h2 className="cg-h2">{DAILY_PRACTICE.title}</h2>
+        <p className="cg-m" style={{ margin: 0 }}>
+          {DAILY_PRACTICE.label}. {DAILY_PRACTICE.note}.
+        </p>
+        <div className="cg-lines">
+          <DailyChoices openPlayer={openPlayer} />
         </div>
       </div>
       <div className="cg-card">

@@ -58,7 +58,7 @@ export function dueCourseReminders(input: {
       key: dailyKey,
       title: course.title,
       body: current
-        ? `Time for your practice: the daily practice, or this week's "${current.title}". Somewhere you can close your eyes.`
+        ? `Time to listen: this week's session, "${current.title}", or your daily practice if you've heard it. Somewhere you can close your eyes.`
         : "Time for your practice. Somewhere you can close your eyes.",
     });
   }

@@ -175,7 +175,7 @@ export const CALM_GUT: CourseDef = {
       ...weekReading(7),
     },
     { id: "s8", kind: "session", week: 8, title: "Your calm gut, going forward", subtitle: "Session 8 · keeping it", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 24, voice: 24 } }, ...weekReading(8) },
-    { id: "daily", kind: "practice", title: "Daily practice", subtitle: "Once a day", minutes: { music: 16, voice: 16 }, rev: "d3", hi: { rev: "h1", minutes: { music: 18, voice: 18 } }, reading: null },
+    { id: "daily", kind: "practice", title: "Daily practice", subtitle: "For the days without a new session", minutes: { music: 16, voice: 16 }, rev: "d3", hi: { rev: "h1", minutes: { music: 18, voice: 18 } }, reading: null },
     // A ~7-minute version for busy days (audio: calm-gut/d2/daily-short-{music,voice}.m4a).
     { id: "daily-short", kind: "practice", title: "Short daily practice", subtitle: "For a busy day", minutes: { music: 7, voice: 7 }, rev: "d2", hi: { rev: "h1", minutes: { music: 6, voice: 6 } }, reading: null },
     { id: "night", kind: "practice", title: "Night practice", subtitle: "For bed · ends in sleep", minutes: { music: 19, voice: 18 }, rev: "d2", hi: { rev: "h1", minutes: { music: 18, voice: 17 } }, reading: null },
@@ -210,6 +210,26 @@ export const CALM_GUT: CourseDef = {
     ),
   ],
 };
+
+/**
+ * The one rule of the course (Shivani, 14 Dec 2026): the new session once a
+ * week, and one practice on the other days, the listener's choice. The short,
+ * full and night recordings are three ways to do the SAME daily practice, so
+ * every screen shows them together as one choice, never as separate tasks.
+ * Replaying a session that is already open counts as that day's practice too.
+ */
+export const DAILY_PRACTICE = {
+  label: "On the other days",
+  title: "Your daily practice",
+  note: "Pick one",
+  replay: "Or replay a session",
+  rule: "One new session a week. One practice on the other days, your choice: short, full or at bedtime, or replay any session that's open.",
+  choices: [
+    { id: "daily-short", label: "Short", hint: "for a busy day" },
+    { id: "daily", label: "Full", hint: "" },
+    { id: "night", label: "At bedtime", hint: "ends in sleep" },
+  ],
+} as const;
 
 const COURSES: Record<CourseSlug, CourseDef> = { "calm-gut": CALM_GUT };
 

@@ -5,7 +5,7 @@
  * the course to (client.yaml#courses, src/lib/fmdb/client-courses.ts).
  *
  *   - SqCourseCard: on the Practices tab. This week's session with its
- *     photo, the anytime tracks, the eight weeks and the symptom check.
+ *     photo, the daily practice as one choice, the flare-up, the eight weeks and the symptom check.
  *   - SqCourseWeeksSheet: the eight weeks, which are open, which are heard.
  *   - SqCourseLayer: the course's own night player and symptom check
  *     (ochre-course.tsx), shown over the Sequoya screens unchanged, so a
@@ -17,10 +17,9 @@
  */
 
 import type { AppCourseTrack } from "@/lib/fmdb/course-app";
+import { DAILY_PRACTICE } from "@/lib/fmdb/courses";
 import { CoursePlayerOverlay, CourseScoreOverlay, useCourse } from "./ochre-course";
 import { SqCard, SqNavRow } from "./sq-ui";
-
-const ANYTIME = ["daily", "daily-short", "night", "flare"] as const;
 
 function mins(t: AppCourseTrack): string {
   return `${t.minutes.music} min`;
@@ -41,9 +40,7 @@ export function SqCourseCard({
   const heard = current ? listened.has(current.id) : false;
   const intro = current?.introId ? course.tracks.find((t) => t.id === current.introId) ?? null : null;
   const nextLocked = course.tracks.find((t) => t.kind === "session" && !t.unlocked) ?? null;
-  const anytime = ANYTIME.map((id) => course.tracks.find((t) => t.id === id)).filter(
-    (t): t is AppCourseTrack => !!t && t.unlocked,
-  );
+  const flare = course.tracks.find((t) => t.kind === "flare" && t.unlocked) ?? null;
 
   return (
     <>
@@ -73,11 +70,22 @@ export function SqCourseCard({
         </section>
       )}
 
+      {/* One choice, not three tasks: short, full or at bedtime (DAILY_PRACTICE). */}
+      <SqCard title={DAILY_PRACTICE.title}>
+        <p className="sq-sub">{`${DAILY_PRACTICE.label}. ${DAILY_PRACTICE.note}, or replay any session that's open.`}</p>
+        <div className="sq-list">
+          {DAILY_PRACTICE.choices.map((c) => {
+            const t = course.tracks.find((x) => x.id === c.id);
+            return t && t.unlocked ? (
+              <SqNavRow key={c.id} title={c.label} note={c.hint ? `${mins(t)} · ${c.hint}` : mins(t)} onOpen={() => onPlay(t.id)} />
+            ) : null;
+          })}
+        </div>
+      </SqCard>
+
       <SqCard>
         <div className="sq-list">
-          {anytime.map((t) => (
-            <SqNavRow key={t.id} title={t.title} note={`${mins(t)} · ${t.subtitle.toLowerCase()}`} onOpen={() => onPlay(t.id)} />
-          ))}
+          {flare && <SqNavRow title={flare.title} note={`${mins(flare)} · ${flare.subtitle.toLowerCase()}`} onOpen={() => onPlay(flare.id)} />}
           <SqNavRow
             title="All eight sessions"
             note={nextLocked?.unlocksLabel ? `Week ${nextLocked.week} ${nextLocked.unlocksLabel.charAt(0).toLowerCase()}${nextLocked.unlocksLabel.slice(1)}` : "Every session is open"}
@@ -98,7 +106,7 @@ export function SqCourseWeeksSheet({ onPlay }: { onPlay: (trackId: string) => vo
   return (
     <>
       <p className="sq-sub">
-        {`${course.tagline.trim()} A new session opens each week. Listen to this week's most days, and the daily practice on the others.`}
+        {`${course.tagline.trim()} ${DAILY_PRACTICE.rule}`}
       </p>
       <SqCard>
         <div className="sq-list">
