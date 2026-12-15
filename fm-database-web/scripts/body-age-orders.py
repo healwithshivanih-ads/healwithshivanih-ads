@@ -5,6 +5,7 @@
     body-age-orders.py show    <order>                  # who they are, marketing history, booking sheet, drafts
     body-age-orders.py draft   <order> welcome|visit|report   # the exact message and its approval code
     body-age-orders.py send    <order> welcome|visit|report --approved <code>
+    body-age-orders.py auto-send          (cron: welcome + visit on her standing yes of 15 Dec 2026)
     body-age-orders.py waiting <order> "why the booking is stuck"
     body-age-orders.py booked  <order> --lab-order <id> --date YYYY-MM-DD --time "7 to 8 am"
     body-age-orders.py step    <order> collected --date YYYY-MM-DD | results_in | report_sent
@@ -324,7 +325,32 @@ def message_step(order: dict, kind: str, name: str) -> list[str]:
     left = unsent(order, kind)
     if left == ["whatsapp"]:
         return [f"{name}: the email has gone. WhatsApp is waiting for its template, then goes from {OFFICIAL_NUMBER}."]
-    return [f"{name} ({' and '.join(left)}): show the draft, Shivani says yes."] if left else []
+    return [f"{name} ({' and '.join(left)}): goes by itself within 5 minutes (her standing yes)."] if left else []
+
+
+# Her standing yes (15 Dec 2026, "Yes" to: may the welcome and visit messages go without your yes each time?).
+# It covers only those two messages in the wording pinned by test_the_wording_is_what_shivani_approved; the report
+# keeps its own tap. The Mac cron runs `auto-send` every 5 minutes.
+STANDING_YES = ("welcome", "visit")
+
+
+def auto_send(orders: list[dict], on: date) -> list[str]:
+    said = []
+    for o in orders:
+        for kind in STANDING_YES:
+            try:
+                check_sendable(o, kind, on)
+                if not o.get("client_ids"):
+                    continue
+                left = unsent(o, kind)
+                if not left or (left == ["whatsapp"] and not template_approved(render(o, kind)["template"])):
+                    continue
+                out = do_send(o, kind, render(o, kind)["code"])
+            except Refused:
+                continue
+            said.append(f"{o['order_id']} {kind}: {out}")
+            o = load_order(o["order_id"])
+    return said
 
 
 def has_booking(order: dict) -> bool:
@@ -811,6 +837,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("list")
     sub.add_parser("autopilot")
+    sub.add_parser("auto-send")
     for name in ("show", "draft", "send", "waiting", "booked", "step", "also", "wallet", "results"):
         p = sub.add_parser(name)
         p.add_argument("order")
@@ -843,6 +870,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if a.cmd == "autopilot":
             print(autopilot(load_orders(plans_root()), today()))
+            return 0
+        if a.cmd == "auto-send":
+            print(json.dumps({"ok": True, "sent": auto_send(load_orders(plans_root()), today())}))
             return 0
         o = load_order(a.order)
         if a.cmd == "draft" and a.kind == "report":

@@ -233,6 +233,9 @@ phone; approval by tapping a link on her phone.
   `report_building_at`), and asks the coach ONCE per task (`coach_asked`): wallet top-up, approve, or "not ready".
   Asks go by WhatsApp template `body_age_coach_step_v1` (UTILITY, submitted 15 Dec 2026, to COACH_NOTIFY_PHONE), a
   push, and email when WhatsApp did not go.
+- **Welcome + visit confirmation go by themselves** (her "Yes", 15 Dec 2026): the cron runs `body-age-orders.py
+  auto-send`, which sends each once in its pinned wording (the hash test pins it), never for a test order, never after
+  the visit has passed, and never the report. A moved booking makes the confirmation due again.
 - **Approve page** `/report-orders/<id>/approve` (coach login): every PDF, the email and the WhatsApp words; one tap
   (`server-actions/body-age-approve.ts`) emails it, sends the WhatsApp copy if asked for, and marks `report_sent`.
 - **Records** are now made by the Mac's `body-age-orders` cron within 5 minutes; an unclear match is written to
