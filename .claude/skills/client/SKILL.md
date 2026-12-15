@@ -74,6 +74,11 @@ Something new came up that a check should have asked? Add it to
 
 ## 4. Rules
 
+- **A lab list for this person goes through the check before it is sent**, whoever wrote it:
+  `pbpaste | fm-database/.venv/bin/python fm-database-web/scripts/lab-list-check.py <id>`.
+  A MUST ADD line goes on the list. Sumita (cl-912) had her draw the morning after a
+  chat-written list left out aldosterone + renin for her 140/90 (15 Dec 2026).
+
 - **Expired means stop.** If the brief says LAPSED or ARCHIVED, you get three lines
   on purpose. Report that and stop, unless the coach asked about this person. Never
   bring lapsed clients up yourself, and never sweep rosters from `published/`: start
