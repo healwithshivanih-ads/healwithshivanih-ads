@@ -489,12 +489,13 @@ def implied_conditions(client: dict, plan: Optional[dict], drugs: list[dict]) ->
         hit = _marker_value(markers, *names)
         if hit and test(hit[0]):
             add(cid, firm, f"{hit[1]} {hit[0]:g} ({cut})")
-    try:
-        sys_bp, dia_bp = float(client.get("bp_systolic") or 0), float(client.get("bp_diastolic") or 0)
-    except (TypeError, ValueError):
-        sys_bp = dia_bp = 0.0
-    if sys_bp >= 140 or dia_bp >= 90:
-        add("hypertension", True, f"BP on the record {sys_bp:g}/{dia_bp:g}")
+    # Every place a reading can sit (intake fields, the measurements snapshot,
+    # the log, lab-report snapshots): cl-912's 140/90 was in `measurements`,
+    # which this used to skip.
+    from fmdb.plan.blood_pressure import high_bp_reading
+    bp_hit = high_bp_reading(client)
+    if bp_hit:
+        add("hypertension", True, f"{bp_hit} on the record")
     # 4. the client's own notes (soft: words, not a diagnosis). Only the few
     # conditions the screens turn on, and never a negated mention: coach notes
     # are full of "no insomnia" and "does not meet the definition of kidney
@@ -2504,7 +2505,8 @@ def check_bp_gate(ctx: Ctx) -> list[Result]:
     body = (ctx.app or {}).get("body") or {}
     latest = body.get("latest") or {}
     has_bp = bool(latest.get("bpSystolic")) or any((h or {}).get("bpSystolic") for h in body.get("history") or [])
-    has_bp = has_bp or bool(ctx.client.get("bp_systolic"))
+    from fmdb.plan.blood_pressure import bp_readings
+    has_bp = has_bp or bool(bp_readings(ctx.client))
     r = []
     for p in holds:
         if p.get("phase") in (None, 1, "1") and not has_bp:

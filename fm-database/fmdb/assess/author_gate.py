@@ -715,18 +715,25 @@ def _check_labs(rep: GateReport, payload: dict, client: Optional[dict]) -> None:
 # ── 4b. High blood pressure → aldosterone + renin ─────────────────────────
 
 
-_BP_TOPICS = {
-    "hypertension", "essential-hypertension", "high-renin-essential-hypertension",
-    "low-renin-essential-hypertension", "normal-renin-essential-hypertension",
-}
+# The topic list, the reading cut-off and the "already on file" test live in
+# fmdb.plan.blood_pressure so this gate, launch_check and lab-list-check.py
+# cannot drift apart again (cl-912, 15 Dec 2026: a 140/90 intake reading was
+# invisible to every one of them).
+from fmdb.plan.blood_pressure import (  # noqa: E402
+    BP_TOPICS as _BP_TOPICS,
+    aldo_renin_on_file,
+    high_bp_reading,
+)
+
 _ALDO = re.compile(r"aldosterone|renin", re.I)
 _WHITE_COAT = re.compile(r"white[\s-]*coat", re.I)
 
 
 def _has_high_bp(payload: dict, client: Optional[dict]) -> bool:
     """High BP on the record (the shared condition concept, so 'HTN' spellings
-    and cleared entries behave as everywhere else) or a BP topic in play.
-    White-coat hypertension alone is not high blood pressure."""
+    and cleared entries behave as everywhere else), a BP reading at or above
+    140/90 anywhere on the record, or a BP topic in play. White-coat
+    hypertension alone is not high blood pressure."""
     for t in payload.get("topics_in_play") or []:
         if isinstance(t, dict) and t.get("topic_slug") in _BP_TOPICS:
             return True
@@ -735,7 +742,7 @@ def _has_high_bp(payload: dict, client: Optional[dict]) -> bool:
     for hit in condition_clashes(["hypertension"], _clash_record(client)):
         if not _WHITE_COAT.search(str(hit.get("record") or "")):
             return True
-    return False
+    return high_bp_reading(client) is not None
 
 
 def _check_bp_screen(rep: GateReport, payload: dict, client: Optional[dict]) -> None:
@@ -752,15 +759,8 @@ def _check_bp_screen(rep: GateReport, payload: dict, client: Optional[dict]) -> 
     for ref in payload.get("referral_triggers") or []:
         if _ALDO.search(str((ref or {}).get("reason") or "")):
             return
-    for m in (client or {}).get("lab_markers") or []:
-        if isinstance(m, dict) and _ALDO.search(str(m.get("marker_name") or "")):
-            return
-    for snap in (client or {}).get("health_snapshots") or []:
-        if not isinstance(snap, dict):
-            continue
-        for lv in snap.get("lab_values") or []:
-            if isinstance(lv, dict) and _ALDO.search(str(lv.get("test_name") or "")):
-                return
+    if aldo_renin_on_file(client):
+        return
     rep.warnings.append(GateFinding(
         "WARN", "lab_followups", "bp_aldosterone_renin_missing",
         "This client has high blood pressure and no aldosterone/renin result on file. "

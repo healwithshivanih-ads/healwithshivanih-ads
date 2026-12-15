@@ -559,3 +559,9 @@ transition": `compute_ratios` ran one women's block for everybody.
 
 - `courses.ts::DAILY_PRACTICE` is the one rule and the one list: short, full and at bedtime are three ways to do the SAME daily practice, shown as one choice on Today, Sessions and the Sequoya card, never as separate tasks. Replaying an open session counts too. The recordings do not change by week; per-week versions wait for pilot feedback on boredom.
 - No screen says "every day" or "most days" for the weekly session. The website and emails carry the same rule (ochre-funnel `lib/calm-gut/config.ts`, `email.ts`).
+
+### 15 Dec 2026 — High BP is read from every reading, and lab lists are checked before they go
+
+- Sumita (cl-912) wrote BP 140/90 on her intake (stored in `measurements`). A lab list written in an ordinary chat went to her four hours later without aldosterone + renin; she had the draw the next morning. The rule existed (6 Dec) but only on the assessment path, and even there "high BP" meant a diagnosis or a hypertension topic: the assessment gate ignored readings, and the launch check read only `bp_systolic`.
+- `fmdb/plan/blood_pressure.py` is the one reader: `bp_readings` (intake `bp_*`, `measurements`, `measurements_log`, `health_snapshots`), `high_bp_reading` (≥ 140 or ≥ 90), `BP_TOPICS` (now including `blood-pressure-management`), `aldo_renin_on_file`. `author_gate._has_high_bp` and `launch_check.implied_conditions` / `check_bp_gate` read it. A measured high reading now also triggers the gate's salt + potassium check.
+- `fm-database-web/scripts/lab-list-check.py <id|name>` (list on stdin or `--list`) is the $0 check for ANY lab list: exit 1 + MUST ADD when a required test is missing (high BP from the record, a BP medicine or a reading → aldosterone + renin with the 9-10 am draw note); LOOK lines list the monitoring labs of the client's medicines. Pinned in `tests/test_bp_aldosterone_screen.py`.
