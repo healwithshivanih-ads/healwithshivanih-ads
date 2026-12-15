@@ -137,6 +137,17 @@ export interface BodyAgeOrder {
   waiting?: { why: string; since: string };
   /** What the buyer was sent, each one approved by the coach first. */
   messages?: Array<{ kind: "welcome" | "visit" | "report"; channel: "email" | "whatsapp"; to: string; sent_at: string; approved: string }>;
+  // Autopilot (body-age-autopilot.ts, 15 Dec 2026).
+  /** The scheduled run found the ThyroNXT wallet too low to book this order: the coach is asked to top up. */
+  wallet_short?: { inr: number; since: string };
+  /** Thyrocare's "Reports for your Thyrocare order <id>" email arrived: laboratory order id → when. */
+  report_mail?: Record<string, string>;
+  /** A build is running (Chrome takes a minute): another cron tick leaves it alone. */
+  report_building_at?: string;
+  /** The report the cron built once the results were on the records, and what the coach must know about it. */
+  report_built?: { report_no: string; ready: boolean; blockers: string[]; soon: string[]; at: string; for_collected: string; sent_at?: string };
+  /** What the coach has already been asked (task key → when), so nothing is asked twice. */
+  coach_asked?: Record<string, string>;
 }
 
 export interface OrderInput {

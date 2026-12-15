@@ -207,8 +207,34 @@ list, show, draft, send, waiting, booked, step, also. $0, no model call.
   personal WhatsApp. A test pins this for the script and the order card. A buyer has usually never written to us, so it
   needs an approved template (`body_age_welcome_v1`, `body_age_visit_v1`, see `fm-database-web/docs/whatsapp-templates.md`);
   until then the WhatsApp waits and the email carries the message. Messages to the laboratory's support follow the same rule.
-- **Booking is never done by the tool.** The sheet gives people, address, morning, tests and whether the day is inside
-  the laboratory's 7-day window. A stuck booking is `waiting` with its reason (the order stays `paid`).
+- **Booking**: the sheet gives people, address, morning, tests, price and whether the day is inside the laboratory's
+  7-day window. Since 15 Dec 2026 the chat (or the scheduled autopilot run) books WITHOUT asking (her rule), exactly as
+  the sheet says; it stops only when something differs. A stuck booking is `waiting` with its reason (order stays `paid`).
+
+## Autopilot (15 Dec 2026)
+
+Her ask: "bookings come in, remind me to top up the wallet (if needed) and book the appointments (you do that), then keep
+a reminder to check the reports, and once they are on the system, download them, process the body age report, get me
+to approve it and send it to the client". Her answers the same day: book without asking; reminders by WhatsApp to her
+phone; approval by tapping a link on her phone.
+
+- **Scheduled Claude run** (desktop scheduled task "body-age-autopilot", 09:00 and 17:00 IST): `body-age-orders.py
+  autopilot` lists what to book and which reports to fetch; it books in ThyroNXT, records `wallet <order> --short N`
+  when the wallet cannot pay (rule: the wallet must hold the order's FULL list price; it debits list − commission),
+  downloads COMPLETE reports and runs `results <order> <pdfs>`.
+- **`results`** reads Thyrocare's PDF with `fmdb/assess/thyrocare_pdf.py` (`pdftotext -layout`, $0): a sex- and
+  age-aware range for each block, the range Thyrocare flagged with when it printed one, urine rows tagged
+  `specimen: urine`. An interim report is refused. Matched to the person by name and sex; written to
+  `health_snapshots` (source `Thyrocare <day> · body age order <id>`, replaced on a rerun), PDF kept in `files/`.
+  Checked 15 Dec 2026 on two real reports: same body age and same level on every row as the typed-in results.
+- **The Mac cron** (`body-age-orders`, every 5 min, `lib/fmdb/body-age-autopilot.ts`): watches the practice mailbox
+  for "Reports for your Thyrocare order <id>" (`scripts/body-age-report-mail.py`, read-only, every 30 min while due;
+  stamps `report_mail`), builds the report once the order is `results_in` (`report_built`, lock
+  `report_building_at`), and asks the coach ONCE per task (`coach_asked`): wallet top-up, approve, or "not ready".
+  Asks go by WhatsApp template `body_age_coach_step_v1` (UTILITY, submitted 15 Dec 2026, to COACH_NOTIFY_PHONE), a
+  push, and email when WhatsApp did not go.
+- **Approve page** `/report-orders/<id>/approve` (coach login): every PDF, the email and the WhatsApp words; one tap
+  (`server-actions/body-age-approve.ts`) emails it, sends the WhatsApp copy if asked for, and marks `report_sent`.
 - **Records** are now made by the Mac's `body-age-orders` cron within 5 minutes; an unclear match is written to
   `place_problem` and said by the tool (it is still sorted out on `/report-orders`).
 - **Marketing history** is read from ochre-funnel (`POST /api/webhooks/fm-coach-buyer`, signed with the revenue feed's
