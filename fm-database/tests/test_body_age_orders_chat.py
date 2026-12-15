@@ -207,7 +207,7 @@ def test_the_booking_sheet_checks_the_day(tool, day, says):
     o = put(tool)
     o["visit"]["preferred_date"] = day
     sheet = tool.booking_sheet(o, ON)
-    assert says in sheet and "for each person" in sheet and "STOP before Submit" in sheet
+    assert says in sheet and "for each person" in sheet and "Book it without asking" in sheet and "Discount box EMPTY" in sheet
     assert "Aarogyam F Pro + Fasting Blood Sugar (FBS) + Urine routine" in sheet  # couples get the usual package
 
 
@@ -359,3 +359,74 @@ def test_the_report_waits_for_its_template(tool, capsys, monkeypatch):
     ok = tool.render_report(tool.load_order(OID))["code"]
     assert "WAITING" in run(tool, capsys, "send", OID, "report", "--approved", ok)[1]
     assert tool.wa == [] and not tool.load_order(OID).get("messages")
+
+
+# ── the autopilot (15 Dec 2026): wallet, to-do list, results ─────────────────
+
+def test_autopilot_lists_the_booking_and_the_wallet_it_needs(tool, capsys):
+    put(tool)
+    code, out = run(tool, capsys, "autopilot")
+    assert code == 0 and "**Book**" in out and "₹14,518" in out and "Book it without asking" in out
+
+
+def test_wallet_short_is_recorded_once_and_cleared(tool, capsys):
+    put(tool)
+    run(tool, capsys, "wallet", OID, "--short", "2108")
+    assert tool.load_order(OID)["wallet_short"]["inr"] == 2108
+    run(tool, capsys, "wallet", OID, "--short", "0")
+    assert "wallet_short" not in tool.load_order(OID)
+    tool.patch_order(OID, status="booked")
+    code, out = run(tool, capsys, "wallet", OID, "--short", "5")
+    assert code == 1 and "Not done" in out
+
+
+def test_autopilot_asks_for_reports_once_the_visit_is_past(tool, capsys):
+    put(tool, status="booked", lab_order_id="VL0000AA", booked_for="2027-01-04", visit_time="7 to 8 am")
+    _, out = run(tool, capsys, "autopilot")
+    assert "**Fetch the reports**" in out and "never an interim one" in out
+
+
+def _person(tool, cid, who):
+    d = tool.plans_root() / "prospects" / cid
+    d.mkdir(parents=True)
+    (d / "client.yaml").write_text(yaml.safe_dump({"client_id": cid, "display_name": who["full_name"], "health_snapshots": []}))
+    return d
+
+
+def test_results_go_on_the_right_record_and_move_the_order(tool, capsys, tmp_path, monkeypatch):
+    put(tool, status="booked", lab_order_id="VL0000AA", booked_for="2027-01-04", visit_time="7 to 8 am")
+    dirs = [_person(tool, "cl-950", ASHA), _person(tool, "cl-951", RAVI)]
+    reads = {
+        "ravi.pdf": {"name": "RAVI RAO", "age": 48, "sex": "M", "collected": "2027-01-04", "complete": True,
+                     "labs": [{"test_name": "HEMOGLOBIN", "value": "14", "unit": "g/dL", "reference_range": "13-17"}]},
+        "asha.pdf": {"name": "ASHA RAO", "age": 46, "sex": "F", "collected": "2027-01-04", "complete": True,
+                     "labs": [{"test_name": "HEMOGLOBIN", "value": "12.5", "unit": "g/dL", "reference_range": "12-15"}]},
+        "interim.pdf": {"name": "ASHA RAO", "age": 46, "sex": "F", "collected": "2027-01-04", "complete": False, "labs": []},
+    }
+    import fmdb.assess.thyrocare_pdf as tp
+    monkeypatch.setattr(tp, "read", lambda p: reads[Path(p).name])
+    for n in reads:
+        (tmp_path / n).write_bytes(b"%PDF-1.4")
+    code, out = run(tool, capsys, "results", OID, str(tmp_path / "interim.pdf"))
+    assert code == 1 and "interim" in out
+    code, out = run(tool, capsys, "results", OID, str(tmp_path / "ravi.pdf"))
+    assert code == 0 and "Still waiting" in out and tool.load_order(OID)["status"] == "booked"
+    code, out = run(tool, capsys, "results", OID, str(tmp_path / "asha.pdf"), str(tmp_path / "ravi.pdf"))
+    assert code == 0, out
+    asha = yaml.safe_load((dirs[0] / "client.yaml").read_text())
+    ravi = yaml.safe_load((dirs[1] / "client.yaml").read_text())
+    assert asha["health_snapshots"][0]["lab_values"][0]["value"] == "12.5"
+    assert len(ravi["health_snapshots"]) == 1 and ravi["health_snapshots"][0]["lab_values"][0]["value"] == "14"  # run twice, kept once
+    assert (dirs[0] / "files" / "2027-01-04-thyrocare-body-age.pdf").exists()
+    o = tool.load_order(OID)
+    assert o["status"] == "results_in" and o["collected_on"] == "2027-01-04"
+
+
+def test_results_refuse_a_report_that_fits_nobody(tool, capsys, tmp_path, monkeypatch):
+    put(tool, status="booked", lab_order_id="VL0000AA", booked_for="2027-01-04", visit_time="7 to 8 am")
+    import fmdb.assess.thyrocare_pdf as tp
+    monkeypatch.setattr(tp, "read", lambda p: {"name": "MEERA SHAH", "age": 40, "sex": "F", "collected": "2027-01-04",
+                                               "complete": True, "labs": [{"test_name": "X", "value": "1"}]})
+    (tmp_path / "x.pdf").write_bytes(b"%PDF")
+    code, out = run(tool, capsys, "results", OID, str(tmp_path / "x.pdf"))
+    assert code == 1 and "does not clearly belong" in out

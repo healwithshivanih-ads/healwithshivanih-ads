@@ -9,6 +9,9 @@
     body-age-orders.py booked  <order> --lab-order <id> --date YYYY-MM-DD --time "7 to 8 am"
     body-age-orders.py step    <order> collected --date YYYY-MM-DD | results_in | report_sent
     body-age-orders.py also    <order> other@address    # another address of the same buyer: no emails selling the report
+    body-age-orders.py autopilot                        # what the scheduled run must do now: book, top up, fetch reports
+    body-age-orders.py wallet  <order> --short <rupees> # the wallet cannot pay for this booking: Shivani is asked to top up
+    body-age-orders.py results <order> <pdf> [<pdf>]    # Thyrocare's complete report(s): results onto each person's record
 
 What it will not do: book with the laboratory, spend, refund, or send a message Shivani has not said yes to. The
 approval code is worked out from the words and the address, so changed words need a new yes. `visit` exists only
@@ -401,7 +404,11 @@ def booking_sheet(order: dict, on: date) -> str:
         f"- Morning asked for: {day_words(v['preferred_date'])} ({SLOT.get(v['preferred_slot'], v['preferred_slot'])}): {when}",
         *([f"- Their note: {v['notes']}"] if v.get("notes") else []),
         f"- Tests{', for each person' if len(order['people']) == 2 else ''}: {' + '.join(panel['thyrocare_items'])}",
-        "- Payment: Prepaid, from the wallet. Fill the form and STOP before Submit: Shivani says yes to every booking.",
+        f"- Price on the form: ₹{panel['list_inr']:,} a person. One order per person (a two-person form is refused).",
+        "- Payment: Prepaid, from the wallet, the Discount box EMPTY. The wallet must hold the full price of the order "
+        "before Submit; it then takes the price less our commission.",
+        "- Book it without asking (Shivani, 15 Dec 2026). Stop and ask her only if the price, the tests, the address or "
+        "the morning differ from this sheet.",
     ]
     return "\n".join(lines)
 
@@ -651,6 +658,124 @@ def do_also(order: dict, email: str) -> str:
     return "Added. Within a few minutes the mailing list leaves that address out of emails selling the report."
 
 
+# ── the autopilot: what the scheduled run does, and the results coming back ──
+
+def wallet_needed(order: dict) -> int:
+    """What the wallet must hold to book this order: the form's full price for each person (the rule of 15 Dec 2026)."""
+    return panel_for(order)["list_inr"] * len(order["people"])
+
+
+def do_wallet(order: dict, short: int) -> str:
+    if order["status"] != "paid":
+        raise Refused(f"The order is {order['status']}: only an order still to book can wait for the wallet.")
+    if short <= 0:
+        patch_order(order["order_id"], wallet_short=None)
+        return "Noted: the wallet can pay for it now."
+    patch_order(order["order_id"], wallet_short={"inr": int(short), "since": now_iso()})
+    return f"Noted: the wallet is ₹{short:,} short. Shivani gets one message asking her to top it up."
+
+
+def visit_passed(order: dict, on: date) -> bool:
+    return bool(order.get("booked_for")) and order["booked_for"] < on.isoformat()
+
+
+def autopilot(orders: list[dict], on: date) -> str:
+    """The scheduled run's to-do list. It books, tops up nothing itself, and brings the reports back."""
+    book = [o for o in orders if o["status"] == "paid" and not o.get("test") and o.get("client_ids") and not o.get("waiting")]
+    fetch = [o for o in orders if o["status"] in ("booked", "collected") and not o.get("test")
+             and (o.get("report_mail") or visit_passed(o, on))]
+    out = []
+    if book:
+        need = sum(wallet_needed(o) for o in book)
+        out.append(f"**Book** (the wallet must hold ₹{need:,} for all of them; read it on the ledger first)")
+        for o in book:
+            short = (o.get("wallet_short") or {}).get("inr")
+            out.append(f"\n### {title(o)}\n" + booking_sheet(o, on)
+                       + (f"\n- Shivani was asked to top up ₹{short:,}: book only once the wallet holds ₹{wallet_needed(o):,}." if short else ""))
+        out.append("\nIf the wallet holds less than an order needs: `wallet <order> --short <rupees>` and book nothing for it. "
+                   "After each booking: `booked <order> --lab-order <ids> --date <day> --time \"7 to 8 am\"`.")
+    if fetch:
+        out.append("**Fetch the reports** (ThyroNXT, Orders: download only a COMPLETE report, never an interim one)")
+        for o in fetch:
+            mail = ", ".join(sorted((o.get("report_mail") or {}).keys()))
+            out.append(f"- {title(o)} · laboratory order {o.get('lab_order_id')} · visit {day_words(o['booked_for'])}"
+                       + (f" · Thyrocare emailed the report for {mail}" if mail else " · no report email yet"))
+        out.append("Then: `results <order> <pdf> [<pdf>]`. The app builds the report and sends Shivani the link to approve it.")
+    stuck = [o for o in orders if o.get("waiting") and o["status"] == "paid"]
+    for o in stuck:
+        out.append(f"**Waiting** {title(o)}: {o['waiting']['why']}")
+    return "\n".join(out) or "Nothing to do."
+
+
+def _tokens(name: str) -> set[str]:
+    return {t for t in re.findall(r"[a-z]+", name.lower()) if len(t) > 1}
+
+
+def whose(people: list[dict], pdf_name: str, pdf_sex: str | None) -> int:
+    """The person on the order a report belongs to: the one whose name shares the most words, and the same sex."""
+    scores = [(len(_tokens(p["full_name"]) & _tokens(pdf_name)), i) for i, p in enumerate(people)
+              if not pdf_sex or not p.get("sex") or p["sex"] == pdf_sex]
+    scores.sort(reverse=True)
+    if not scores or scores[0][0] == 0 or (len(scores) > 1 and scores[0][0] == scores[1][0]):
+        raise Refused(f"The report for {pdf_name} does not clearly belong to one person on this order.")
+    return scores[0][1]
+
+
+def person_dir(client_id: str) -> Path:
+    for bucket in ("clients", "prospects"):
+        d = plans_root() / bucket / client_id
+        if (d / "client.yaml").is_file():
+            return d
+    raise Refused(f"No record {client_id} on this Mac.")
+
+
+def do_results(order: dict, pdfs: list[str]) -> str:
+    """Each person's complete Thyrocare report onto their record (health_snapshots), the PDF kept with it."""
+    from fmdb.assess.thyrocare_pdf import read
+    if order.get("test"):
+        raise Refused("A test order has no laboratory report.")
+    if order["status"] not in ("booked", "collected", "results_in"):
+        raise Refused(f"The order is {order['status']}: no results go on it now.")
+    ids = order.get("client_ids") or []
+    if len(ids) != len(order["people"]):
+        raise Refused("This order has no records yet.")
+    got: dict[int, tuple[Path, dict]] = {}
+    for f in pdfs:
+        path = Path(f).expanduser()
+        if not path.is_file():
+            raise Refused(f"No file at {path}.")
+        r = read(path)
+        if not r["complete"]:
+            raise Refused(f"{path.name} is an interim report (tests still processing). Wait for the complete one.")
+        if not r["labs"] or not r["collected"]:
+            raise Refused(f"{path.name} did not read as a Thyrocare report.")
+        i = whose(order["people"], r["name"], r["sex"])
+        if i in got:
+            raise Refused(f"Two reports for {order['people'][i]['full_name']}.")
+        got[i] = (path, r)
+    source = f"Thyrocare {{day}} · body age order {order['order_id']}"
+    said = []
+    for i, (path, r) in sorted(got.items()):
+        cdir = person_dir(ids[i])
+        person = yaml.load((cdir / "client.yaml").read_text(), Loader=_Loader) or {}
+        src = source.format(day=r["collected"])
+        snaps = [s for s in (person.get("health_snapshots") or []) if not (isinstance(s, dict) and s.get("source") == src)]
+        snaps.append({"date": r["collected"], "source": src, "lab_values": r["labs"]})
+        person["health_snapshots"] = snaps
+        (cdir / "files").mkdir(exist_ok=True)
+        keep = cdir / "files" / f"{r['collected']}-thyrocare-body-age.pdf"
+        keep.write_bytes(path.read_bytes())
+        write_text_atomic(cdir / "client.yaml", yaml.dump(person, allow_unicode=True, default_flow_style=False, sort_keys=False))
+        said.append(f"{order['people'][i]['full_name']}: {len(r['labs'])} results from {day_words(r['collected'])} on {ids[i]}.")
+    if len(got) == len(ids):
+        day = min(r["collected"] for _, r in got.values())
+        patch_order(order["order_id"], status="results_in", collected_on=order.get("collected_on") or day, report_mail=None)
+        said.append("Moved to results_in. Within 5 minutes the app builds the report and sends Shivani the link to approve it.")
+    else:
+        said.append("Still waiting for the other person's report.")
+    return "\n".join(said)
+
+
 def arriving(root: Path, orders: list[dict]) -> list[str]:
     """Paid on the public server, not yet on this Mac (the copy runs every few minutes)."""
     stag = setting("FMDB_STAGING_DIR")
@@ -685,7 +810,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("list")
-    for name in ("show", "draft", "send", "waiting", "booked", "step", "also"):
+    sub.add_parser("autopilot")
+    for name in ("show", "draft", "send", "waiting", "booked", "step", "also", "wallet", "results"):
         p = sub.add_parser(name)
         p.add_argument("order")
         if name in ("draft", "send"):
@@ -696,6 +822,10 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("why")
         if name == "also":
             p.add_argument("email")
+        if name == "wallet":
+            p.add_argument("--short", type=int, required=True, metavar="RUPEES")
+        if name == "results":
+            p.add_argument("pdfs", nargs="+")
         if name == "booked":
             p.add_argument("--lab-order", required=True)
             p.add_argument("--date", required=True)
@@ -711,6 +841,9 @@ def main(argv: list[str] | None = None) -> int:
             for t in arriving(plans_root(), orders):
                 print(f"\n**{t}**\n- Just paid: it reaches this Mac in a few minutes.")
             return 0
+        if a.cmd == "autopilot":
+            print(autopilot(load_orders(plans_root()), today()))
+            return 0
         o = load_order(a.order)
         if a.cmd == "draft" and a.kind == "report":
             print(render_report_draft(o))
@@ -725,6 +858,8 @@ def main(argv: list[str] | None = None) -> int:
                 "booked": lambda: do_booked(o, a.lab_order, a.date, a.time),
                 "step": lambda: do_step(o, a.to, a.date),
                 "also": lambda: do_also(o, a.email),
+                "wallet": lambda: do_wallet(o, a.short),
+                "results": lambda: do_results(o, a.pdfs),
             }[a.cmd]())
         return 0
     except Refused as e:
