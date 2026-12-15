@@ -430,3 +430,25 @@ def test_results_refuse_a_report_that_fits_nobody(tool, capsys, tmp_path, monkey
     (tmp_path / "x.pdf").write_bytes(b"%PDF")
     code, out = run(tool, capsys, "results", OID, str(tmp_path / "x.pdf"))
     assert code == 1 and "does not clearly belong" in out
+
+
+def test_auto_send_sends_welcome_then_visit_once_and_never_the_report(tool, capsys):
+    """Her standing yes (15 Dec 2026) covers the welcome and the visit confirmation only, in their pinned wording."""
+    put(tool)
+    code, out = run(tool, capsys, "auto-send")
+    sent = json.loads(out)["sent"]
+    assert code == 0 and len(sent) == 1 and "welcome" in sent[0] and len(tool.emails) == 1 and len(tool.wa) == 1
+    assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == []  # never twice
+    run(tool, capsys, *BOOK)
+    sent = json.loads(run(tool, capsys, "auto-send")[1])["sent"]
+    assert len(sent) == 1 and "visit" in sent[0] and len(tool.emails) == 2
+    assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == []
+    tool.patch_order(OID, status="results_in")
+    assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == [] and len(tool.emails) == 2
+
+
+def test_auto_send_skips_test_orders_and_orders_without_records(tool, capsys):
+    put(tool, test=True)
+    assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == []
+    put(tool, client_ids=[])
+    assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == [] and tool.emails == []

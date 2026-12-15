@@ -98,7 +98,7 @@ const REQUIRED_KEYS = {
   "intake-reconcile": ["reconciled"],
   "infra-health": ["problems", "repaired"],
   "food-diary": ["read", "summaries"],
-  "body-age-orders": ["told", "failed", "placed", "mail", "built", "asked"],
+  "body-age-orders": ["told", "failed", "placed", "mail", "built", "asked", "sent"],
 };
 
 // intake-reconcile per-client outcomes that mean "steady state, nothing done".
@@ -121,7 +121,7 @@ const HAS_ACTIVITY = {
   "pending-sends": (p) =>
     (p.fired || 0) > 0 || (p.failed || 0) > 0 || (p.errors || []).length > 0,
 
-  "body-age-orders": (p) => ["told", "placed", "failed", "mail", "built", "asked"].some((k) => (p[k] || []).length > 0),
+  "body-age-orders": (p) => ["told", "placed", "failed", "mail", "built", "asked", "sent"].some((k) => (p[k] || []).length > 0),
 
   "app-reminders": (p) => (p.sent || 0) > 0 || (p.skipped || 0) > 0,
 

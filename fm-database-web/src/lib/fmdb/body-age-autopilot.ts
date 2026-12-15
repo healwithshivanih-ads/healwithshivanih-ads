@@ -16,6 +16,9 @@
  * `body_age_coach_step_v1` from the official number, a push to her devices, and an email when WhatsApp did not go.
  * Never to a buyer.
  */
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
 import { loadBodyAgeOrders, patchBodyAgeOrder, type BodyAgeOrder } from "./body-age-orders";
 
 export const COACH_STEP_TEMPLATE = "body_age_coach_step_v1";
@@ -174,9 +177,30 @@ async function checkMail(orders: BodyAgeOrder[], nowMs: number): Promise<string[
 }
 
 /** One cron tick: mailbox, builds, asks. Never throws: a failure is logged and the next tick tries again. */
-export async function runBodyAgeAutopilot(nowMs = Date.now()): Promise<{ mail: string[]; built: string[]; asked: string[]; failed: string[] }> {
-  const out = { mail: [] as string[], built: [] as string[], asked: [] as string[], failed: [] as string[] };
+/** An order whose welcome or visit message may be due: the Python decides (it holds the wording and the sent log). */
+export function mayNeedMessage(o: BodyAgeOrder): boolean {
+  return !o.test && (o.status === "paid" || o.status === "booked") && (o.client_ids ?? []).length > 0;
+}
+
+/** Her standing yes (15 Dec 2026): welcome + visit go in their pinned wording, via body-age-orders.py auto-send. */
+async function autoSend(): Promise<string[]> {
+  const { PYTHON, SCRIPTS_DIR } = await import("./shim");
+  const { stdout } = await promisify(execFile)(PYTHON, [path.join(SCRIPTS_DIR, "body-age-orders.py"), "auto-send"], { timeout: 180_000 });
+  const parsed = JSON.parse(stdout.trim().split("\n").pop() || "{}") as { sent?: string[] };
+  return parsed.sent ?? [];
+}
+
+export async function runBodyAgeAutopilot(nowMs = Date.now()): Promise<{ mail: string[]; built: string[]; asked: string[]; sent: string[]; failed: string[] }> {
+  const out = { mail: [] as string[], built: [] as string[], asked: [] as string[], sent: [] as string[], failed: [] as string[] };
   let orders = await loadBodyAgeOrders();
+  if (orders.some(mayNeedMessage)) {
+    try {
+      out.sent = await autoSend();
+    } catch (e) {
+      console.error("[body-age-autopilot] auto-send failed:", e);
+      out.failed.push("auto-send");
+    }
+  }
   try {
     out.mail = await checkMail(orders, nowMs);
   } catch (e) {
