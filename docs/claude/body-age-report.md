@@ -448,3 +448,5 @@ phone login (`/m/report-orders/<id>/approve`, `/api/m/body-age-file/`); a yes in
   condition, across every record with blood results, no names. Refreshed after each report build
   (`body-age-autopilot.ts::refreshPatterns`). For noticing what to ask in a session; never client-facing.
 
+- A buyer who signs as a doctor: set `title: Dr` on `people[0]` in the order YAML (chat only; the form never sets it).
+  The after-report reminders then open "Dear Dr <first name>" instead of "Hi <first name>" (her answer, 17 Dec 2026).

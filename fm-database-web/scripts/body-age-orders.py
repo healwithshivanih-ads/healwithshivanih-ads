@@ -695,6 +695,9 @@ def render_followup(order: dict, kind: str, on: date) -> dict:
         raise Refused("One of them is no longer a prospect (booked, in care, archived or opted out): no reminder goes.")
     buyer = order["people"][0]
     first = first_name(order)
+    # A buyer who signs as a doctor is greeted "Dear Dr <first name>" (her answer, 17 Dec 2026: "Use Dear Dr").
+    title = (order["people"][0].get("title") or "").strip()
+    greet = f"Dear {title} {first}" if title else f"Hi {first}"
     two = len(order["people"]) == 2
     if kind == "credit":
         names = rep["session_offered_to"]
@@ -704,7 +707,7 @@ def render_followup(order: dict, kind: str, on: date) -> dict:
         who = " and ".join((["you"] if first in names else []) + others)
         lines = [f"- {n}: ₹{price:,}, then ₹{FOUNDATION_LIST:,}. Book here: {u}" for n, u in zip(names, rep["book_urls"])]
         subject = "Your Foundation session" + ("s" if len(names) > 1 else "") + f": the report price holds until {until}"
-        body = (f"Hi {first},\n\n"
+        body = (f"{greet},\n\n"
                 f"Your body age report{' for two' if two else ''} offered {who} a Foundation session, online. "
                 f"The price that came with your report holds until {until}:\n\n" + "\n".join(lines) + "\n\n"
                 "Before the session you fill in your full history in your own time. In the session we read it against "
@@ -712,7 +715,7 @@ def render_followup(order: dict, kind: str, on: date) -> dict:
                 "The Ochre Tree")
     else:
         subject = "Time for your second body age reading"
-        body = (f"Hi {first},\n\n"
+        body = (f"{greet},\n\n"
                 f"Your body age report{' for two' if two else ''} gave {_long_day(rep['next_test'])} for the next test. "
                 f"A second reading shows what has changed since {_long_day(rep['sample_date'])}, side by side with the first.\n\n"
                 f"Order it here: {ORDER_URL}{'?two=1' if two else ''}\n\n"
