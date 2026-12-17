@@ -67,6 +67,30 @@ export function coachTasks(o: BodyAgeOrder): CoachTask[] {
   return out.filter((t) => !asked[t.key]);
 }
 
+export interface DueFollowup {
+  order_id: string;
+  kind: "credit" | "retest";
+  code: string;
+}
+
+const FOLLOWUP_WHAT: Record<DueFollowup["kind"], string> = {
+  credit: "approve the reminder email that the report price for their Foundation session ends soon",
+  retest: "approve the reminder email that their second body age reading is due",
+};
+
+/**
+ * Pure: the after-report reminders (body-age-orders.py `followups`, 17 Dec 2026) as asks for her. Each is drafted for
+ * her yes: the link opens the email on her phone with one button. The key carries the words' code, so a changed draft
+ * asks again and the same draft never asks twice.
+ */
+export function followupTasks(o: BodyAgeOrder, due: DueFollowup[]): CoachTask[] {
+  const asked = o.coach_asked ?? {};
+  return due
+    .filter((d) => d.order_id === o.order_id)
+    .map((d) => ({ key: `followup:${d.kind}:${d.code}`, what: FOLLOWUP_WHAT[d.kind], link: `${coachBase()}/m/report-orders/${o.order_id}/followup/${d.kind}` }))
+    .filter((t) => !asked[t.key]);
+}
+
 /** Pure: the order should be built now (results in, nothing built for them yet, no build running). */
 export function needsBuild(o: BodyAgeOrder, nowMs: number): boolean {
   if (o.test || o.status !== "results_in" || !o.client_ids?.length) return false;
@@ -183,6 +207,13 @@ export function mayNeedMessage(o: BodyAgeOrder): boolean {
 }
 
 /** Her standing yes (15 Dec 2026): welcome + visit go in their pinned wording, via body-age-orders.py auto-send. */
+async function dueFollowups(): Promise<DueFollowup[]> {
+  const { PYTHON, SCRIPTS_DIR } = await import("./shim");
+  const { stdout } = await promisify(execFile)(PYTHON, [path.join(SCRIPTS_DIR, "body-age-orders.py"), "followups"], { timeout: 120_000 });
+  const parsed = JSON.parse(stdout.trim().split("\n").pop() || "{}") as { due?: DueFollowup[] };
+  return parsed.due ?? [];
+}
+
 async function autoSend(): Promise<string[]> {
   const { PYTHON, SCRIPTS_DIR } = await import("./shim");
   const { stdout } = await promisify(execFile)(PYTHON, [path.join(SCRIPTS_DIR, "body-age-orders.py"), "auto-send"], { timeout: 180_000 });
@@ -216,8 +247,16 @@ export async function runBodyAgeAutopilot(nowMs = Date.now()): Promise<{ mail: s
     }
   }
   if (out.built.length) orders = await loadBodyAgeOrders();
+  let due: DueFollowup[] = [];
+  if (orders.some((o) => !o.test && o.status === "report_sent")) {
+    try {
+      due = await dueFollowups();
+    } catch (e) {
+      console.error("[body-age-autopilot] follow-up check failed:", e);
+    }
+  }
   for (const o of orders) {
-    for (const t of coachTasks(o)) {
+    for (const t of [...coachTasks(o), ...followupTasks(o, due)]) {
       if (await ask(t, o)) {
         await patchBodyAgeOrder(o.order_id, { coach_asked: { ...(o.coach_asked ?? {}), [t.key]: new Date().toISOString() } });
         o.coach_asked = { ...(o.coach_asked ?? {}), [t.key]: new Date().toISOString() };

@@ -12,6 +12,7 @@
     body-age-orders.py also    <order> other@address    # another address of the same buyer: no emails selling the report
     body-age-orders.py autopilot                        # what the scheduled run must do now: book, top up, fetch reports
     body-age-orders.py wallet  <order> --short <rupees> # the wallet cannot pay for this booking: Shivani is asked to top up
+    body-age-orders.py followups                        # JSON: the after-report reminders due now (credit, retest)
     body-age-orders.py results <order> <pdf> [<pdf>]    # Thyrocare's complete report(s): results onto each person's record
 
 What it will not do: book with the laboratory, spend, refund, or send a message Shivani has not said yes to. The
@@ -54,6 +55,7 @@ sys.path.insert(0, str(HERE))
 from atomic_write import write_text_atomic  # noqa: E402
 
 IST = timezone(timedelta(hours=5, minutes=30))
+from fmdb.report.decide import FOUNDATION_AFTER_INR as FOUNDATION_AFTER_INR_BY_KIND, FOUNDATION_LIST_INR as FOUNDATION_LIST  # noqa: E402
 ORDER_ID = re.compile(r"^ba-\d{8}-[a-z0-9]{8}$")
 SLOT = {"morning": "early morning, 7 to 9", "late_morning": "late morning, 9 to 11"}
 # The steps after "booked", as in body-age-orders.ts NEXT (a test compares them).
@@ -386,6 +388,10 @@ def next_steps(order: dict, on: date) -> list[str]:
         due = date.fromisoformat(order["collected_on"]) + timedelta(days=5) if order.get("collected_on") else None
         steps.append("The report has been emailed: mark it (`step <order> report_sent`)." if emailed_report(order)
                      else "Build and send the report" + (f", promised by {day_words(due.isoformat())}." if due else "."))
+    if st == "report_sent":
+        for kind in due_followups(order, on):
+            steps.append(f"The {kind} reminder is due: show the draft (`draft <order> {kind}`), Shivani says yes "
+                         "(or taps the link the app sent her).")
     if st in ("results_in", "report_sent") and report_owed(order) and emailed_report(order):
         steps.append("The report on WhatsApp, as they asked: show the draft (`draft <order> report`), Shivani says yes.")
     return steps
@@ -622,6 +628,147 @@ def do_send(order: dict, kind: str, code: str) -> str:
     return "\n".join(said)
 
 
+# ── after the report: two reminders, each drafted for her yes (17 Dec 2026) ─────
+# Her ask: "how do we ensure that at some point they sign up for something again with us?" → "yes build it".
+# Email only (no WhatsApp template), drafted for her yes one by one, never by themselves: the approve link on her
+# phone, or her yes in chat. Only to a buyer who is still a prospect (a Foundation booked or a programme makes them a
+# client, and then the programme speaks), and never after they opted out of marketing.
+#   credit  — from 7 days before the report's price for a Foundation session ends, up to that day.
+#   retest  — from 14 days before the next test the report gave, up to 30 days after it.
+ORDER_URL = "https://intake.theochretree.com/order/body-age"
+FOLLOWUPS = ("credit", "retest")
+CREDIT_LEAD_DAYS, RETEST_LEAD_DAYS, RETEST_LATE_DAYS = 7, 14, 30
+
+
+def built_report(order: dict) -> dict | None:
+    b = order.get("report_built") or {}
+    if not b.get("report_no") or not order.get("client_ids"):
+        return None
+    try:
+        f = person_dir(order["client_ids"][0]) / "files" / "body-age" / b["report_no"] / "report.json"
+        return json.loads(f.read_text())
+    except (Refused, OSError, ValueError):
+        return None
+
+
+def still_a_prospect(client_id: str, on: date) -> bool:
+    """Not a client in care, not archived, not opted out of marketing."""
+    from fmdb.plan.lifecycle import load_all_plans, load_decisions, resolve_lifecycle
+    try:
+        d = person_dir(client_id)
+    except Refused:
+        return False
+    c = yaml.load((d / "client.yaml").read_text(), Loader=_Loader) or {}
+    if c.get("marketing_opt_out"):
+        return False
+    c.setdefault("client_id", client_id)
+    root = plans_root()
+    plans = [p for p in load_all_plans(root) if str(p.get("client_id")) == client_id]
+    return resolve_lifecycle(c, plans, on, load_decisions(root))["state"] == "prospect"
+
+
+def _long_day(ymd: str) -> str:
+    d = date.fromisoformat(ymd)
+    return f"{d.day} {d:%B %Y}"
+
+
+def followup_window(kind: str, rep: dict, on: date) -> bool:
+    if kind == "credit":
+        end = date.fromisoformat(rep["people"][0]["credit_until"])
+        return bool(rep.get("session_offered_to")) and end - timedelta(days=CREDIT_LEAD_DAYS) <= on <= end
+    due = date.fromisoformat(rep["next_test"])
+    return due - timedelta(days=RETEST_LEAD_DAYS) <= on <= due + timedelta(days=RETEST_LATE_DAYS)
+
+
+def render_followup(order: dict, kind: str, on: date) -> dict:
+    """The one email for this order and the code that stands for her yes to exactly it. Refused when not due."""
+    if order.get("test"):
+        raise Refused("This is a test order: nothing is sent for it.")
+    if order["status"] != "report_sent":
+        raise Refused(f"The order is {order['status']}: the reminders start once the report has gone.")
+    rep = built_report(order)
+    if not rep:
+        raise Refused("The built report for this order was not found.")
+    if not followup_window(kind, rep, on):
+        raise Refused(f"The {kind} reminder is not due now.")
+    if not all(still_a_prospect(c, on) for c in dict.fromkeys(order["client_ids"])):
+        raise Refused("One of them is no longer a prospect (booked, in care, archived or opted out): no reminder goes.")
+    buyer = order["people"][0]
+    first = first_name(order)
+    two = len(order["people"]) == 2
+    if kind == "credit":
+        names = rep["session_offered_to"]
+        price = FOUNDATION_AFTER_INR_BY_KIND[rep["kind"]]
+        until = _long_day(rep["people"][0]["credit_until"])
+        others = [n for n in names if n != first]
+        who = " and ".join((["you"] if first in names else []) + others)
+        lines = [f"- {n}: ₹{price:,}, then ₹{FOUNDATION_LIST:,}. Book here: {u}" for n, u in zip(names, rep["book_urls"])]
+        subject = "Your Foundation session" + ("s" if len(names) > 1 else "") + f": the report price holds until {until}"
+        body = (f"Hi {first},\n\n"
+                f"Your body age report{' for two' if two else ''} offered {who} a Foundation session, online. "
+                f"The price that came with your report holds until {until}:\n\n" + "\n".join(lines) + "\n\n"
+                "Before the session you fill in your full history in your own time. In the session we read it against "
+                "your report and set out the order to work in.\n\n"
+                "The Ochre Tree")
+    else:
+        subject = "Time for your second body age reading"
+        body = (f"Hi {first},\n\n"
+                f"Your body age report{' for two' if two else ''} gave {_long_day(rep['next_test'])} for the next test. "
+                f"A second reading shows what has changed since {_long_day(rep['sample_date'])}, side by side with the first.\n\n"
+                f"Order it here: {ORDER_URL}{'?two=1' if two else ''}\n\n"
+                "The Ochre Tree")
+    out = {"email_to": buyer["email"], "subject": subject, "body": body}
+    said = "\x1f".join([order["order_id"], kind, out["email_to"], subject, body])
+    out["code"] = hashlib.sha256(said.encode()).hexdigest()[:8]
+    return out
+
+
+def due_followups(order: dict, on: date) -> list[str]:
+    out = []
+    for kind in FOLLOWUPS:
+        try:
+            render_followup(order, kind, on)
+        except Refused:
+            continue
+        if not sent(order, kind, "email"):
+            out.append(kind)
+    return out
+
+
+def render_followup_draft(order: dict, kind: str) -> str:
+    m = render_followup(order, kind, today())
+    gone = sent(order, kind, "email")
+    return "\n".join([
+        f"**Email** to {m['email_to']}, from the practice mailbox, shown as The Ochre Tree{' (ALREADY SENT)' if gone else ''}",
+        f"Subject: {m['subject']}", "", m["body"], "",
+        f"Approval code: {m['code']} (use it only after Shivani says yes to these exact words)",
+    ])
+
+
+def do_send_followup(order: dict, kind: str, code: str) -> str:
+    m = render_followup(order, kind, today())
+    if code != m["code"]:
+        raise Refused("That approval is not for these words. Show Shivani the current draft and ask again.")
+    if sent(order, kind, "email"):
+        raise Refused("This reminder has already gone. Nothing was sent again.")
+    out = send_email(order, m)
+    if not out.get("ok"):
+        return f"Email NOT sent: {out.get('error')}"
+    stamp(order, kind, "email", m, out.get("sent_at") or now_iso())
+    rec = out.get("recorded") or {}
+    return f"Email sent to {m['email_to']}." + ("" if rec.get("ok") else " It is NOT on their record: fix with send-client-email.py --record-only.")
+
+
+def followups_json(orders: list[dict], on: date) -> list[dict]:
+    out = []
+    for o in orders:
+        if o.get("status") != "report_sent" or o.get("test"):
+            continue
+        for kind in due_followups(o, on):
+            out.append({"order_id": o["order_id"], "kind": kind, "code": render_followup(o, kind, on)["code"]})
+    return out
+
+
 # ── steps ────────────────────────────────────────────────────────────────────
 
 def real_day(s: str) -> str:
@@ -838,11 +985,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list")
     sub.add_parser("autopilot")
     sub.add_parser("auto-send")
+    sub.add_parser("followups")
     for name in ("show", "draft", "send", "waiting", "booked", "step", "also", "wallet", "results"):
         p = sub.add_parser(name)
         p.add_argument("order")
         if name in ("draft", "send"):
-            p.add_argument("kind", choices=("welcome", "visit", "report"))
+            p.add_argument("kind", choices=("welcome", "visit", "report", *FOLLOWUPS))
         if name == "send":
             p.add_argument("--approved", required=True, metavar="CODE")
         if name == "waiting":
@@ -874,8 +1022,13 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "auto-send":
             print(json.dumps({"ok": True, "sent": auto_send(load_orders(plans_root()), today())}))
             return 0
+        if a.cmd == "followups":
+            print(json.dumps({"ok": True, "due": followups_json(load_orders(plans_root()), today())}))
+            return 0
         o = load_order(a.order)
-        if a.cmd == "draft" and a.kind == "report":
+        if a.cmd == "draft" and a.kind in FOLLOWUPS:
+            print(render_followup_draft(o, a.kind))
+        elif a.cmd == "draft" and a.kind == "report":
             print(render_report_draft(o))
         elif a.cmd == "draft":
             check_sendable(o, a.kind, today())
@@ -883,7 +1036,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print({
                 "show": lambda: show(o),
-                "send": lambda: do_send_report(o, a.approved) if a.kind == "report" else do_send(o, a.kind, a.approved),
+                "send": lambda: (do_send_report(o, a.approved) if a.kind == "report"
+                                  else do_send_followup(o, a.kind, a.approved) if a.kind in FOLLOWUPS
+                                  else do_send(o, a.kind, a.approved)),
                 "waiting": lambda: do_waiting(o, a.why),
                 "booked": lambda: do_booked(o, a.lab_order, a.date, a.time),
                 "step": lambda: do_step(o, a.to, a.date),

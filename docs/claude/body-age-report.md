@@ -424,3 +424,12 @@ Launch list complete.
 - No refund screen and no report orders in the revenue figures: coach-side work waiting for the coach-app rebuild.
 - The sample on the landing page is her own report with the name hidden; it carries the SAMPLE stamp.
 - First real deeper order: check the Urine section prints.
+
+## After the report: credit + retest reminders (17 Dec 2026)
+
+`body-age-orders.py` `followups` / `draft|send <order> credit|retest`; asked through `body-age-autopilot.ts::followupTasks`
+(link `/m/report-orders/<id>/followup/<kind>`, server action `server-actions/body-age-followup.ts`). Email only, her yes
+each time, prospects only (lifecycle + `marketing_opt_out`). The approve page and the report files also moved behind the
+phone login (`/m/report-orders/<id>/approve`, `/api/m/body-age-file/`); a yes in chat calls
+`POST /api/cron/body-age-approve` (x-cron-secret).
+
