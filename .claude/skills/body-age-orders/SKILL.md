@@ -33,6 +33,11 @@ Run `--help` for every command. Only open orders are listed; do not go looking f
 5. Results: download each person's COMPLETE report from ThyroNXT (Orders), then `results <order> <pdf> [<pdf>]`. It reads
    the PDF ($0, `fmdb/assess/thyrocare_pdf.py`), puts the results on each person's record and moves the order to
    `results_in`. Within 5 minutes the app builds the report and sends her the approve link; her tap sends it.
+   The link opens `/m/report-orders/<id>/approve`, behind her phone login (the dashboard page is Basic auth, which
+   a phone cannot pass). If she says yes IN CHAT instead ("send it", "work it through"), do the same thing her tap
+   does: `curl -s -X POST -H "x-cron-secret: $CRON_SECRET" -H 'content-type: application/json' -d
+   '{"order_id":"<id>","report_no":"<report_built.report_no>"}' http://localhost:3002/api/cron/body-age-approve`
+   (CRON_SECRET from fm-database-web/.env.local). Never without her yes for that order.
 6. Her tap on the approve page also sends the WhatsApp copy when they asked for it, and marks the order `report_sent`.
    Only if that copy said WAITING (template not approved yet): later, `draft <order> report`, her yes, `send … --approved`.
 
