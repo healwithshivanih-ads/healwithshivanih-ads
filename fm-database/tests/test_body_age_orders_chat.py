@@ -452,3 +452,83 @@ def test_auto_send_skips_test_orders_and_orders_without_records(tool, capsys):
     assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == []
     put(tool, client_ids=[])
     assert json.loads(run(tool, capsys, "auto-send")[1])["sent"] == [] and tool.emails == []
+
+
+# ── after the report: the two reminders, each for her yes (17 Dec 2026) ─────
+
+def _sent_report(tool, monkeypatch, *, offered=("Asha", "Ravi"), prospect=True, **over):
+    for cid, who in (("cl-950", ASHA), ("cl-951", RAVI)):
+        _person(tool, cid, who)
+    rep = {"report_no": "BA-D-950", "kind": "deeper", "sample_date": "2027-01-08", "next_test": "2027-05-08",
+           "session_offered_to": list(offered), "book_urls": [f"https://intake.theochretree.com/foundation/{n}" for n in offered],
+           "people": [{"credit_until": "2027-01-23"}, {"credit_until": "2027-01-23"}]}
+    d = tool.plans_root() / "prospects" / "cl-950" / "files" / "body-age" / "BA-D-950"
+    d.mkdir(parents=True)
+    (d / "report.json").write_text(json.dumps(rep))
+    monkeypatch.setattr(tool, "still_a_prospect", lambda cid, on: prospect)
+    return put(tool, **{"status": "report_sent", "report_built": {"report_no": "BA-D-950", "ready": True, "blockers": [], "soon": []}, **over})
+
+
+def test_the_credit_reminder_is_due_only_in_its_last_week(tool, monkeypatch):
+    o = _sent_report(tool, monkeypatch)
+    assert tool.due_followups(o, date(2027, 1, 15)) == []
+    assert tool.due_followups(o, date(2027, 1, 16)) == ["credit"]
+    assert tool.due_followups(o, date(2027, 1, 23)) == ["credit"]
+    assert tool.due_followups(o, date(2027, 1, 24)) == []
+
+
+def test_the_credit_reminder_names_each_persons_price_and_own_link(tool, monkeypatch):
+    o = _sent_report(tool, monkeypatch)
+    m = tool.render_followup(o, "credit", date(2027, 1, 20))
+    assert "offered you and Ravi a Foundation session, online" in m["body"]
+    assert "- Asha: ₹2,000, then ₹12,000. Book here: https://intake.theochretree.com/foundation/Asha" in m["body"]
+    assert "- Ravi: ₹2,000, then ₹12,000. Book here: https://intake.theochretree.com/foundation/Ravi" in m["body"]
+    assert "23 January 2027" in m["subject"] and m["email_to"] == ASHA["email"]
+
+
+def test_the_retest_reminder_window_and_link(tool, monkeypatch):
+    o = _sent_report(tool, monkeypatch)
+    assert "retest" not in tool.due_followups(o, date(2027, 4, 23))
+    assert "retest" in tool.due_followups(o, date(2027, 4, 24))
+    assert "retest" in tool.due_followups(o, date(2027, 6, 7))
+    assert "retest" not in tool.due_followups(o, date(2027, 6, 8))
+    m = tool.render_followup(o, "retest", date(2027, 5, 1))
+    assert "https://intake.theochretree.com/order/body-age?two=1" in m["body"] and "8 January 2027" in m["body"]
+
+
+def test_reminder_words_keep_her_rules(tool, monkeypatch):
+    o = _sent_report(tool, monkeypatch)
+    words = json.dumps([tool.render_followup(o, "credit", date(2027, 1, 20)), tool.render_followup(o, "retest", date(2027, 5, 1))])
+    words = re.sub(r"https://\S+", "", words)  # a link may carry a query; the words may not ask anything
+    for banned in (r"\?", r"thyrocare", r"\bfree\b", r"urgent", r"hurry", r"last chance", r"shivani", "—", r"midlife"):
+        assert not re.search(banned, words, re.I), banned
+
+
+@pytest.mark.parametrize("why, over, prospect", [
+    ("no longer a prospect", {}, False),
+    ("not sent yet", {"status": "results_in"}, True),
+    ("test order", {"test": True}, True),
+])
+def test_no_reminder_for_a_client_an_unsent_report_or_a_test(tool, monkeypatch, why, over, prospect):
+    o = _sent_report(tool, monkeypatch, prospect=prospect, **over)
+    assert tool.due_followups(o, date(2027, 1, 20)) == [], why
+
+
+def test_a_reminder_goes_once_after_her_yes(tool, capsys, monkeypatch):
+    _sent_report(tool, monkeypatch)
+    monkeypatch.setattr(tool, "today", lambda: date(2027, 1, 20))
+    code, out = run(tool, capsys, "draft", OID, "credit")
+    yes = re.search(r"Approval code: ([0-9a-f]{8})", out).group(1)
+    assert run(tool, capsys, "send", OID, "credit", "--approved", "00000000")[0] == 1 and not tool.emails
+    assert "Email sent to asha@example.com" in run(tool, capsys, "send", OID, "credit", "--approved", yes)[1]
+    assert run(tool, capsys, "send", OID, "credit", "--approved", yes)[0] == 1 and len(tool.emails) == 1
+    assert tool.due_followups(tool.load_order(OID), date(2027, 1, 20)) == []
+    assert json.loads(run(tool, capsys, "followups")[1])["due"] == []
+
+
+def test_a_real_lifecycle_check_sees_a_prospect_and_an_opt_out(tool):
+    _person(tool, "cl-950", ASHA)
+    assert tool.still_a_prospect("cl-950", ON) is True
+    f = tool.plans_root() / "prospects" / "cl-950" / "client.yaml"
+    f.write_text(yaml.safe_dump({"client_id": "cl-950", "display_name": "Asha Rao", "marketing_opt_out": True}))
+    assert tool.still_a_prospect("cl-950", ON) is False

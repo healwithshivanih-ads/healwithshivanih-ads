@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coachTasks, labIds, needsBuild, reportDue } from "../body-age-autopilot";
+import { coachTasks, followupTasks, labIds, needsBuild, reportDue } from "../body-age-autopilot";
 import type { BodyAgeOrder } from "../body-age-orders";
 
 const base = {
@@ -36,7 +36,8 @@ describe("what the coach is asked", () => {
     const o = order({ status: "results_in", collected_on: "2027-01-04", report_built: built });
     const [t] = coachTasks(o);
     expect(t.key).toBe("approve:r1");
-    expect(t.link).toMatch(/\/report-orders\/ba-20270105-ab12cd34\/approve$/);
+    // The phone page, behind the phone login: the dashboard page is Basic auth, which a phone cannot pass (17 Dec 2026).
+    expect(t.link).toMatch(/\/m\/report-orders\/ba-20270105-ab12cd34\/approve$/);
     expect(coachTasks({ ...o, report_built: { ...built, sent_at: "y" } })).toEqual([]);
     expect(coachTasks({ ...o, status: "report_sent" })).toEqual([]);
   });
@@ -74,5 +75,21 @@ describe("building and the mailbox", () => {
     expect(reportDue(o, "2027-01-07")).toBe(false);
     expect(reportDue(o, "2027-01-08")).toBe(true);
     expect(reportDue({ ...o, status: "results_in" }, "2027-01-09")).toBe(false);
+  });
+});
+
+describe("the after-report reminders (17 Dec 2026)", () => {
+  const due = [
+    { order_id: "ba-20270105-ab12cd34", kind: "credit" as const, code: "aa11bb22" },
+    { order_id: "ba-other-0000", kind: "retest" as const, code: "cc33dd44" },
+  ];
+  it("asks her once per draft, with the phone link for that reminder, and only for its own order", () => {
+    const o = order({ status: "report_sent" });
+    const [t, ...rest] = followupTasks(o, due);
+    expect(rest).toEqual([]);
+    expect(t.key).toBe("followup:credit:aa11bb22");
+    expect(t.link).toMatch(/\/m\/report-orders\/ba-20270105-ab12cd34\/followup\/credit$/);
+    expect(t.what).not.toMatch(/\n/);
+    expect(followupTasks({ ...o, coach_asked: { "followup:credit:aa11bb22": "x" } }, due)).toEqual([]);
   });
 });

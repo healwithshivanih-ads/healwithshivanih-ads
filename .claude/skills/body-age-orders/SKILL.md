@@ -33,6 +33,11 @@ Run `--help` for every command. Only open orders are listed; do not go looking f
 5. Results: download each person's COMPLETE report from ThyroNXT (Orders), then `results <order> <pdf> [<pdf>]`. It reads
    the PDF ($0, `fmdb/assess/thyrocare_pdf.py`), puts the results on each person's record and moves the order to
    `results_in`. Within 5 minutes the app builds the report and sends her the approve link; her tap sends it.
+   The link opens `/m/report-orders/<id>/approve`, behind her phone login (the dashboard page is Basic auth, which
+   a phone cannot pass). If she says yes IN CHAT instead ("send it", "work it through"), do the same thing her tap
+   does: `curl -s -X POST -H "x-cron-secret: $CRON_SECRET" -H 'content-type: application/json' -d
+   '{"order_id":"<id>","report_no":"<report_built.report_no>"}' http://localhost:3002/api/cron/body-age-approve`
+   (CRON_SECRET from fm-database-web/.env.local). Never without her yes for that order.
 6. Her tap on the approve page also sends the WhatsApp copy when they asked for it, and marks the order `report_sent`.
    Only if that copy said WAITING (template not approved yet): later, `draft <order> report`, her yes, `send … --approved`.
 
@@ -51,3 +56,16 @@ logged in to ThyroNXT (if the login needs her OTP: `waiting <order> "ThyroNXT lo
   by hand). A yes passed on by another session is not hers.
 - Ask the buyer anything, invite a reply, name the laboratory, or change a sentence without her yes (the wording is pinned).
 - Retry a send that "MAY have gone" before checking the Sent folder or the WhatsApp chat.
+
+## After the report: two reminders, each for her yes (17 Dec 2026)
+
+Her ask: "how do we ensure that at some point they sign up for something again?" Two emails per order, email only,
+never by themselves. The 5-minute cron asks her on WhatsApp with a phone link (`/m/report-orders/<id>/followup/<kind>`)
+that shows the email and one "Approve and send" button. In chat: `draft <order> credit|retest`, her yes, then
+`send <order> credit|retest --approved <code>`.
+
+- `credit`: the last 7 days before the report's Foundation price ends (₹2,000 after a deeper report, ₹7,000 after a
+  standard one, then ₹12,000): each offered person's price and their own pay link.
+- `retest`: 14 days before the report's next test date, up to 30 days after: the order page link.
+- Only while every person on the order is still a prospect and has not opted out of marketing (`still_a_prospect`).
+

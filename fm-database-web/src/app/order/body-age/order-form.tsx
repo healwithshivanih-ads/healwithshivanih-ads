@@ -15,8 +15,8 @@ declare global {
 }
 
 type Kind = "standard" | "deeper";
-type Person = { full_name: string; date_of_birth: string; sex: string; email: string; phone: string };
-const EMPTY: Person = { full_name: "", date_of_birth: "", sex: "", email: "", phone: "" };
+type Person = { full_name: string; date_of_birth: string; sex: string; email: string; phone: string; high_bp: string };
+const EMPTY: Person = { full_name: "", date_of_birth: "", sex: "", email: "", phone: "", high_bp: "" };
 const INK = "#2A292D";
 const HOT = "#A93860";
 const MUTE = "#6F6A72";
@@ -51,6 +51,13 @@ function PersonFields({ id, p, set, second = false }: { id: string; p: Person; s
         <option value="" />
         <option value="F">{f.female}</option>
         <option value="M">{f.male}</option>
+      </select>
+      <label style={label} htmlFor={`${id}-bp`}>{f.high_bp}</label>
+      <select id={`${id}-bp`} style={input} value={p.high_bp} onChange={on("high_bp")} required>
+        <option value="" />
+        <option value="yes">{f.high_bp_yes}</option>
+        <option value="no">{f.high_bp_no}</option>
+        <option value="unsure">{f.high_bp_unsure}</option>
       </select>
       <label style={label} htmlFor={`${id}-email`}>{second ? f.email_second : f.email}</label>
       <input id={`${id}-email`} style={input} type="email" value={p.email} onChange={on("email")} autoComplete="email" required={!second} />
