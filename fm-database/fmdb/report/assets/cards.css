@@ -9,7 +9,7 @@ ol.todo li{margin-top:14px} .lettersep{margin-top:14px} .letter p{margin-top:9px
 nav{columns:3;font-size:12.5px} .navh{margin-top:14px} nav a{padding:3px 0} .tm .by{margin-top:5px} .tm .nums{margin-top:5px}
 /* nothing splits: each body system's heading, intro and results stay together; tables, drawings and stories stay whole */
 .unit,.unit.long,ul.ml,ul.ml.long,.ctw,table.ct,.viz,.means,.tm,.sum,#summary,ol.steps{break-inside:avoid}
-#next,#onebody,#fh,#methods,#help{break-inside:auto}
+#next,#onebody,#fh,#help{break-inside:auto} #methods{break-inside:avoid}
 .unit h3,.cth,p.headline,.sh,.status{break-after:avoid}
 .onebody-top{break-inside:avoid}
 /* results in two columns */
