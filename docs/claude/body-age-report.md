@@ -433,3 +433,12 @@ each time, prospects only (lifecycle + `marketing_opt_out`). The approve page an
 phone login (`/m/report-orders/<id>/approve`, `/api/m/body-age-file/`); a yes in chat calls
 `POST /api/cron/body-age-approve` (x-cron-secret).
 
+## Patterns note + blood pressure question (17 Dec 2026)
+
+- The order form asks each person "Do you have high blood pressure, or take medicine for it?" (Yes / No / Not sure,
+  required; her yes, "do both"). A yes goes on the record's `active_conditions` (`HIGH_BP_CONDITION`), so the
+  lab-list rule and contraindication checks see it. The form is served from Fly: a Fly deploy makes it live.
+- `scripts/report-patterns.py` writes `~/fm-plans/_insights/report-patterns.md`: counts of results outside their line by
+  condition, across every record with blood results, no names. Refreshed after each report build
+  (`body-age-autopilot.ts::refreshPatterns`). For noticing what to ask in a session; never client-facing.
+

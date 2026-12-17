@@ -207,6 +207,16 @@ export function mayNeedMessage(o: BodyAgeOrder): boolean {
 }
 
 /** Her standing yes (15 Dec 2026): welcome + visit go in their pinned wording, via body-age-orders.py auto-send. */
+/** The "patterns so far" note (scripts/report-patterns.py, her yes 17 Dec 2026): refreshed after a report is built. $0. */
+async function refreshPatterns(): Promise<void> {
+  try {
+    const { PYTHON, SCRIPTS_DIR } = await import("./shim");
+    await promisify(execFile)(PYTHON, [path.join(SCRIPTS_DIR, "report-patterns.py")], { timeout: 120_000, maxBuffer: 4 << 20 });
+  } catch (e) {
+    console.error("[body-age-autopilot] patterns note not refreshed:", e);
+  }
+}
+
 async function dueFollowups(): Promise<DueFollowup[]> {
   const { PYTHON, SCRIPTS_DIR } = await import("./shim");
   const { stdout } = await promisify(execFile)(PYTHON, [path.join(SCRIPTS_DIR, "body-age-orders.py"), "followups"], { timeout: 120_000 });
@@ -246,7 +256,10 @@ export async function runBodyAgeAutopilot(nowMs = Date.now()): Promise<{ mail: s
       out.failed.push(o.order_id);
     }
   }
-  if (out.built.length) orders = await loadBodyAgeOrders();
+  if (out.built.length) {
+    orders = await loadBodyAgeOrders();
+    await refreshPatterns();
+  }
   let due: DueFollowup[] = [];
   if (orders.some((o) => !o.test && o.status === "report_sent")) {
     try {
