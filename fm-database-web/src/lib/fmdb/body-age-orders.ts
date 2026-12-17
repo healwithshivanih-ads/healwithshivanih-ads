@@ -84,6 +84,8 @@ export interface OrderPerson {
   phone: string;
   /** Asked on the order form since 17 Dec 2026; absent on older orders. */
   high_bp?: HighBp;
+  /** Set from chat, never by the form: "Dr" for a buyer who signs as a doctor; reminders greet "Dear Dr <first name>". */
+  title?: string;
 }
 
 export type HighBp = "yes" | "no" | "unsure";

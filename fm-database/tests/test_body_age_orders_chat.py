@@ -496,6 +496,13 @@ def test_the_retest_reminder_window_and_link(tool, monkeypatch):
     assert "https://intake.theochretree.com/order/body-age?two=1" in m["body"] and "8 January 2027" in m["body"]
 
 
+def test_a_buyer_who_signs_as_a_doctor_is_greeted_dear_dr(tool, monkeypatch):
+    o = _sent_report(tool, monkeypatch)
+    assert tool.render_followup(o, "retest", date(2027, 5, 1))["body"].startswith("Hi Asha,\n\n")
+    o["people"][0]["title"] = "Dr"
+    for kind, on in (("credit", date(2027, 1, 20)), ("retest", date(2027, 5, 1))):
+        assert tool.render_followup(o, kind, on)["body"].startswith("Dear Dr Asha,\n\n")
+
 def test_reminder_words_keep_her_rules(tool, monkeypatch):
     o = _sent_report(tool, monkeypatch)
     words = json.dumps([tool.render_followup(o, "credit", date(2027, 1, 20)), tool.render_followup(o, "retest", date(2027, 5, 1))])
