@@ -19,7 +19,7 @@ vi.mock("../booking-lead-intake", () => ({
   },
 }));
 
-import { matchPerson, placeBodyAgeOrder, placeWaitingOrders, stampFromOrder } from "../body-age-order-intake";
+import { HIGH_BP_CONDITION, matchPerson, placeBodyAgeOrder, placeWaitingOrders, stampFromOrder } from "../body-age-order-intake";
 import { buildBodyAgeOrder, loadBodyAgeOrder, saveBodyAgeOrder, type BodyAgeOrder, type OrderPerson } from "../body-age-orders";
 import { attachTestOrder, loadBodyAgeOrderList, moveBodyAgeOrder } from "../../server-actions/body-age-orders";
 import { labItemsFor } from "../body-age-lab-items";
@@ -71,6 +71,14 @@ describe("body age order: whose record", () => {
     expect(fresh).toMatchObject({ date_of_birth: "1980-03-02", sex: "F", email: "asha@example.com", mobile_number: "+919820000000", collection_pincode: "400050" });
     const kept = stampFromOrder({ sex: "M", date_of_birth: "1979-01-01", email: "old@example.com", mobile_number: "111" }, ASHA, o);
     expect(kept).toMatchObject({ sex: "M", date_of_birth: "1979-01-01", email: "old@example.com", mobile_number: "111" });
+  });
+
+  it("a yes to the blood pressure question goes on the record once; no and not sure stay on the order (17 Dec 2026)", () => {
+    const o = buildBodyAgeOrder("ba-20270105-00000001", "k", { report_kind: "standard", people: [ASHA], visit: VISIT }, 4999, "t", false);
+    expect(stampFromOrder({ active_conditions: ["Hashimoto's"] }, { ...ASHA, high_bp: "yes" }, o).active_conditions).toEqual(["Hashimoto's", HIGH_BP_CONDITION]);
+    expect(stampFromOrder({ active_conditions: ["Hypertension"] }, { ...ASHA, high_bp: "yes" }, o).active_conditions).toEqual(["Hypertension"]);
+    expect(stampFromOrder({}, { ...ASHA, high_bp: "unsure" }, o).active_conditions).toBeUndefined();
+    expect(stampFromOrder({}, { ...ASHA, high_bp: "no" }, o).active_conditions).toBeUndefined();
   });
 });
 

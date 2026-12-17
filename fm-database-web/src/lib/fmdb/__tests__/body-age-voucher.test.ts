@@ -57,7 +57,7 @@ describe("body age voucher", () => {
       report_kind: "standard",
       consent: true,
       voucher_code: " ba-270117-abcdef",
-      people: [{ full_name: "Asha Rao", date_of_birth: "1980-05-01", sex: "F", email: EMAIL, phone: "9876543210" }],
+      people: [{ full_name: "Asha Rao", date_of_birth: "1980-05-01", sex: "F", email: EMAIL, phone: "9876543210", high_bp: "no" }],
       visit: { address: "12 Test Lane, Test Nagar", pincode: "400001", preferred_date: "2027-01-10", preferred_slot: "morning", notes: "" },
     };
     const checked = sanitizeOrderInput(form, { todayYmd: "2027-01-05", minDateYmd: "2027-01-07" });
@@ -76,7 +76,7 @@ describe("body age order: a copy of the report on WhatsApp", () => {
   const form = (extra: Record<string, unknown>) => ({
     report_kind: "standard",
     consent: true,
-    people: [{ full_name: "Asha Rao", date_of_birth: "1980-05-01", sex: "F", email: EMAIL, phone: "9876543210" }],
+    people: [{ full_name: "Asha Rao", date_of_birth: "1980-05-01", sex: "F", email: EMAIL, phone: "9876543210", high_bp: "no" }],
     visit: { address: "12 Test Lane, Test Nagar", pincode: "400001", preferred_date: "2027-01-10", preferred_slot: "morning", notes: "" },
     ...extra,
   });

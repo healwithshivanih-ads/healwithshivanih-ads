@@ -65,6 +65,8 @@ async function findPeople(email: string, phone10: string): Promise<{ byEmail: Fo
   return { byEmail, byPhone };
 }
 
+export const HIGH_BP_CONDITION = "High blood pressure (said on the body age order)";
+
 /** What the order adds to a record. Never overwrites a date of birth, sex (F/M), email or phone already there. */
 export function stampFromOrder(doc: Record<string, unknown>, person: OrderPerson, order: BodyAgeOrder): Record<string, unknown> {
   const out = { ...doc };
@@ -73,6 +75,12 @@ export function stampFromOrder(doc: Record<string, unknown>, person: OrderPerson
   if (sex !== "F" && sex !== "M") out.sex = person.sex;
   if (!String(out.email ?? "").trim() && person.email) out.email = person.email;
   if (!String(out.mobile_number ?? "").trim()) out.mobile_number = person.phone;
+  // "Yes" to the order's blood pressure question goes on the record as a condition, so the lab-list rule
+  // (high BP → aldosterone + renin) and every contraindication check see it. "No" / "not sure" stay on the order.
+  if (person.high_bp === "yes") {
+    const have = Array.isArray(out.active_conditions) ? (out.active_conditions as unknown[]).map(String) : [];
+    if (!have.some((c) => /hypertens|high blood pressure/i.test(c))) out.active_conditions = [...have, HIGH_BP_CONDITION];
+  }
   out.collection_address = order.visit.address;
   out.collection_pincode = order.visit.pincode;
   return out;

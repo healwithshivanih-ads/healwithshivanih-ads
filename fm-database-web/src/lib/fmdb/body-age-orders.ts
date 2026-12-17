@@ -82,7 +82,12 @@ export interface OrderPerson {
   sex: "F" | "M";
   email: string;
   phone: string;
+  /** Asked on the order form since 17 Dec 2026; absent on older orders. */
+  high_bp?: HighBp;
 }
+
+export type HighBp = "yes" | "no" | "unsure";
+const HIGH_BP: ReadonlySet<string> = new Set(["yes", "no", "unsure"]);
 
 export interface OrderVisit {
   address: string;
@@ -201,6 +206,7 @@ export function sanitizeOrderInput(
     const sex = s(q.sex).toUpperCase();
     const email = s(q.email).toLowerCase();
     const phone = s(q.phone).replace(/[^\d+]/g, "");
+    const high_bp = s(q.high_bp).toLowerCase();
     if (full_name.length < 2 || full_name.length > 120) return { ok: false, error: `Please enter ${who} full name.` };
     if (!realYmd(date_of_birth) || date_of_birth > opts.todayYmd) return { ok: false, error: `Please enter ${who} date of birth.` };
     const age = ageOn(date_of_birth, opts.todayYmd);
@@ -211,7 +217,8 @@ export function sanitizeOrderInput(
     if ((i === 0 || email) && (!EMAIL.test(email) || email.length > 200)) return { ok: false, error: `Please enter ${who} email address.` };
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) return { ok: false, error: `Please enter ${who} WhatsApp number.` };
-    people.push({ full_name, date_of_birth, sex, email, phone });
+    if (!HIGH_BP.has(high_bp)) return { ok: false, error: `Please answer ${who} blood pressure question.` };
+    people.push({ full_name, date_of_birth, sex, email, phone, high_bp: high_bp as HighBp });
   }
 
   const v = (r.visit && typeof r.visit === "object" ? r.visit : {}) as Record<string, unknown>;

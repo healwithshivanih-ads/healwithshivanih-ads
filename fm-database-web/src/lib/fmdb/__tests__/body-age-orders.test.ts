@@ -29,8 +29,8 @@ import { isMobilePath, isPublicPath } from "../middleware-policy";
 import { COPY } from "../../../app/order/body-age/order-copy";
 
 const OPTS = { todayYmd: "2027-01-05", minDateYmd: "2027-01-07" };
-const ASHA = { full_name: "Asha Rao", date_of_birth: "1980-03-02", sex: "F", email: "Asha@Example.com", phone: "+91 98200 00000" };
-const RAVI = { full_name: "Ravi Rao", date_of_birth: "1978-11-20", sex: "M", email: "ravi@example.com", phone: "9820000001" };
+const ASHA = { full_name: "Asha Rao", date_of_birth: "1980-03-02", sex: "F", email: "Asha@Example.com", phone: "+91 98200 00000", high_bp: "no" };
+const RAVI = { full_name: "Ravi Rao", date_of_birth: "1978-11-20", sex: "M", email: "ravi@example.com", phone: "9820000001", high_bp: "yes" };
 const VISIT = { address: "12 Palm Grove, Bandra West, Mumbai", pincode: "400050", preferred_date: "2027-01-08", preferred_slot: "morning", notes: "" };
 const form = (over: Record<string, unknown> = {}) => ({ report_kind: "standard", people: [ASHA], visit: VISIT, consent: true, ...over });
 
@@ -87,6 +87,8 @@ describe("body age order: the form", () => {
       form({ people: [{ ...ASHA, date_of_birth: "2009-01-06" }] }), // 17 on the day
       form({ people: [{ ...ASHA, date_of_birth: "1980-02-31" }] }),
       form({ people: [{ ...ASHA, sex: "" }] }),
+      form({ people: [{ ...ASHA, high_bp: "" }] }), // the blood pressure question is answered (17 Dec 2026)
+      form({ people: [ASHA, { ...RAVI, high_bp: "maybe" }] }),
       form({ people: [{ ...ASHA, email: "asha@" }] }),
       form({ people: [{ ...ASHA, phone: "12345" }] }),
       form({ people: [ASHA, { ...RAVI, full_name: "" }] }),

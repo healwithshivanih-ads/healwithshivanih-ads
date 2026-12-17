@@ -39,6 +39,11 @@ export const COPY = {
     sex: "Sex (laboratory ranges differ)",
     female: "Female",
     male: "Male",
+    // Her yes, 17 Dec 2026 ("do both"): asked so every report and Foundation session knows it.
+    high_bp: "Do you have high blood pressure, or take medicine for it?",
+    high_bp_yes: "Yes",
+    high_bp_no: "No",
+    high_bp_unsure: "Not sure",
     email: "Email (your report is sent here)",
     email_second: "Email (optional: both reports go to the first person’s email)",
     phone: "WhatsApp number",
