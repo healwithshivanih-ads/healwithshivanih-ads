@@ -29,9 +29,11 @@ section:has(.unit>.status.watch){border-top-color:var(--smid)} section:has(.unit
 section[id] .sh{border-top:0;padding-top:8px} ul.ml,table.ct{background:#FBF8F4}
 #adds{break-inside:avoid}
 .viz{max-width:none}
-/* page 3: the body, big, then the sections as small cards two by two */
-#glance{break-before:page;margin-top:0;break-inside:avoid}
-.viz.body{max-width:none;margin:0 -12px} .viz.body svg{height:790px;width:auto;margin:0 auto}
+/* page 3 is the body alone, as large as the page allows ("use the whole page"); the sections follow on the next
+   page as small cards two by two */
+#glance{break-before:page;margin-top:0}
+.viz.body{max-width:none;margin:0 -12px;break-after:page} .viz.body svg{height:1150px;width:auto;margin:0 auto}
+table.glance,.key{break-inside:avoid}
 table.glance{display:block;border:0;background:none;margin-top:6px} table.glance tbody{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 table.glance tr{display:grid;grid-template-columns:1fr auto;background:var(--paper);border:1px solid var(--rule);padding:5px 10px}
 table.glance td{border:0;padding:0;font-size:13px} table.glance td:first-child{font-size:15px} table.glance td:nth-child(3){grid-column:1/-1;margin-top:3px}

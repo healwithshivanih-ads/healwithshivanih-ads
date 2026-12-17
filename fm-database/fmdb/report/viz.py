@@ -219,8 +219,8 @@ def body_svg(parts, extras=()):
     """parts: {key: (label, status, tone)} for thyroid, heart, liver, sugar, kidneys, blood ; extras: (label, status, tone).
 
     The body is filled with tree rings (the ring on page 1, drawn through the figure); each organ is tinted by its
-    section's status. Her pick of 17 Dec 2026: the cards layout, with this figure big on its own page."""
-    w, h, s, cx, top, side_x, lab, n = 760, 700, 1.45, 380, 4, (222, 540), 23, 18
+    section's status. Her pick of 17 Dec 2026: the cards layout, with this figure filling page 3 on its own ("use the whole page")."""
+    w, h, s, cx, top, side_x, lab, n = 760, 1010, 2.08, 380, 4, (222, 538), 25, 16
     P = lambda x, y, k=0: (cx + x * s + _j(k, 1.1), top + y * s + _j(k + 5, 1.1))
     right = [P(x, y, i) for i, (x, y) in enumerate(_HALF)]
     left = [P(-x, y, i + 60) for i, (x, y) in enumerate(_HALF[:-1])][::-1]
@@ -229,14 +229,14 @@ def body_svg(parts, extras=()):
     cid = "bodyclip"
     out = [f'<defs><clipPath id="{cid}"><path d="{body}{head}"/></clipPath></defs>']
     out.append(f'<path d="{body}" fill="{ASH}" stroke="none"/><path d="{head}" fill="{ASH}"/>')
-    out.append(f'<g clip-path="url(#{cid})">{_rings_in(cx + 10, top + 175 * s, 34, 13, color=INK, op=.13)}</g>')
+    out.append(f'<g clip-path="url(#{cid})">{_rings_in(cx + 10, top + 175 * s, 40, 16, color=INK, op=.13)}</g>')
     out.append(f'<path d="{body}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>'
                f'<path d="{head}" fill="none" stroke="{INK}" stroke-width="2.4"/>')
     X, Y = (lambda x: cx + x), (lambda y: top + y)
     out += _organs(X, Y, s, parts)
     lx_l, lx_r = side_x
-    spots = [("thyroid", "r", 84), ("heart", "r", 190), ("sugar", "r", 296), ("kidneys", "r", 402),
-             ("liver", "l", 214), ("blood", "l", 378)]
+    spots = [(k, side, round(y * s)) for k, side, y in (("thyroid", "r", 58), ("heart", "r", 131), ("sugar", "r", 204),
+                                                           ("kidneys", "r", 277), ("liver", "l", 148), ("blood", "l", 261))]
     for q, (key, side, ly) in enumerate(spots):
         if key not in parts:
             continue
