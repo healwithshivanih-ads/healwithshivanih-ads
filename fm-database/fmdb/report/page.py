@@ -311,7 +311,7 @@ def report_main(rp: Any) -> str:
 
 {"".join(sec_html)}
 
-<section id="onebody">{head("onebody", "Reading it as one body")}<p class="headline">Results are filed by organ. Bodies do not work that way, so here is what connects across sections.</p>{onebody_fig}
+<section id="onebody"><div class="onebody-top">{head("onebody", "Reading it as one body")}<p class="headline">Results are filed by organ. Bodies do not work that way, so here is what connects across sections.</p>{onebody_fig}</div>
 <div class="means">{onebody}</div></section>
 
 <section id="next">{head("next", "Your next test")}<span class="status steady">{W.day(rp.next_test)}</span>

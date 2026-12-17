@@ -1,12 +1,13 @@
 """Three hand-drawn visuals for the deeper body age report, approved by Shivani on 19 Nov 2026.
 
-body_svg       : an outline of a person, each organ tinted by how its section is doing.
+body_svg       : an outline of a person filled with tree rings, each organ tinted by how its section is doing.
 reserves_svg   : vitamins and iron as jars filled to their level (low line, full line, overfull).
 connections_svg: a map of which results connect, with this person's flagged results coloured.
 
 Drawn like the ring figure: uneven ink lines, handwriting for notes, no gradients, no icons.
 The drawing functions take plain values; `figures_for` at the bottom works those values out from a report,
 so nothing in a drawing is set by hand.
+Redrawn bigger on 17 Dec 2026 (her pick: the cards layout, the figure bigger on page 3); the data rules did not change.
 """
 import math
 
@@ -15,6 +16,9 @@ ZOK, ZOUT, SOK = "#CFE0C3", "#F3D0DB", "#7FA66B"
 SERIF = '"Fraunces",Georgia,serif'
 SANS = '"Instrument Sans",system-ui,sans-serif'
 HAND = '"Caveat","Bradley Hand",cursive'
+TONE_INK = {"deep": HOTTEXT, "att": HOTTEXT, "watch": WARM, "steady": GOOD}
+TONE_FILL = {"deep": ZOUT, "att": ZOUT, "watch": "#EBD8C2", "steady": ZOK}
+ASH = "#ECE5DD"     # the body's fill, a shade under the paper
 
 
 def _j(k, amp=1.6):
@@ -38,41 +42,48 @@ def _jar_path(ox, k):
 
 def reserves_svg(items):
     """items: (name, value_text, unit, value, lo, hi, note, tone) ; tone in ok|over|low"""
-    out, W = [], 240
-    top, low_y, full_y, base = 16, 184, 84, 221          # jar inside: base 221, low line, full line, rim
+    out, W = [], 250
+    low_y, full_y = 184, 84
     for n, (name, vtxt, unit, v, lo, hi, note, tone) in enumerate(items):
-        ox = 36 + n * W
+        ox = 30 + n * W
         frac = (v - lo) / (hi - lo)
-        y = low_y - frac * (low_y - full_y)                # level in the jar
-        y = max(22, min(212, y))
-        cid = f"jar{n}"
+        y = max(22, min(212, low_y - frac * (low_y - full_y)))
+        cid = f"jb{n}"
         jar = _jar_path(ox, n + 1)
         out.append(f'<clipPath id="{cid}"><path d="{jar} Z"/></clipPath>')
-        # liquid, with an uneven surface; anything above the full line is drawn in the "out of range" tint
-        wave = " ".join(f"L{ox+20+i*13:.0f} {y+1.6*math.sin(i*1.9+n):.1f}" for i in range(11))
+        out.append(f'<path d="{jar} Z" fill="{PAPER}"/>')
+        wave = " ".join(f"L{ox+20+i*13:.0f} {y+1.8*math.sin(i*1.9+n):.1f}" for i in range(11))
         out.append(f'<g clip-path="url(#{cid})"><path d="M{ox+10} 230 L{ox+10} {y:.1f} {wave} L{ox+160} 230 Z" fill="{ZOK}"/>')
         if y < full_y:
             out.append(f'<path d="M{ox+10} {full_y} L{ox+10} {y:.1f} {wave} L{ox+160} {full_y} Z" fill="{ZOUT}"/>')
+        if y > low_y:
+            out.append(f'<path d="M{ox+10} 230 L{ox+10} {y:.1f} {wave} L{ox+160} 230 Z" fill="#EBD8C2"/>')
+        # bubbles + dashed range band inside the jar
+        for b in range(5):
+            bx, by = ox + 40 + (b * 23) % 90, max(y + 14, 205 - b * 17)
+            if by < 214:
+                out.append(f'<circle cx="{bx}" cy="{by:.0f}" r="{2 + b % 3}" fill="none" stroke="{SOK}" stroke-width="1.1" opacity=".8"/>')
+        out.append(f'<path d="M{ox+22} {full_y} L{ox+148} {full_y} M{ox+22} {low_y} L{ox+148} {low_y}" stroke="{INK}" stroke-width="1" stroke-dasharray="3 5" opacity=".45"/>')
         out.append("</g>")
         surf = HOT if y < full_y else SOK
-        out.append(f'<path d="M{ox+26} {y:.1f} ' + " ".join(f"L{ox+26+i*12:.0f} {y+1.6*math.sin(i*1.9+n):.1f}" for i in range(1, 11))
-                   + f'" fill="none" stroke="{surf}" stroke-width="2" stroke-linecap="round" clip-path="url(#{cid})"/>')
-        out.append(f'<path d="{jar}" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>')
-        out.append(f'<path d="M{ox+47+_j(n+40)} {15+_j(n+41)} L{ox+60} {16+_j(n+42)} M{ox+110} {16+_j(n+43)} L{ox+123+_j(n+44)} {15+_j(n+45)}" '
-                   f'stroke="{INK}" stroke-width="2.2" stroke-linecap="round" fill="none"/>')
-        # the two lines of the range, marked beside the jar
+        out.append(f'<path d="M{ox+26} {y:.1f} ' + " ".join(f"L{ox+26+i*12:.0f} {y+1.8*math.sin(i*1.9+n):.1f}" for i in range(1, 11))
+                   + f'" fill="none" stroke="{surf}" stroke-width="2.4" stroke-linecap="round" clip-path="url(#{cid})"/>')
+        out.append(f'<path d="{jar}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>')
+        # cork + shine
+        out.append(f'<path d="M{ox+57} 16 C{ox+58} 2 {ox+112} 2 {ox+113} 16 Z" fill="#C8A27A" stroke="{INK}" stroke-width="2"/>')
+        out.append(f'<path d="M{ox+34} 80 C{ox+30} 120 {ox+31} 160 {ox+33} 196" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>')
         for yy, lab, word in ((full_y, hi, "full"), (low_y, lo, "low")):
-            out.append(f'<path d="M{ox+152} {yy+_j(n+yy,0.8):.1f} L{ox+168} {yy+_j(n+yy+3,0.8):.1f}" stroke="{INK}" stroke-width="1.3" stroke-linecap="round"/>')
-            out.append(f'<text x="{ox+173}" y="{yy+4}" font-family={SANS!r} font-size="11" fill="{MUTE}">{lab:g}</text>')
-            if n == 0:
-                out.append(f'<text x="{ox+173}" y="{yy+18}" font-family={HAND!r} font-size="15" fill="{MUTE}">{word}</text>')
+            out.append(f'<path d="M{ox+152} {yy} L{ox+170} {yy}" stroke="{INK}" stroke-width="1.4" stroke-linecap="round"/>')
+            out.append(f'<text x="{ox+175}" y="{yy+5}" font-family={SANS!r} font-size="13" fill="{MUTE}">{lab:g}</text>')
+            out.append(f'<text x="{ox+175}" y="{yy+22}" font-family={HAND!r} font-size="17" fill="{MUTE}">{word}</text>')
         tone_ink = {"ok": GOOD, "over": HOTTEXT, "low": WARM}[tone]
-        out.append(f'<text x="{ox+85}" y="250" text-anchor="middle" font-family={SERIF!r} font-size="19" font-weight="560" fill="{INK}">{name}</text>')
-        out.append(f'<text x="{ox+85}" y="270" text-anchor="middle" font-family={SANS!r} font-size="14.5" font-weight="650" fill="{INK}">{vtxt} '
-                   f'<tspan font-weight="400" fill="{MUTE}" font-size="12">{unit}</tspan></text>')
-        out.append(f'<text x="{ox+85}" y="292" text-anchor="middle" font-family={HAND!r} font-size="20" font-weight="600" fill="{tone_ink}">{note}</text>')
-    return (f'<svg viewBox="0 0 {36 + len(items) * W} 302" role="img" aria-label="Jars showing how full each reserve is: '
+        out.append(f'<text x="{ox+85}" y="254" text-anchor="middle" font-family={SERIF!r} font-size="22" font-weight="560" fill="{INK}">{name}</text>')
+        out.append(f'<text x="{ox+85}" y="277" text-anchor="middle" font-family={SANS!r} font-size="17" font-weight="650" fill="{INK}">{vtxt} '
+                   f'<tspan font-weight="400" fill="{MUTE}" font-size="13">{unit}</tspan></text>')
+        out.append(f'<text x="{ox+85}" y="302" text-anchor="middle" font-family={HAND!r} font-size="24" font-weight="600" fill="{tone_ink}">{note}</text>')
+    return (f'<svg viewBox="0 0 {30 + len(items) * W} 312" role="img" aria-label="Jars showing how full each reserve is: '
             + "; ".join(f"{i[0]} {i[6]}" for i in items) + '">' + "".join(out) + "</svg>")
+
 
 
 def _blob(cx, cy, rx, ry, k):
@@ -85,24 +96,23 @@ def _blob(cx, cy, rx, ry, k):
 
 
 def connections_svg(nodes, links, aside=None):
-    """nodes: {key: (label, status, tone, cx, cy)} ; links: (a, b, note_lines, (tx, ty), anchor)"""
-    tone_ink = {"deep": HOTTEXT, "att": HOTTEXT, "watch": WARM, "steady": GOOD}
+    """nodes: {key: (label, status, tone, cx, cy)} ; links: (a, b, note_lines, (tx, ty), anchor). Fixed places, filled nodes."""
     out = []
     for n, (a, b, lines, (tx, ty), anchor) in enumerate(links):
         ax, ay = nodes[a][3], nodes[a][4]; bx, by = nodes[b][3], nodes[b][4]
         mx, my = (ax + bx) / 2 + _j(n + 3, 9), (ay + by) / 2 + _j(n + 9, 9)
-        out.append(f'<path d="M{ax} {ay} Q{mx:.0f} {my:.0f} {bx} {by}" fill="none" stroke="{INK}" stroke-width="1.7" stroke-linecap="round" opacity=".85"/>')
+        out.append(f'<path d="M{ax} {ay} Q{mx:.0f} {my:.0f} {bx} {by}" fill="none" stroke="{HOT}" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>')
         for i, ln in enumerate(lines):
-            out.append(f'<text x="{tx}" y="{ty + i * 19}" text-anchor="{anchor}" font-family={HAND!r} font-size="18.5" fill="{INK}">{ln}</text>')
+            out.append(f'<text x="{tx}" y="{ty + i * 19}" text-anchor="{anchor}" font-family={HAND!r} font-size="19.5" fill="{INK}">{ln}</text>')
     for k, (key, (label, status, tone, cx, cy)) in enumerate(nodes.items()):
-        ink = tone_ink[tone]
-        out.append(f'<path d="{_blob(cx, cy, 84, 37, k * 1.7)}" fill="{PAPER}" stroke="{ink}" stroke-width="{2.4 if tone in ("deep", "att") else 1.8}" stroke-linejoin="round"/>')
-        out.append(f'<text x="{cx}" y="{cy - 2}" text-anchor="middle" font-family={SERIF!r} font-size="19" font-weight="560" fill="{INK}">{label}</text>')
-        out.append(f'<text x="{cx}" y="{cy + 18}" text-anchor="middle" font-family={HAND!r} font-size="17.5" font-weight="600" fill="{ink}">{status}</text>')
+        ink = TONE_INK[tone]
+        f = TONE_FILL[tone]
+        out.append(f'<path d="{_blob(cx, cy, 84, 37, k * 1.7)}" fill="{f}" stroke="{ink}" stroke-width="2.4" stroke-linejoin="round"/>')
+        out.append(f'<text x="{cx}" y="{cy - 2}" text-anchor="middle" font-family={SERIF!r} font-size="20" font-weight="560" fill="{INK}">{label}</text>')
+        out.append(f'<text x="{cx}" y="{cy + 19}" text-anchor="middle" font-family={HAND!r} font-size="19" font-weight="600" fill="{ink}">{status}</text>')
     if aside:
-        out.append(f'<text x="{aside[1]}" y="{aside[2]}" font-family={HAND!r} font-size="17.5" fill="{GOOD}">{aside[0]}</text>')
-    return ('<svg viewBox="0 0 760 392" role="img" aria-label="A map of which of your results connect to each other.">'
-            + "".join(out) + "</svg>")
+        out.append(f'<text x="{aside[1]}" y="{aside[2]}" font-family={HAND!r} font-size="18.5" fill="{GOOD}">{aside[0]}</text>')
+    return ('<svg viewBox="0 0 760 392" role="img" aria-label="A map of which of your results connect to each other.">' + "".join(out) + "</svg>")
 
 
 # ── body figure ──────────────────────────────────────────────────────────────
@@ -124,50 +134,132 @@ _HALF = [(9, 64), (10, 80), (30, 90), (53, 99), (61, 120), (63, 172), (66, 226),
          (31, 452), (39, 469), (21, 473), (12, 453), (14, 398), (11, 350), (5, 266), (0, 250)]
 
 
+def _wrap(t, n):
+    """label lines of at most n characters"""
+    out, cur = [], ""
+    for w in t.split():
+        if cur and len(cur) + 1 + len(w) > n:
+            out.append(cur); cur = w
+        else:
+            cur = (cur + " " + w).strip()
+    return out + [cur]
+
+
+def _label(x, y, anchor, name, status, tone, lab, n):
+    lines = _wrap(name, n)
+    o = "".join(f'<text x="{x}" y="{y + i * (lab + 1)}" text-anchor="{anchor}" font-family={SERIF!r} font-size="{lab}" font-weight="560" fill="{INK}">{ln}</text>'
+                for i, ln in enumerate(lines))
+    y2 = y + (len(lines) - 1) * (lab + 1) + lab + 2
+    return o + f'<text x="{x}" y="{y2}" text-anchor="{anchor}" font-family={HAND!r} font-size="{lab + 2}" font-weight="600" fill="{TONE_INK[tone]}">{status}</text>', y2
+
+
+def _rings_in(cx, cy, n, step, k=0, color=INK, op=0.16):
+    out = []
+    for i in range(1, n + 1):
+        r = i * step
+        pts = []
+        for j in range(60):
+            t = 2 * math.pi * j / 60
+            rr = r * (1 + 0.05 * math.sin(t * 2 + i * .7 + k) + 0.03 * math.sin(3 * t + i))
+            pts.append((cx + rr * math.cos(t) * 0.82, cy + rr * math.sin(t) * 1.12))
+        out.append(f'<path d="{_smooth(pts)}" fill="none" stroke="{color}" stroke-width=".9" opacity="{op}"/>')
+    return "".join(out)
+
+
+def _organs(X, Y, s, parts):
+    """organ shapes around body centre; s = scale. Returns svg list."""
+    out = []
+
+    def organ(key, d, extra=""):
+        if key not in parts:
+            return
+        tone = parts[key][2]
+        out.append(f'<path d="{d}" fill="{TONE_FILL[tone]}" stroke="{TONE_INK[tone]}" stroke-width="2.2" stroke-linejoin="round" {extra}/>')
+
+    # thyroid: a butterfly at the neck
+    tx, ty = X(0), Y(82 * s)
+    organ("thyroid", f"M{tx} {ty+2} C{tx-4} {ty-10} {tx-20} {ty-12} {tx-22} {ty} C{tx-23} {ty+12} {tx-8} {ty+14} {tx} {ty+5} "
+                     f"C{tx+8} {ty+14} {tx+23} {ty+12} {tx+22} {ty} C{tx+20} {ty-12} {tx+4} {ty-10} {tx} {ty+2}Z")
+    # heart: the person's left (viewer's right)
+    hx, hy = X(14 * s), Y(128 * s)
+    organ("heart", f"M{hx} {hy-8} C{hx-10} {hy-26} {hx-34} {hy-14} {hx-26} {hy+6} C{hx-20} {hy+20} {hx-6} {hy+30} {hx+4} {hy+40} "
+                   f"C{hx+12} {hy+28} {hx+28} {hy+18} {hx+30} {hy+2} C{hx+32} {hy-18} {hx+10} {hy-26} {hx} {hy-8}Z")
+    # liver: large, the person's right (viewer's left)
+    lx, ly = X(-50 * s), Y(170 * s)
+    organ("liver", f"M{lx-8} {ly-14} C{lx+10} {ly-30} {lx+58} {ly-26} {lx+80} {ly-10} C{lx+70} {ly+4} {lx+40} {ly+22} {lx+10} {ly+28} "
+                   f"C{lx-4} {ly+30} {lx-14} {ly+18} {lx-14} {ly+6} C{lx-14} {ly-2} {lx-12} {ly-10} {lx-8} {ly-14}Z")
+    # pancreas (sugar): a leaf lying across
+    px, py = X(16 * s), Y(188 * s)
+    organ("sugar", f"M{px-30} {py+6} C{px-18} {py-10} {px+20} {py-14} {px+44} {py-8} C{px+50} {py-6} {px+50} {py+2} {px+44} {py+4} "
+                   f"C{px+20} {py+8} {px-10} {py+18} {px-26} {py+14} C{px-32} {py+12} {px-33} {py+9} {px-30} {py+6}Z")
+    # kidneys: two beans
+    if "kidneys" in parts:
+        d = ""
+        for side in (-1, 1):
+            kx, ky = X(side * 26 * s), Y(214 * s)
+            d += (f"M{kx} {ky-20} C{kx+side*16} {ky-22} {kx+side*18} {ky+18} {kx+side*2} {ky+20} C{kx-side*10} {ky+21} {kx-side*12} {ky+10} "
+                  f"{kx-side*6} {ky+2} C{kx-side*10} {ky-6} {kx-side*12} {ky-18} {kx} {ky-20}Z")
+        organ("kidneys", d)
+    # blood: a drop in the open hand (the person's right) and a vessel down each arm
+    if "blood" in parts:
+        tone = parts["blood"][2]
+        for side in (-1, 1):
+            out.append(f'<path d="M{X(side*30*s)} {Y(108*s)} C{X(side*50*s)} {Y(140*s)} {X(side*52*s)} {Y(190*s)} {X(side*58*s)} {Y(240*s)}" '
+                       f'fill="none" stroke="{TONE_INK[tone]}" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round" opacity=".9"/>')
+        bx, by = X(-60 * s), Y(262 * s)
+        organ("blood", f"M{bx} {by-22} C{bx-12} {by-4} {bx-15} {by+6} {bx-13} {by+12} C{bx-10} {by+22} {bx+10} {by+22} {bx+13} {by+12} "
+                       f"C{bx+15} {by+6} {bx+12} {by-4} {bx} {by-22}Z")
+    return out
+
+
+_ANCH = {"thyroid": (0, 82), "heart": (20, 132), "liver": (-40, 168), "sugar": (40, 186), "kidneys": (30, 214), "blood": (-60, 262)}
+
+
 def body_svg(parts, extras=()):
-    """parts: {key: (label, status, tone)} for thyroid, heart, liver, sugar, kidneys, blood ; extras: (label, status, tone)"""
-    cx, top = 380, 6
-    tone_ink = {"deep": HOTTEXT, "att": HOTTEXT, "watch": WARM, "steady": GOOD}
-    tone_fill = {"deep": ZOUT, "att": ZOUT, "watch": "#EBD8C2", "steady": ZOK}
-    P = lambda x, y, k=0: (cx + x + _j(k, 0.9), top + y + _j(k + 5, 0.9))
+    """parts: {key: (label, status, tone)} for thyroid, heart, liver, sugar, kidneys, blood ; extras: (label, status, tone).
+
+    The body is filled with tree rings (the ring on page 1, drawn through the figure); each organ is tinted by its
+    section's status. Her pick of 17 Dec 2026: the cards layout, with this figure filling page 3 on its own ("use the whole page")."""
+    w, h, s, cx, top, side_x, lab, n = 760, 1010, 2.08, 380, 4, (222, 538), 25, 16
+    P = lambda x, y, k=0: (cx + x * s + _j(k, 1.1), top + y * s + _j(k + 5, 1.1))
     right = [P(x, y, i) for i, (x, y) in enumerate(_HALF)]
     left = [P(-x, y, i + 60) for i, (x, y) in enumerate(_HALF[:-1])][::-1]
-    out = [f'<path d="{_smooth(right + left)}" fill="{PAPER}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>',
-           f'<path d="{_blob(cx, top + 37, 24, 29, 2.3)}" fill="{PAPER}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>']
-
-    def organ(key, shape):
-        if key not in parts: return
-        tone = parts[key][2]
-        out.append(shape.format(f=tone_fill[tone], s=tone_ink[tone]))
-
-    X, Y = lambda x: cx + x, lambda y: top + y
-    organ("thyroid", f'<path d="{_blob(X(-6), Y(80), 6, 5, 1)}{_blob(X(6), Y(80), 6, 5, 2)}" fill="{{f}}" stroke="{{s}}" stroke-width="1.8"/>')
-    organ("heart", f'<path d="M{X(9)} {Y(124)} C{X(1)} {Y(112)} {X(-8)} {Y(124)} {X(2)} {Y(134)} L{X(10)} {Y(143)} L{X(18)} {Y(134)} C{X(27)} {Y(124)} {X(17)} {Y(112)} {X(9)} {Y(124)}Z" fill="{{f}}" stroke="{{s}}" stroke-width="1.8" stroke-linejoin="round"/>')
-    organ("liver", f'<path d="M{X(-34)} {Y(160)} C{X(-30)} {Y(150)} {X(-8)} {Y(150)} {X(4)} {Y(156)} C{X(2)} {Y(166)} {X(-14)} {Y(176)} {X(-33)} {Y(174)} C{X(-36)} {Y(170)} {X(-36)} {Y(164)} {X(-34)} {Y(160)}Z" fill="{{f}}" stroke="{{s}}" stroke-width="1.8" stroke-linejoin="round"/>')
-    organ("sugar", f'<path d="{_blob(X(14), Y(172), 15, 5.5, 3)}" fill="{{f}}" stroke="{{s}}" stroke-width="1.8" transform="rotate(-8 {X(14)} {Y(172)})"/>')
-    organ("kidneys", f'<path d="{_blob(X(-16), Y(200), 6.5, 10, 4)}{_blob(X(16), Y(200), 6.5, 10, 5)}" fill="{{f}}" stroke="{{s}}" stroke-width="1.8"/>')
-    organ("blood", f'<path d="M{X(-56)} {Y(170)} C{X(-64)} {Y(182)} {X(-63)} {Y(190)} {X(-56)} {Y(190)} C{X(-49)} {Y(190)} {X(-48)} {Y(182)} {X(-56)} {Y(170)}Z" fill="{{f}}" stroke="{{s}}" stroke-width="1.8" stroke-linejoin="round"/>')
-
-    # labels: (key, anchor point on the body, label x, label y, side)
-    spots = [("thyroid", (8, 80), 520, 70, "r"), ("heart", (22, 128), 520, 138, "r"), ("sugar", (30, 172), 520, 206, "r"),
-             ("kidneys", (24, 202), 520, 274, "r"), ("liver", (-36, 164), 240, 120, "l"), ("blood", (-64, 182), 240, 208, "l")]
-    for n, (key, (ax, ay), lx, ly, side) in enumerate(spots):
-        if key not in parts: continue
+    body = _smooth(right + left)
+    head = _blob(cx, top + 37 * s, 24 * s, 29 * s, 2.3)
+    cid = "bodyclip"
+    out = [f'<defs><clipPath id="{cid}"><path d="{body}{head}"/></clipPath></defs>']
+    out.append(f'<path d="{body}" fill="{ASH}" stroke="none"/><path d="{head}" fill="{ASH}"/>')
+    out.append(f'<g clip-path="url(#{cid})">{_rings_in(cx + 10, top + 175 * s, 40, 16, color=INK, op=.13)}</g>')
+    out.append(f'<path d="{body}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>'
+               f'<path d="{head}" fill="none" stroke="{INK}" stroke-width="2.4"/>')
+    X, Y = (lambda x: cx + x), (lambda y: top + y)
+    out += _organs(X, Y, s, parts)
+    lx_l, lx_r = side_x
+    spots = [(k, side, round(y * s)) for k, side, y in (("thyroid", "r", 58), ("heart", "r", 131), ("sugar", "r", 204),
+                                                           ("kidneys", "r", 277), ("liver", "l", 148), ("blood", "l", 261))]
+    for q, (key, side, ly) in enumerate(spots):
+        if key not in parts:
+            continue
         label, status, tone = parts[key]
-        ex = lx - 8 if side == "r" else lx + 8
-        mx, my = (X(ax) + ex) / 2, (Y(ay) + ly - 6) / 2 + _j(n + 20, 6)
-        out.append(f'<path d="M{X(ax)} {Y(ay)} Q{mx:.0f} {my:.0f} {ex} {ly - 6}" fill="none" stroke="{INK}" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>')
+        ax, ay = _ANCH[key]
+        ax, ay = X(ax * s), Y(ay * s)
+        lx = lx_r if side == "r" else lx_l
+        ex = lx - 10 if side == "r" else lx + 10
+        mx, my = (ax + ex) / 2, (ay + ly - 7) / 2 + _j(q + 20, 8)
+        out.append(f'<path d="M{ax:.0f} {ay:.0f} Q{mx:.0f} {my:.0f} {ex} {ly - 7}" fill="none" stroke="{INK}" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>'
+                   f'<circle cx="{ax:.0f}" cy="{ay:.0f}" r="2.6" fill="{INK}"/>')
         anchor = "start" if side == "r" else "end"
-        out.append(f'<text x="{lx}" y="{ly}" text-anchor="{anchor}" font-family={SERIF!r} font-size="19" font-weight="560" fill="{INK}">{label}</text>')
-        out.append(f'<text x="{lx}" y="{ly + 20}" text-anchor="{anchor}" font-family={HAND!r} font-size="19" font-weight="600" fill="{tone_ink[tone]}">{status}</text>')
+        out.append(_label(lx, ly, anchor, label, status, tone, lab, n)[0])
     if extras:
-        out.append(f'<text x="240" y="318" text-anchor="end" font-family={HAND!r} font-size="17" fill="{MUTE}">also read in your blood</text>')
-        for i, (label, status, tone) in enumerate(extras):
-            y = 346 + i * 46
-            out.append(f'<text x="240" y="{y}" text-anchor="end" font-family={SERIF!r} font-size="19" font-weight="560" fill="{INK}">{label}</text>')
-            out.append(f'<text x="240" y="{y + 20}" text-anchor="end" font-family={HAND!r} font-size="19" font-weight="600" fill="{tone_ink[tone]}">{status}</text>')
-    return ('<svg viewBox="0 0 760 492" role="img" aria-label="An outline of a body with each organ marked by how it is doing: '
+        y = h - 40 - 3 * lab * len(extras)
+        out.append(f'<text x="{lx_r}" y="{y}" font-family={HAND!r} font-size="{lab - 2}" fill="{MUTE}">also read in your blood</text>')
+        y += lab + 10
+        for (label, status, tone) in extras:
+            t, y2 = _label(lx_r, y, "start", label, status, tone, lab, n)
+            out.append(t); y = y2 + lab + 12
+    return (f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="An outline of a body with each organ marked by how it is doing: '
             + "; ".join(f"{v[0]} {v[1]}" for v in parts.values()) + '">' + "".join(out) + "</svg>")
+
 
 
 # ── from a report's data to the three drawings ───────────────────────────────

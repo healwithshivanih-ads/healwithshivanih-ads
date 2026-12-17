@@ -816,7 +816,7 @@ def test_command_builds_the_test_profile_and_records_it(tmp_path, monkeypatch, c
 
 
 @pytest.mark.skipif(os.environ.get("FMDB_PDF_TESTS") != "1", reason="prints with Chrome; run locally with FMDB_PDF_TESTS=1")
-@pytest.mark.parametrize("kind,pages", [("standard", 18), ("deeper", 20)])      # 16 and 19 before the extra results of 20 Nov 2026
+@pytest.mark.parametrize("kind,pages", [("standard", 13), ("deeper", 16)])      # 18 and 20 before the cards layout of 17 Dec 2026 (16 and 19 before the extra results of 20 Nov)
 def test_pdf_has_the_approved_page_count_and_working_links(kind, pages, tmp_path):
     from fmdb.report.pdf import build_pdf
     from pypdf import PdfReader

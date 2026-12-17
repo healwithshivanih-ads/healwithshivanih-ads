@@ -1,0 +1,40 @@
+/* The cards layout (Shivani's pick, 17 Dec 2026): shorter report, nothing split across a page, bigger drawings.
+   Printed after print.css; the words and their order are untouched, only the layout changes. */
+main{zoom:.78}
+section{margin-top:26px} h3{margin-top:16px} .unit h3{margin-top:14px} p.back{margin-top:8px}
+.headline{font-size:19.5px;margin-top:8px} .means p,.edu{line-height:1.45} .means p{margin-top:6px}
+/* page 1 and the letter */
+#first{margin-top:12px} h1{font-size:40px} figure{max-width:220px} ul.stand li{padding:7px 0 8px}
+ol.todo li{margin-top:14px} .lettersep{margin-top:14px} .letter p{margin-top:9px} .sign{margin-top:10px;font-size:34px}
+nav{columns:3;font-size:12.5px} .navh{margin-top:14px} nav a{padding:3px 0} .tm .by{margin-top:5px} .tm .nums{margin-top:5px}
+/* nothing splits: each body system's heading, intro and results stay together; tables, drawings and stories stay whole */
+.unit,.unit.long,ul.ml,ul.ml.long,.ctw,table.ct,.viz,.means,.tm,.sum,#summary,ol.steps{break-inside:avoid}
+#next,#onebody,#fh,#help{break-inside:auto} #methods{break-inside:avoid}
+.unit h3,.cth,p.headline,.sh,.status{break-after:avoid}
+.onebody-top{break-inside:avoid}
+/* results in two columns */
+ul.ml{columns:2;column-gap:0;column-rule:1px solid var(--rule)}
+ul.ml li.m{grid-template-columns:minmax(0,1fr) auto;align-items:start;break-inside:avoid;padding:4px 10px 0}
+ul.ml .mb{grid-column:1/-1;display:flex;align-items:flex-start;gap:8px}
+ul.ml .rb{flex:1;margin:4px 0 12px;height:7px} .rb b{top:-4px;height:15px}
+ul.ml .rt{flex:none;max-width:38%;text-align:right;margin-top:0;font-size:10.5px;line-height:1.2}
+ul.ml .mv small{display:inline;margin-left:6px} ul.ml .mn span{display:inline;margin-left:5px} ul.ml .mn span:before{content:"· "}
+ul.ml .dk{display:inline;margin-left:6px;font-size:17px} .mn b{font-size:14.5px} .mn span{font-size:12px;line-height:1.25} .mv b{font-size:17px}
+.unit{display:grid;grid-template-columns:1fr 1fr;column-gap:16px} .unit>*{grid-column:1/-1} .unit>.ctw{grid-column:auto} .unit>.status{justify-self:start}
+table.ct td{padding:3px 10px} .ctw{margin-top:10px}
+/* each section is a card; its top edge carries the section's status */
+section[id]:not(#first):not(#glance){background:var(--paper);border:1px solid var(--rule);border-top:6px solid var(--good);padding:4px 16px 12px}
+section:has(.unit>.status.watch){border-top-color:var(--smid)} section:has(.unit>.status.att){border-top-color:var(--hot)}
+#onebody,#next,#fh,#summary,#help,#methods,#adds,#bodyage{border-top-color:var(--ink)!important}
+section[id] .sh{border-top:0;padding-top:8px} ul.ml,table.ct{background:#FBF8F4}
+#adds{break-inside:avoid}
+.viz{max-width:none}
+/* page 3 is the body alone, as large as the page allows ("use the whole page"); the sections follow on the next
+   page as small cards two by two */
+#glance{break-before:page;margin-top:0}
+.viz.body{max-width:none;margin:0 -12px;break-after:page} .viz.body svg{height:1150px;width:auto;margin:0 auto}
+table.glance,.key{break-inside:avoid}
+table.glance{display:block;border:0;background:none;margin-top:6px} table.glance tbody{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+table.glance tr{display:grid;grid-template-columns:1fr auto;background:var(--paper);border:1px solid var(--rule);padding:5px 10px}
+table.glance td{border:0;padding:0;font-size:13px} table.glance td:first-child{font-size:15px} table.glance td:nth-child(3){grid-column:1/-1;margin-top:3px}
+table.glance .cnt{display:inline;margin:0 0 0 8px} .sq{max-width:none} .sq i{width:8px;height:8px}
