@@ -36,7 +36,8 @@ describe("what the coach is asked", () => {
     const o = order({ status: "results_in", collected_on: "2027-01-04", report_built: built });
     const [t] = coachTasks(o);
     expect(t.key).toBe("approve:r1");
-    expect(t.link).toMatch(/\/report-orders\/ba-20270105-ab12cd34\/approve$/);
+    // The phone page, behind the phone login: the dashboard page is Basic auth, which a phone cannot pass (17 Dec 2026).
+    expect(t.link).toMatch(/\/m\/report-orders\/ba-20270105-ab12cd34\/approve$/);
     expect(coachTasks({ ...o, report_built: { ...built, sent_at: "y" } })).toEqual([]);
     expect(coachTasks({ ...o, status: "report_sent" })).toEqual([]);
   });

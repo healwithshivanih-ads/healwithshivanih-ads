@@ -25,7 +25,7 @@ import {
 } from "../body-age-orders";
 import { EMBARGO_UNTIL_MS } from "../body-age-send";
 import { bodyAgeRevenueEvent, coachEmail, fetchPayerEmail, needsTelling, otherEmailsEvent, sendOtherEmails, receiptIsGenuine, settleBodyAgePayment, tellCoachAboutMissedOrders, tidyPayerEmail } from "../body-age-payment";
-import { isPublicPath } from "../middleware-policy";
+import { isMobilePath, isPublicPath } from "../middleware-policy";
 import { COPY } from "../../../app/order/body-age/order-copy";
 
 const OPTS = { todayYmd: "2027-01-05", minDateYmd: "2027-01-07" };
@@ -299,6 +299,11 @@ describe("body age order: what is public and what a buyer reads", () => {
     expect(isPublicPath("/api/body-age-file/cl-900/BA-1/report.pdf")).toBe(false);
     expect(isPublicPath("/api/body-age")).toBe(false);
     expect(isPublicPath("/orders")).toBe(false);
+    // The phone approve page and its files sit behind the phone login, never public.
+    expect(isPublicPath("/m/report-orders/ba-1/approve")).toBe(false);
+    expect(isPublicPath("/api/m/body-age-file/cl-900/BA-1/report.pdf")).toBe(false);
+    expect(isMobilePath("/m/report-orders/ba-1/approve")).toBe(true);
+    expect(isMobilePath("/api/m/body-age-file/cl-900/BA-1/report.pdf")).toBe(true);
   });
 
   it("the page's words keep her rules", () => {

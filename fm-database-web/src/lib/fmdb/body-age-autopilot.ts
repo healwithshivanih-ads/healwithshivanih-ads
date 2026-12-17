@@ -9,7 +9,7 @@
  *   - This module, from the Mac's 5-minute `body-age-orders` cron: watches the practice mailbox for Thyrocare's
  *     "Reports for your Thyrocare order <id>" email, builds the report the moment both people's results are on
  *     their records, and asks the coach ONLY for her two steps: a wallet top-up and the report approval.
- *   - The coach approves on /report-orders/<id>/approve (coach login): one tap emails the report and, when the buyer
+ *   - The coach approves on /m/report-orders/<id>/approve (phone login): one tap emails the report and, when the buyer
  *     asked for it, sends the WhatsApp copy from the official number.
  *
  * Each ask goes once (stamped in `coach_asked` on the order): WhatsApp to her own phone with the UTILITY template
@@ -60,7 +60,7 @@ export function coachTasks(o: BodyAgeOrder): CoachTask[] {
   }
   const b = o.report_built;
   if (o.status === "results_in" && b && !emailed(o)) {
-    const link = `${coachBase()}/report-orders/${o.order_id}/approve`;
+    const link = `${coachBase()}/m/report-orders/${o.order_id}/approve`;
     if (b.ready) out.push({ key: `approve:${b.report_no}`, what: "approve the body age report so it goes to the buyer", link });
     else out.push({ key: `blocked:${b.report_no}`, what: `look at the body age report before it can go: ${(b.blockers[0] ?? "it is not ready").replace(/\s+/g, " ")}`, link });
   }
