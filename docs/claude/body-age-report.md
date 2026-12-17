@@ -90,6 +90,12 @@ approved, no personal Foundation link, a broken link in the PDF.
   Foundation pay-link button does it) after the credit fields are written. The credit is per PERSON (her rule for
   couples, 19 Nov 2026: "Yes, flat 7,000"): it sits on each buyer's own record and never passes to a partner.
 - Fonts (OFL) and the ring mark are in `fmdb/report/assets/` and inlined into the page, so a render needs no network.
+- **Cards layout** (her pick, 17 Dec 2026: "lets do a cards layout, make the human figure bigger on page 3"): `assets/cards.css`
+  (= `pdf.CSS_STANDARD` / `CSS_DEEPER`) prints each body system as a card whose top edge shows its status, results in two
+  columns, and nothing splits across a page (a body system's heading, intro and results stay together; every table,
+  drawing and story stays whole). The body figure fills page 3 and is filled with tree rings; jars and the map are bigger.
+  Words and their order are unchanged (the approved-text pins did not move). Pages: standard 18 → 13, deeper 20 → 16,
+  a deeper report with the usual extra tests 24 → 18. The page for two still uses its own approved print rules.
 
 ## The page for two (21 Nov 2026) — built; in the coach app since 10 Dec 2026
 
