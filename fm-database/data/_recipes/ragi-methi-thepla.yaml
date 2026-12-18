@@ -1,0 +1,168 @@
+slug: ragi-methi-thepla
+name: Ragi-methi thepla
+meal_type:
+- breakfast
+- lunch
+- dinner
+diet:
+- vegetarian
+region: Indian
+seasons:
+- winter
+- autumn
+balances_dosha:
+- kapha
+rasa:
+- bitter
+- sweet
+main_ingredients:
+- ragi flour
+- whole wheat flour
+- fenugreek leaves
+- sesame seeds
+- curd
+- flaxseed
+contains_allergens:
+- gluten
+- dairy
+- sesame
+ingredients:
+- item: ragi (nachni) flour
+  qty: '0.5'
+  unit: cup
+- item: whole wheat atta
+  qty: '0.5'
+  unit: cup
+- item: fresh methi leaves, finely chopped
+  qty: '1'
+  unit: cup
+- item: white sesame seeds (til)
+  qty: '1'
+  unit: tbsp
+- item: ground flaxseed
+  qty: '1'
+  unit: tbsp
+- item: turmeric
+  qty: '0.25'
+  unit: tsp
+- item: red chilli powder
+  qty: '0.25'
+  unit: tsp
+- item: ajwain
+  qty: '0.25'
+  unit: tsp
+- item: ginger-green chilli paste
+  qty: '1'
+  unit: tsp
+- item: curd
+  qty: '2'
+  unit: tbsp
+- item: salt
+  qty: to taste
+  unit: ''
+- item: water
+  qty: as needed
+  unit: ''
+- item: oil, for cooking
+  qty: '2'
+  unit: tsp
+steps:
+- Mix both flours, methi, til, flax, spices, ginger-chilli paste, curd and salt. Add
+  water a little at a time to make a soft dough; ragi needs slightly more water than
+  wheat.
+- Rest the dough for 15 minutes, then divide into 6 balls.
+- Roll each thin, dusting with atta; ragi dough tears easily, so roll gently or between
+  two sheets of butter paper.
+- Cook on a hot tawa, about a quarter teaspoon of oil per thepla, until brown spots
+  appear on both sides.
+servings: '3'
+prep_time_min: 20
+cook_time_min: 15
+approx_kcal_per_serving: 202
+protein_g: 5.6
+good_for:
+- bone-health
+- osteoporosis
+- blood-sugar-regulation
+one_line: Soft methi thepla made half with ragi, with til and flax in the dough.
+headnote: Ragi is the grain richest in calcium, and til adds more. Theplas keep for
+  a day, so they work for travel and long hospital days.
+sources:
+- id: shivani-hari-original
+  location: Ragi-methi thepla
+aggravates_dosha: []
+kcal_is_estimate: true
+attribution:
+  author: Shivani Hari
+  source_id: shivani-hari-original
+version: 1
+kitchen_tested: false
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
+nutrients_per_serving:
+  kcal: 202
+  protein_g: 5.6
+  carbs_g: 29.3
+  fat_g: 7.1
+  fibre_g: 6.6
+  iron_mg: 3.3
+  calcium_mg: 166
+  magnesium_mg: 87.3
+  zinc_mg: 1.6
+  potassium_mg: 259
+  folate_ug: 27.1
+  b12_ug: 0.0
+  vit_d_ug: 0.0
+  vit_c_mg: 6.3
+  omega3_mg: 827
+nutrient_coverage_pct: 100.0
+rich_in:
+- fibre
+- iron
+- calcium
+- magnesium
+- omega-3
+nutrient_basis: ingredient_table_v1
+nutrients_computed_at: '2026-12-18'
+nutrient_lines:
+- i: 0
+  key: ragi
+  g: 60.0
+- i: 1
+  key: wheat-flour
+  g: 60.0
+- i: 2
+  key: methi-leaves
+  g: 35.0
+- i: 3
+  key: sesame-seeds
+  g: 9.0
+- i: 4
+  key: flaxseed
+  g: 10.0
+- i: 5
+  key: turmeric
+  g: 0.78125
+- i: 6
+  key: chilli-powder
+  g: 0.625
+- i: 7
+  key: ajwain
+  g: 0.5208333333333334
+- i: 8
+  key: green-chilli
+  g: 1.5625
+- i: 9
+  key: yogurt
+  g: 30.625
+- i: 10
+  key: salt
+  g: 0.0
+- i: 11
+  key: water
+  g: 0.0
+- i: 12
+  key: olive-oil
+  g: 9.0
+nutrient_servings: 3.0

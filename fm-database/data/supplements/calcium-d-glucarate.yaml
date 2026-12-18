@@ -23,10 +23,36 @@ notes_for_coach: |-
   of metabolised estrogen. Part of phase 2 estrogen detox support alongside methylation
   and sulfation. Use after gut stabilisation and hormone testing.
 
+  How it works: in the gut CDG becomes D-glucaro-1,4-lactone, which inhibits
+  beta-glucuronidase. Oestrogen, toxins and many drugs leave the liver tagged with
+  glucuronic acid; gut bacteria with high beta-glucuronidase cut the tag off and the
+  compound is reabsorbed (enterohepatic recirculation). Blocking that step lets more
+  leave in the stool.
+
+  Evidence: animal studies (rodent mammary, colon and liver tumour models) and the enzyme
+  mechanism. There is no controlled human trial showing it lowers oestrogen levels or
+  changes breast cancer risk or recurrence. Treat it as an adjunct, never a primary
+  treatment, and do the cheaper things first: fibre (lowers faecal beta-glucuronidase),
+  ground flax, a daily bowel movement, less alcohol, crucifers.
+
+  Food sources of glucaric acid: apples, oranges, broccoli, cabbage, cauliflower, sprouts,
+  bean sprouts. Do NOT reach for grapefruit as a "glucarate food" for a client on tamoxifen
+  or other CYP3A4 drugs.
+
+  Cancer clients (added 18 Dec 2026, cl-912): CDG is not an antioxidant, but it speeds the
+  exit of anything cleared by glucuronidation, which includes the active forms of tamoxifen
+  (endoxifen, 4-hydroxytamoxifen). No human data on the interaction, so it is a question for
+  the oncologist, never a coach-started add-on. On an aromatase inhibitor oestrogen is already
+  suppressed and CDG adds little. During radiotherapy or chemotherapy keep to food.
+
+  Other drugs cleared by glucuronidation (paracetamol, lorazepam, some statins, mycophenolate,
+  irinotecan) could in theory clear faster. CDG is a calcium salt: count it toward the day's
+  calcium and space it 4 hours from levothyroxine.
+
   Best used for: Used to support oestrogen clearance where dysbiosis/high
   beta-glucuronidase is suspected (oestrogen dominance, endometriosis), as part of a
-  gut-and-liver plan. Human evidence is largely mechanistic and animal-based; it is an
-  adjunct, not a primary treatment.
+  gut-and-liver plan, in a client NOT on hormone therapy for cancer. Human evidence is
+  largely mechanistic and animal-based; it is an adjunct, not a primary treatment.
 evidence_tier: plausible_emerging
 linked_to_topics:
 - thyroid
@@ -42,8 +68,10 @@ linked_to_claims:
 - estrogen-dominance-raises-tbg-reduces-free-thyroid-hormones
 - calcium-d-glucarate-prevents-estrogen-reabsorption
 - cdg-inhibits-beta-glucuronidase-supports-estrogen-excretion
-notes_for_client: Calcium D-glucarate helps your body clear used-up estrogen through
-  your bowels rather than reabsorbing it. Timing with meals improves tolerability.
+notes_for_client: 'Helps your body send used-up oestrogen out through the bowel instead of
+  taking it back in.
+
+  Take it with a meal.'
 sources:
 - id: vitaone-supplementation-dosage
   location: Page 2 - Supplement Table
@@ -60,7 +88,40 @@ sources:
   location: Estrogen Detoxification Discussion
   quote: Calcium D glucarate can be brought in here to support this phase. CDG basically
     inhibits your beta glucuronidase and it supports the estrogen excretion.
-version: 5
+version: 6
 status: active
-updated_at: '2026-10-07'
+updated_at: '2026-12-18'
 updated_by: shivani
+pregnancy_safety: caution
+lactation_safety: caution
+pregnancy_safety_note: No human safety data in pregnancy or breastfeeding; not needed then.
+aliases:
+- cdg
+- calcium-glucarate
+- calcium-d-glucarate-cdg
+contraindications:
+  conditions:
+  - Hormone-sensitive breast cancer — may change how hormone therapy (tamoxifen) is cleared and
+    there is no human evidence of benefit; only with the oncologist's agreement
+  - Active cancer during radiotherapy or chemotherapy — keep to food until treatment ends; any
+    supplement after that only with the oncologist's agreement
+  medications:
+  - Tamoxifen — its active forms are cleared by glucuronidation, which CDG may speed up and so
+    lower their levels; no human data, avoid unless the oncologist agrees
+  - Levothyroxine — CDG is a calcium salt; separate by at least 4 hours
+  life_stages: []
+interactions:
+  with_medications:
+  - medication: tamoxifen
+    type: avoid_together
+    reason: Endoxifen and 4-hydroxytamoxifen are glucuronidated; CDG may increase their clearance.
+      No human data. Only with the oncologist's agreement.
+  - medication: levothyroxine
+    type: space_by_hours
+    reason: Calcium salt — calcium binds levothyroxine; separate by at least 4 hours.
+  - medication: paracetamol
+    type: monitor
+    reason: Cleared by glucuronidation; theoretical faster clearance, of no practical concern at
+      ordinary doses.
+  with_supplements: []
+  with_foods: []

@@ -38,6 +38,54 @@ checks:
     urgent: Any thought of self-harm needs a person the same day. Tele-MANAS 14416, or 112.
     next: Do the mood check (PHQ-9). 10 or more means a doctor or psychologist.
 
+  # Added 15 Dec 2026 (Shivani's yes): Rohini cl-913 came in mid-treatment for stage 3
+  # breast cancer with an empty medicine list, and nothing here asked about it.
+  - id: cancer-treatment
+    title: Cancer, now or in the past
+    when:
+      terms:
+        - cancer
+        - carcinoma
+        - malignancy
+        - tumour
+        - tumor
+        - lymphoma
+        - leukaemia
+        - leukemia
+        - chemo
+        - chemotherapy
+        - radiotherapy
+        - radiation therapy
+        - mastectomy
+        - lumpectomy
+        - oncologist
+        - tamoxifen
+        - letrozole
+        - anastrozole
+        - exemestane
+        - capecitabine
+    ask:
+      drug: >-
+        Which cancer medicine are they on now or about to start (name, dose, start and end date),
+        and does the oncologist allow supplements, herbs or concentrated extracts at all?
+      type: >-
+        What kind of cancer and stage? For breast cancer, is it ER/PR positive or HER2 positive?
+      genes: >-
+        Any BRCA or other genetic test, given the cancers in them and in their family?
+      new_symptoms: >-
+        Any new pain (bones, back, joints), lump, cough, weight loss or night sweats since
+        treatment, and has the oncologist been told?
+      side_effects: >-
+        What does treatment do to them now: mouth sores, nausea, acidity, bowels, numb hands
+        or feet, low counts, tiredness?
+    urgent: >-
+      Fever of 38 °C or more during chemo, new bone pain, a new lump, breathlessness or weight
+      loss goes to the oncologist the same day.
+    next: >-
+      Food and daily habits only until the oncologist's answer on supplements is written down. No
+      antioxidant, turmeric, green tea extract, mushroom or hormone-acting herb during chemo, and
+      none that changes how the cancer drug is broken down.
+
   - id: low-testosterone
     title: Low testosterone (man)
     sex: M

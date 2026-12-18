@@ -1,0 +1,48 @@
+slug: raw-mustard-on-cooked-crucifers
+display_name: Chop-and-wait, or raw mustard, for cooked crucifers
+aliases:
+  - hack-and-hold-crucifers
+  - mustard-powder-on-cooked-broccoli
+  - myrosinase-restore-mustard
+category: food_prep
+summary: >-
+  Sulforaphane is not in the vegetable as such: it forms when the enzyme myrosinase
+  meets glucoraphanin as a crucifer is cut or chewed. Cooking destroys myrosinase,
+  so cooked cabbage, cauliflower, broccoli or mooli yields little. Two kitchen fixes
+  restore it: chop the vegetable and let it sit 30-40 minutes before cooking, so the
+  sulforaphane forms first and survives the heat; or stir a pinch of raw mustard
+  powder (rai powder), which carries its own myrosinase, into the dish after cooking.
+benefits:
+  - restores the sulforaphane yield of cooked cruciferous vegetables
+  - supports phase 2 detoxification and oestrogen clearance from food, not supplements
+  - costs nothing and fits every Indian sabzi and dal
+swap_from:
+  - chopping crucifers straight into the pan
+  - relying on a mustard-seed tadka for this effect
+how_to_use: >-
+  CHOP AND WAIT: cut cabbage, cauliflower, broccoli, mooli or sarson and leave it on
+  the board for 30-40 minutes before it goes into the pan.
+  RAW MUSTARD: take the cooked dish off the heat, let it cool for a minute, then stir in
+  1/4-1/2 tsp raw mustard powder per 2 servings. Do not cook it further.
+  A mustard-seed tadka is fine for flavour, but sizzling the seed destroys the enzyme,
+  so it does not count for this.
+  Raw radish, mustard or broccoli sprouts need neither step.
+cautions:
+  - mustard allergy — skip the powder and use chop-and-wait only
+  - mustard is pungent and heating; keep to a pinch in reflux, gastritis or a pitta flare
+  - eating crucifers as food is safe during cancer treatment; this is food, not a concentrated extract
+linked_to_topics:
+  - estrogen-metabolism
+  - detoxification
+  - breast-cancer-prevention
+linked_to_mechanisms:
+  - nrf2-pathway-activation
+  - phase-2-conjugation
+sources:
+  - id: fmca-m11-genetics-epigenetics-joffe
+    location: "Detox epigenetics — sulforaphane (add mustard powder to cooked cruciferous to restore myrosinase)"
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: 2026-12-18
+updated_by: Shivani

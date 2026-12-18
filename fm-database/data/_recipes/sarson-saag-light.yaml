@@ -1,0 +1,162 @@
+slug: sarson-saag-light
+name: Sarson saag (light, no butter)
+meal_type:
+- lunch
+- dinner
+diet:
+- vegetarian
+- vegan
+- gluten_free
+region: Indian
+seasons:
+- winter
+balances_dosha:
+- kapha
+rasa:
+- bitter
+- pungent
+main_ingredients:
+- mustard greens
+- spinach
+- bathua
+- garlic
+- ginger
+- maize flour
+- mustard powder
+contains_allergens:
+- mustard
+ingredients:
+- item: mustard greens (sarson), washed and chopped
+  qty: '4'
+  unit: cup
+- item: spinach (palak), chopped
+  qty: '1'
+  unit: cup
+- item: spinach, chopped (or bathua when in season)
+  qty: '1'
+  unit: cup
+- item: ginger, chopped
+  qty: '1'
+  unit: tbsp
+- item: garlic cloves
+  qty: '4'
+  unit: piece
+- item: green chilli
+  qty: '1'
+  unit: piece
+- item: water
+  qty: '0.5'
+  unit: cup
+- item: maize (corn) flour, makki
+  qty: '1'
+  unit: tbsp
+- item: mustard oil
+  qty: '2'
+  unit: tsp
+- item: onion, finely chopped
+  qty: '1'
+  unit: piece
+- item: salt
+  qty: to taste
+  unit: ''
+- item: raw mustard powder (rai powder)
+  qty: '0.5'
+  unit: tsp
+steps:
+- Chop the greens and leave them for 30 minutes before cooking.
+- Pressure-cook the greens with ginger, half the garlic, green chilli, salt and water
+  for 2 whistles. Cool, then blend coarse.
+- Return to the pan, whisk in the maize flour and simmer on low for 10 minutes, stirring,
+  until it thickens and loses the raw flour taste.
+- In a small pan heat the mustard oil until it smokes lightly, then cool slightly
+  and cook the onion and the rest of the garlic, chopped, until golden. Stir this
+  into the saag.
+- 'Off the heat, let it cool for a minute, then stir in the raw mustard powder (rai
+  powder). Do not cook it: heat kills the enzyme in mustard that turns the vegetable''s
+  goodness into its active form.'
+servings: '3'
+prep_time_min: 15
+cook_time_min: 30
+approx_kcal_per_serving: 87
+protein_g: 3.7
+good_for:
+- bone-health
+- estrogen-metabolism
+- osteoporosis
+- detoxification
+one_line: Punjabi winter greens with a light mustard-oil tadka and no butter on top.
+headnote: Sarson saag is one of the best calcium and folate dishes of winter. Made
+  without the white butter it is light enough for anyone avoiding heavy fat. Have
+  it with jowar or ragi roti.
+sources:
+- id: shivani-hari-original
+  location: Sarson saag (light)
+aggravates_dosha: []
+kcal_is_estimate: true
+attribution:
+  author: Shivani Hari
+  source_id: shivani-hari-original
+version: 1
+kitchen_tested: false
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
+nutrients_per_serving:
+  kcal: 87.3
+  protein_g: 3.7
+  carbs_g: 11.5
+  fat_g: 3.9
+  fibre_g: 3.9
+  iron_mg: 2.2
+  calcium_mg: 121
+  magnesium_mg: 50.4
+  zinc_mg: 0.5
+  potassium_mg: 475
+  folate_ug: 46.4
+  b12_ug: 0.0
+  vit_d_ug: 0.0
+  vit_c_mg: 64.2
+  omega3_mg: 50.2
+nutrient_coverage_pct: 100.0
+rich_in:
+- vitamin-c
+nutrient_basis: ingredient_table_v1
+nutrients_computed_at: '2026-12-18'
+nutrient_lines:
+- i: 0
+  key: mustard-greens
+  g: 224.0
+- i: 1
+  key: spinach
+  g: 30.0
+- i: 2
+  key: spinach
+  g: 30.0
+- i: 3
+  key: ginger-fresh
+  g: 6.0
+- i: 4
+  key: garlic
+  g: 12.0
+- i: 5
+  key: green-chilli
+  g: 5.0
+- i: 6
+  key: water
+  g: 0.0
+- i: 7
+  key: maize-flour
+  g: 7.625
+- i: 8
+  key: sunflower-oil
+  g: 9.083333333333334
+- i: 9
+  key: onion
+  g: 110.0
+- i: 10
+  key: salt
+  g: 0.0
+- i: 11
+  key: mustard-seeds
+  g: 2.0833333333333335
+nutrient_servings: 3.0

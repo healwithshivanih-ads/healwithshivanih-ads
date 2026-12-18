@@ -1,0 +1,170 @@
+slug: mooli-moong-dal
+name: Mooli-moong dal
+meal_type:
+- lunch
+- dinner
+diet:
+- vegetarian
+- vegan
+- gluten_free
+region: Indian
+seasons:
+- winter
+- autumn
+balances_dosha:
+- kapha
+- pitta
+rasa:
+- sweet
+- pungent
+main_ingredients:
+- moong dal
+- radish
+- tomato
+- cumin
+- mustard powder
+contains_allergens:
+- mustard
+ingredients:
+- item: yellow moong dal, washed and soaked 20 minutes
+  qty: '0.5'
+  unit: cup
+- item: radish (mooli), diced
+  qty: '1'
+  unit: piece
+- item: tomato, chopped
+  qty: '1'
+  unit: piece
+- item: turmeric
+  qty: '0.5'
+  unit: tsp
+- item: ginger, grated
+  qty: '1'
+  unit: tsp
+- item: water
+  qty: '3'
+  unit: cup
+- item: ghee
+  qty: '1'
+  unit: tsp
+- item: cumin seeds
+  qty: '0.5'
+  unit: tsp
+- item: hing (asafoetida)
+  qty: 1 pinch
+  unit: ''
+- item: dry red chilli
+  qty: '1'
+  unit: piece
+- item: salt
+  qty: to taste
+  unit: ''
+- item: raw mustard powder (rai powder)
+  qty: '0.5'
+  unit: tsp
+- item: fresh coriander, chopped
+  qty: '2'
+  unit: tbsp
+steps:
+- Dice the radish and set it aside for 30 minutes while the dal soaks.
+- Pressure-cook the moong dal with the radish, tomato, turmeric, ginger and water
+  for 2 whistles.
+- Whisk the dal smooth and season with salt; add a little hot water if it is too thick.
+- In a small pan heat the ghee, crackle the cumin, hing and dry red chilli, and pour
+  this tadka over the dal.
+- 'Off the heat, let it cool for a minute, then stir in the raw mustard powder (rai
+  powder). Do not cook it: heat kills the enzyme in mustard that turns the vegetable''s
+  goodness into its active form.'
+- Finish with fresh coriander.
+servings: '2'
+prep_time_min: 10
+cook_time_min: 20
+approx_kcal_per_serving: 217
+protein_g: 13.3
+good_for:
+- estrogen-metabolism
+- hypertension
+- detoxification
+one_line: Light moong dal cooked with winter radish, finished with raw mustard.
+headnote: Moong is the easiest dal to digest, and the radish cooks soft into it. A
+  good everyday dal on days that need to stay light.
+sources:
+- id: shivani-hari-original
+  location: Mooli-moong dal
+aggravates_dosha: []
+kcal_is_estimate: true
+attribution:
+  author: Shivani Hari
+  source_id: shivani-hari-original
+version: 1
+kitchen_tested: false
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
+nutrients_per_serving:
+  kcal: 217
+  protein_g: 13.3
+  carbs_g: 33.9
+  fat_g: 3.5
+  fibre_g: 5.2
+  iron_mg: 3.2
+  calcium_mg: 57.4
+  magnesium_mg: 78.6
+  zinc_mg: 1.6
+  potassium_mg: 760
+  folate_ug: 286
+  b12_ug: 0.0
+  vit_d_ug: 0.0
+  vit_c_mg: 12.0
+  omega3_mg: 43.1
+nutrient_coverage_pct: 100.0
+rich_in:
+- protein
+- fibre
+- iron
+- magnesium
+- potassium
+- folate
+nutrient_basis: ingredient_table_v1
+nutrients_computed_at: '2026-12-18'
+nutrient_lines:
+- i: 0
+  key: moong-dal
+  g: 100.0
+- i: 1
+  key: radish
+  g: 10.0
+- i: 2
+  key: tomato
+  g: 100.0
+- i: 3
+  key: turmeric
+  g: 1.5625
+- i: 4
+  key: ginger-fresh
+  g: 2.0
+- i: 5
+  key: water
+  g: 0.0
+- i: 6
+  key: ghee
+  g: 4.541666666666667
+- i: 7
+  key: cumin-seeds
+  g: 1.0416666666666667
+- i: 8
+  key: asafoetida
+  g: 1.0
+- i: 9
+  key: green-chilli
+  g: 5.0
+- i: 10
+  key: salt
+  g: 0.0
+- i: 11
+  key: mustard-seeds
+  g: 2.0833333333333335
+- i: 12
+  key: coriander-fresh
+  g: 2.0
+nutrient_servings: 2.0
