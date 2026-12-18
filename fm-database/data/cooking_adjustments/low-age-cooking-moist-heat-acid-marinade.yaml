@@ -1,0 +1,64 @@
+slug: low-age-cooking-moist-heat-acid-marinade
+display_name: Cook wet, cook gentler, marinate in lemon or curd (cuts glycation products)
+aliases:
+- low-age-cooking
+- advanced-glycation-end-products-cooking
+- maillard-reduction
+- acid-marinade-before-grilling
+category: food_prep
+summary: 'Dry, high heat - tandoor, grilling, roasting, deep frying, toasting - joins sugars to proteins
+  and fats in the Maillard (browning) reaction and forms advanced glycation end products (AGEs). Eaten
+  AGEs add to the body''s own load, raise oxidative stress and inflammation and worsen insulin resistance.
+  Dry heat raised AGEs 10- to 100-fold above the raw food; moist heat, lower temperature, shorter cooking
+  and an acid marinade (lemon, vinegar, curd) cut how many form. In type 2 diabetes, overweight women
+  and - in a 2024 Madras Diabetes Research Foundation trial - overweight Indian adults eating Indian food,
+  cooking the same diet the low-AGE way improved insulin sensitivity or beta-cell function within 4-12
+  weeks. Lemon in a starchy meal has a second effect: acid stops salivary amylase early and cut the glucose
+  peak from bread by 30%.'
+benefits:
+- better insulin sensitivity and beta-cell function from the same foods and calories
+- less oxidative stress and inflammation
+- lower post-meal glucose when lemon is added to a starchy meal
+swap_from:
+- tandoori, grilled, roasted or deep-fried paneer, chicken, fish and snacks as the daily default
+- pakora, samosa, fried namkeen, toasted and browned bread
+- ghee or butter browned on high heat
+how_to_use: Make curry, stew, steaming, pressure-cooking and poaching the everyday methods; keep tandoori,
+  grilled and fried food occasional. Before ANY grilling, marinate paneer, chicken or fish for at least
+  30 minutes in lemon juice or curd (the acid is what cuts AGE formation). Cook on medium heat with a
+  lid, and stop at golden - not deep brown or charred. Swap pakora for dhokla or steamed muthia, fried
+  chana for roasted-in-a-pan with water sprinkled, and add a squeeze of lemon to dal, sabzi, poha and
+  rice dishes.
+cautions:
+- the strongest AGE sources are animal foods cooked dry and hot; vegetables, grains, fruit and milk stay
+  low even cooked, so this matters most for non-vegetarian and paneer-heavy diets
+- 'lemon or vinegar on reflux, gastritis or an ulcer: start small or skip'
+- 'Clients on insulin or a sulfonylurea (glimepiride, gliclazide, glibenclamide): a smaller sugar rise
+  on the same dose can mean a low; check sugars when starting and tell the prescribing doctor'
+linked_to_topics:
+- insulin-resistance
+- prediabetes
+- type-2-diabetes
+- blood-sugar-regulation
+- metabolic-syndrome
+- visceral-adiposity
+linked_to_mechanisms:
+- advanced-glycation-end-products
+- glycation-protein-modification
+- postprandial-glucose-spike
+sources:
+- id: uribarri-2010-jada-age-food-database
+  location: Results
+- id: uribarri-2011-diabetes-care-age-restriction
+  location: Results
+- id: mark-2014-diabetes-care-low-age-overweight-women
+  location: Results
+- id: bai-2024-ijfsn-low-age-asian-indians
+  location: Results
+- id: freitas-2021-ejn-lemon-juice-bread
+  location: Results
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

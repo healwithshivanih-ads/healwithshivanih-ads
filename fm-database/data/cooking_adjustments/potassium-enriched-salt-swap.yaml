@@ -1,0 +1,49 @@
+slug: potassium-enriched-salt-swap
+display_name: Swap table salt for a potassium-enriched salt (only once potassium is cleared)
+aliases:
+- salt-substitute
+- low-sodium-salt
+- potassium-salt
+- sodium-potassium-ratio
+category: other
+summary: 'Blood pressure follows the sodium-to-potassium ratio, not sodium alone: potassium helps the
+  kidney clear sodium and relaxes vessel walls. Swapping ordinary salt for one that is 25% potassium chloride
+  changes that ratio without changing taste much. In 502 rural Indian adults with hypertension it lowered
+  systolic BP by 4.6 mmHg; in 20,995 older people in rural China (SSaSS) it cut strokes by 14% and also
+  major cardiovascular events and deaths over nearly 5 years.'
+benefits:
+- lower BP with no change in cooking habits
+- fewer strokes and deaths in the largest trial
+swap_from:
+- ordinary iodised salt in cooking and at the table
+how_to_use: 'Only after the doctor has confirmed normal kidney function and that no medicine raises potassium:
+  replace the salt in the kitchen with a potassium-enriched, iodised low-sodium salt, used the same way.
+  Keep it out of pickles and papad made in bulk.'
+cautions:
+- 'NEVER with kidney disease, or on ACE inhibitors (ramipril, enalapril), ARBs (telmisartan, losartan,
+  olmesartan), spironolactone, eplerenone, amiloride, potassium supplements or trimethoprim, unless the
+  doctor approves: high potassium can stop the heart'
+- the big trials left those people out
+- check it is iodised
+linked_to_topics:
+- hypertension
+- essential-hypertension
+- blood-pressure-management
+- prehypertension
+linked_to_mechanisms:
+- sodium-volume-retention
+sources:
+- id: pubmed-33782684
+  location: Abstract
+- id: neal-2021-nejm-salt-substitute-stroke
+  location: Results
+buy_links:
+- label: Tata Salt SuperLite (30% less sodium, with potassium chloride, iodised)
+  url: https://www.flipkart.com/tata-superlite-namak-30-low-sodium-iodized-salt/p/itm4546c11c4a90f
+  note: 'About 30% potassium chloride (15.6 g potassium per 100 g on the label), close to the trial salts.
+    Tata Salt Lite is only 15% less sodium: choose SuperLite. Also on Blinkit, Swiggy Instamart, BigBasket.'
+evidence_tier: strong
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

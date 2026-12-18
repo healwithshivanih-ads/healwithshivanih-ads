@@ -1625,7 +1625,7 @@ export interface ClientAppData {
      *  verbatim (letter parity) instead of the 3-tier paraphrase */
     letterFoods?: LetterFoods | null;
     avoidWhy: string;
-    cooking: { t: string; b: string }[];
+    cooking: { t: string; b: string; links?: { label: string; url: string }[] }[];
     /** plain-language explanation for the top of the Plan tab — what this
      *  plan is and why this client is on it. Built from on-file conditions +
      *  eating pattern (no fabrication). */
@@ -6146,13 +6146,23 @@ export async function loadClientAppData(
     "These spike blood sugar, disturb sleep, or push blood pressure and inflammation the wrong way — working against the calm and energy we're building. Not forever; we revisit as you progress.";
 
   // cooking adjustment cards from the catalogue
-  const cooking: { t: string; b: string }[] = [];
+  const cooking: { t: string; b: string; links?: { label: string; url: string }[] }[] = [];
   for (const slug of asStrArr(nutrition.cooking_adjustments)) {
     const d = await readYamlIfExists(path.join(getCataloguePath(), "cooking_adjustments", `${slug}.yaml`));
     if (!d) continue;
     const how = asStr(d.how_to_use).replace(/\s+/g, " ").trim();
     const summ = asStr(d.summary).replace(/\s+/g, " ").trim();
-    cooking.push({ t: asStr(d.display_name) || humanize(slug), b: firstSentence(how || summ) + (how && summ ? " " + firstSentence(summ) : "") });
+    // "Where to buy" for a swap that needs a product (a potassium salt, roselle,
+    // natural cocoa). Only http(s) links reach the client.
+    const links = (Array.isArray(d.buy_links) ? d.buy_links : [])
+      .map((l: unknown) => (l && typeof l === "object" ? (l as Record<string, unknown>) : {}))
+      .map((l) => ({ label: asStr(l.label), url: asStr(l.url) }))
+      .filter((l) => l.label && /^https?:\/\//.test(l.url));
+    cooking.push({
+      t: asStr(d.display_name) || humanize(slug),
+      b: firstSentence(how || summ) + (how && summ ? " " + firstSentence(summ) : ""),
+      ...(links.length ? { links } : {}),
+    });
   }
 
   // ---- phases ribbon: standard three arcs over the plan length --------------

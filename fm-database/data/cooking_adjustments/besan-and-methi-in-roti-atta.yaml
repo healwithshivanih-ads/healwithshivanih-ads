@@ -1,0 +1,44 @@
+slug: besan-and-methi-in-roti-atta
+display_name: Besan and methi seed powder in the roti dough
+aliases:
+- missi-roti-atta
+- legume-enriched-atta
+- fenugreek-in-flour
+category: food_prep
+summary: Swapping part of the wheat flour in roti for besan (chickpea flour) and ground methi seed lowers
+  the sugar rise. In 56 Indian adults, flatbread with 15% chickpea flour plus a little guar gum cut post-meal
+  glucose by at least 15% and insulin by 28%. In another trial, 10% fenugreek seed powder lowered flatbread
+  GI from 63 to 43. Missi roti is the traditional version.
+benefits:
+- lower glucose and insulin after roti
+- more protein and fibre in every roti
+swap_from:
+- plain wheat atta rotis
+how_to_use: 'For every cup of atta, mix in 2-3 tbsp besan and 1-2 tsp ground methi seed (start with 1
+  tsp: it is bitter). Ajwain, chopped methi leaves or onion in the dough hides the bitterness. Knead and
+  rest as usual.'
+cautions:
+- the Indian trial's effect needed guar gum with the besan; besan alone is likely smaller
+- methi seed raises the effect of blood-sugar medicines and can upset the gut at first; start low
+- 'pregnancy: no large amounts of methi seed'
+- 'Clients on insulin or a sulfonylurea (glimepiride, gliclazide, glibenclamide): a smaller sugar rise
+  on the same dose can mean a low; check sugars when starting and tell the prescribing doctor'
+linked_to_topics:
+- insulin-resistance
+- prediabetes
+- type-2-diabetes
+- blood-sugar-regulation
+- metabolic-syndrome
+linked_to_mechanisms:
+- postprandial-glucose-spike
+- glycemic-load-reduction
+sources:
+- id: boers-2017-bjn-chickpea-guar-flatbread-india
+  location: Results
+- id: robert-2016-ejn-fenugreek-flatbread
+  location: Results
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

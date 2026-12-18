@@ -159,6 +159,15 @@ class MindMap(BaseModel):
 MindMapNode.model_rebuild()
 
 
+class ProductLink(BaseModel):
+    """Where a client can buy what a kitchen swap needs (a salt, a tea, a cocoa).
+    Shown on the client's "In the kitchen" card; label is what they read."""
+    model_config = ConfigDict(extra="forbid")
+    label: str
+    url: str
+    note: Optional[str] = None
+
+
 class CookingAdjustment(BaseModel):
     """A swap or technique change in cooking — cookware, oil, water, prep method."""
     model_config = ConfigDict(extra="forbid")
@@ -175,6 +184,7 @@ class CookingAdjustment(BaseModel):
     linked_to_topics: list[str] = Field(default_factory=list)
     linked_to_mechanisms: list[str] = Field(default_factory=list)
     sources: list[SourceCitation] = Field(default_factory=list)
+    buy_links: list[ProductLink] = Field(default_factory=list)  # client-facing "where to buy"
     evidence_tier: EvidenceTier
     version: int = 1
     status: EntityStatus = EntityStatus.active

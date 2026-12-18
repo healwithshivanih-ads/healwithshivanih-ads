@@ -1,0 +1,49 @@
+slug: crush-garlic-wait-ten-minutes
+display_name: Crush garlic and wait 10 minutes before it meets heat
+aliases:
+- garlic-alliinase
+- garlic-crush-and-wait
+- raw-garlic-finish
+category: food_prep
+summary: 'Whole garlic holds alliin and the enzyme alliinase in separate compartments. Crushing mixes
+  them and makes allicin and the other sulphur compounds behind garlic''s effects on blood vessels and
+  platelets. Heat destroys alliinase: 60 seconds of microwaving or a long roast blocked garlic''s activity,
+  but crushing it and letting it stand 10 minutes first saved part of it, because the compounds had already
+  formed. In onion, crushed pieces lost their antiplatelet activity after 10 minutes in the oven and very
+  long cooking even reversed it. Garlic preparations lowered BP by about 8.7/6.1 mmHg in hypertensive
+  people - but those trials used supplements, mostly aged garlic extract, not cooked garlic.'
+benefits:
+- keeps the active sulphur compounds that garlic is valued for
+- a raw finish adds more
+swap_from:
+- dropping freshly chopped garlic straight into hot oil
+- long-roasted or deep-fried garlic as the only garlic
+how_to_use: Crush or finely chop garlic FIRST, before anything else, and let it sit 10 minutes while you
+  prep. Then add it to the tadka on medium heat. Put some raw garlic in chutneys, raita or a final drizzle
+  (crushed garlic in a spoon of warm oil poured on dal at the end). 1-2 cloves a day is plenty.
+cautions:
+- 'on warfarin, apixaban, clopidogrel or daily aspirin, or within 2 weeks of surgery: no large amounts
+  of raw garlic'
+- 'raw garlic can trigger reflux and IBS (FODMAP): cook it then'
+- the BP numbers come from supplement trials; kitchen garlic is a helper, not a treatment
+linked_to_topics:
+- hypertension
+- essential-hypertension
+- blood-pressure-management
+- prehypertension
+- cardiovascular-health
+linked_to_mechanisms:
+- nitric-oxide-bioavailability
+- endothelial-dysfunction
+sources:
+- id: song-milner-2001-jn-heating-garlic
+  location: Abstract
+- id: cavagnaro-2012-jafc-onion-cooking-antiplatelet
+  location: Results
+- id: ried-2016-jn-garlic-bp-meta-analysis
+  location: Results
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

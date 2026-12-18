@@ -1,0 +1,21 @@
+id: aberg-2020-diabetes-care-whole-grain-milling
+title: 'Whole-Grain Processing and Glycemic Control in Type 2 Diabetes: A Randomized Crossover Trial'
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Åberg S
+- Mann J
+- Neumann S
+- Ross AB
+- Reynolds AN
+year: 2020
+publisher: Diabetes Care 2020;43(8):1717-1723
+url: https://pubmed.ncbi.nlm.nih.gov/32424022/
+doi: 10.2337/dc20-0263
+notes: 'PMID 32424022. Abstract checked 2026-12-18. Crossover, n=31 T2D, 2 weeks each, CGM. Less-processed
+  whole grains vs the same grains finely milled: post-meal glucose 6-9% lower, lower day-long variability;
+  weight 0.8 kg apart in favour of intact grains.'
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

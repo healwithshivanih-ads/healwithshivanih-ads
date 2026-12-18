@@ -1,0 +1,54 @@
+slug: nitrate-greens-keep-cooking-water-skip-antiseptic-mouthwash
+display_name: 'Nitrate-rich greens and beetroot: keep the cooking water, skip antiseptic mouthwash'
+aliases:
+- dietary-nitrate-no-pathway
+- beetroot-for-bp
+- enterosalivary-nitrate
+- no-chlorhexidine-mouthwash-bp
+category: food_prep
+summary: 'Leafy greens and beetroot are rich in nitrate. Nitrate is absorbed, concentrated in saliva,
+  and turned into nitrite by bacteria on the tongue; nitrite is then turned into nitric oxide, which relaxes
+  blood vessels. Nitrate and beetroot juice lowered systolic BP by 4.4 mmHg in a meta-analysis. Two kitchen-and-bathroom
+  traps break the chain: boiling leaches about half the nitrate into the water, which is then thrown away;
+  and antiseptic mouthwash kills the tongue bacteria - one week of chlorhexidine cut nitrite production
+  by 90% and raised BP 2-3.5 mmHg within a day.'
+benefits:
+- lower systolic BP through the body's own nitric oxide
+- better blood-vessel function
+swap_from:
+- boiling palak, methi or beetroot and draining the water
+- daily antiseptic (chlorhexidine or alcohol) mouthwash
+how_to_use: 'Have a nitrate food every day: palak, methi, sarson, amaranth (chaulai), lettuce, radish
+  leaves, beetroot. Cook greens by sauteeing or in the dal or sabzi itself so the water is eaten; never
+  blanch and discard. Eat some raw: beetroot-carrot kachumber, grated beetroot raita, or a small glass
+  of beetroot juice. Brush and floss normally; avoid daily antiseptic mouthwash unless a dentist prescribed
+  it for a short course.'
+cautions:
+- 'kidney-stone formers: spinach and beetroot are high in oxalate - favour methi, lettuce, radish leaves,
+  amaranth, and pair with calcium foods'
+- 'on nitrate heart medicines (isosorbide) or sildenafil/tadalafil: large beetroot-juice doses add to
+  the BP drop; tell the doctor'
+- beetroot turns urine pink - harmless
+- 'a mouthwash prescribed for gum disease after surgery: follow the dentist'
+linked_to_topics:
+- hypertension
+- essential-hypertension
+- blood-pressure-management
+- prehypertension
+- oral-microbiome-systemic-blood-pressure
+- endothelial-dysfunction
+linked_to_mechanisms:
+- nitric-oxide-bioavailability
+- endothelial-no-insufficiency
+sources:
+- id: siervo-2013-jn-nitrate-beetroot-bp-meta-analysis
+  location: Results
+- id: kapil-2013-frbm-mouthwash-oral-bacteria-bp
+  location: Results
+- id: markowska-1995-nitrate-loss-cooked-vegetables
+  location: Abstract
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

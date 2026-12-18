@@ -1,0 +1,46 @@
+slug: cook-cool-reheat-starches
+display_name: Cook, cool, then reheat rice and potatoes
+aliases:
+- overnight-rice
+- cooled-rice-resistant-starch
+- retrograded-starch
+category: food_prep
+summary: When cooked rice or potato is chilled, part of its starch re-crystallises into resistant starch,
+  which is not digested and feeds gut bacteria instead. Rice kept 24 hours in the fridge and reheated
+  had about 2.5 times the resistant starch of fresh rice and a lower glucose response. Reheating does
+  not undo it.
+benefits:
+- smaller sugar rise from the same rice or potato
+- resistant starch feeds butyrate-making gut bacteria
+swap_from:
+- freshly cooked rice eaten hot
+how_to_use: Cook rice (or boil potatoes) ahead, cool it quickly and put it in the fridge within an hour;
+  keep it up to 24 hours, then reheat until piping hot all through. Good for lemon rice, jeera rice, curd
+  rice or aloo sabzi made with yesterday's rice or potatoes.
+cautions:
+- 'FOOD SAFETY: cooked rice left warm grows Bacillus cereus. Refrigerate within 1 hour, keep no more than
+  a day, reheat only once and until steaming hot'
+- 'Clients on insulin or a sulfonylurea (glimepiride, gliclazide, glibenclamide): a smaller sugar rise
+  on the same dose can mean a low; check sugars when starting and tell the prescribing doctor; in type
+  1 diabetes cooled rice caused four times as many lows on a standard insulin dose'
+- 'the effect is modest: the portion of rice still matters more'
+linked_to_topics:
+- insulin-resistance
+- prediabetes
+- type-2-diabetes
+- blood-sugar-regulation
+- metabolic-syndrome
+- gut-microbiome
+linked_to_mechanisms:
+- resistant-starch-fermentation
+- postprandial-glucose-spike
+sources:
+- id: sonia-2015-apjcn-cooled-rice-resistant-starch
+  location: Results
+- id: strozyk-2022-nutr-diabetes-cooled-rice-type-1
+  location: Results
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

@@ -1,0 +1,49 @@
+slug: fermentable-carbs-at-dinner-second-meal
+display_name: 'Fermentable carbs at dinner: tonight''s meal sets tomorrow''s sugar'
+aliases:
+- second-meal-effect
+- barley-at-dinner
+- overnight-colonic-fermentation
+category: other
+summary: Fibre and resistant starch that escape digestion reach the colon, where bacteria ferment them
+  overnight into short-chain fatty acids, mainly propionate. These lower free fatty acids in the blood
+  and raise GLP-1, so glucose tolerance at the NEXT meal improves. Whole barley at dinner improved next-breakfast
+  glucose, lowered IL-6 and raised adiponectin. A slow-digesting low-GI dinner without enough of this
+  fermentable material did nothing - the effect comes from the colon, not from slow digestion.
+benefits:
+- better fasting and breakfast glucose
+- less inflammation (IL-6) and more adiponectin
+- feeds butyrate- and propionate-making gut bacteria
+swap_from:
+- fine-flour roti or white rice alone at dinner
+- a low-fibre dinner
+how_to_use: 'Build dinner around a whole fermentable carbohydrate: whole jau (barley) cooked like rice
+  or in khichdi, rajma, chana, lobia, whole moong, or yesterday''s cooled rice. Keep it a normal portion
+  - it is the type that matters, not more of it.'
+cautions:
+- start with small amounts if pulses cause gas; soak well and use hing-ajwain-jeera
+- 'barley is gluten: not for coeliac disease or gluten-free clients'
+- 'IBS on low-FODMAP: pulses may need to wait'
+- 'Clients on insulin or a sulfonylurea (glimepiride, gliclazide, glibenclamide): a smaller sugar rise
+  on the same dose can mean a low; check sugars when starting and tell the prescribing doctor'
+linked_to_topics:
+- insulin-resistance
+- prediabetes
+- type-2-diabetes
+- blood-sugar-regulation
+- metabolic-syndrome
+- gut-microbiome
+linked_to_mechanisms:
+- resistant-starch-fermentation
+- gut-microbiome-glucose-regulation
+- postprandial-glucose-spike
+sources:
+- id: nilsson-2008-jn-barley-evening-meal
+  location: Results
+- id: nilsson-2008-ejcn-gi-vs-fibre-evening-meal
+  location: Results and conclusions
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

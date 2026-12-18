@@ -1,0 +1,18 @@
+id: song-milner-2001-jn-heating-garlic
+title: The influence of heating on the anticancer properties of garlic
+source_type: peer_reviewed_paper
+quality: moderate
+authors:
+- Song K
+- Milner JA
+year: 2001
+publisher: Journal of Nutrition 2001;131(3s):1054S-1057S
+url: https://pubmed.ncbi.nlm.nih.gov/11238815/
+doi: 10.1093/jn/131.3.1054S
+notes: PMID 11238815. Abstract checked 2026-12-18. Rat and lab work. 60 s microwave or 45 min oven heating
+  destroyed garlic's activity by inactivating alliinase; letting crushed garlic stand 10 min before heating
+  preserved part of it.
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

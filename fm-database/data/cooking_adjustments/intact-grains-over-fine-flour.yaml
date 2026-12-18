@@ -1,0 +1,48 @@
+slug: intact-grains-over-fine-flour
+display_name: Whole, coarse or unpolished grains over fine flour
+aliases:
+- less-milled-grains
+- coarse-atta
+- unpolished-rice
+- grain-particle-size
+category: food_prep
+summary: The finer a grain is milled or polished, the faster its starch turns to sugar, even when it is
+  still whole grain. In type 2 diabetes, the same whole grains eaten less processed gave lower post-meal
+  glucose and steadier day-long sugars than when finely milled, and body weight drifted the right way.
+  In an Indian study, even 2% polishing of parboiled brown rice raised its GI from 58 to 73.
+benefits:
+- lower glucose after meals and less day-long swing
+- more chewing and fullness from the same grain
+- small help with weight
+swap_from:
+- fine atta and maida
+- polished white rice
+- instant oats and millet flours eaten as porridge
+how_to_use: 'Choose whole or broken grains you chew: dalia, whole jowar, bajra or foxtail millet cooked
+  like rice, hand-pounded or unpolished (or parboiled brown) rice, steel-cut over instant oats. For roti,
+  ask the chakki for a coarse grind with the bran left in. Keep millet as a whole cooked grain more often
+  than as flour.'
+cautions:
+- 'switch gradually and drink enough water: more fibre at once can bloat'
+- unpolished rice needs a longer soak and more water to cook soft
+linked_to_topics:
+- insulin-resistance
+- prediabetes
+- type-2-diabetes
+- blood-sugar-regulation
+- metabolic-syndrome
+- visceral-adiposity
+- midlife-weight-gain
+linked_to_mechanisms:
+- postprandial-glucose-spike
+- glycemic-load-reduction
+sources:
+- id: aberg-2020-diabetes-care-whole-grain-milling
+  location: Results
+- id: shobana-2017-apjcn-parboiled-rice-polishing
+  location: Results
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

@@ -1,0 +1,52 @@
+slug: natural-cocoa-not-dutch-processed
+display_name: Natural cocoa, not Dutch-processed
+aliases:
+- cocoa-flavanols
+- non-alkalized-cocoa
+- dutched-cocoa-swap
+category: other
+summary: 'Cocoa flavanols raise nitric oxide in blood-vessel walls. A Cochrane review of 35 trials found
+  flavanol-rich cocoa lowered systolic BP by about 4 mmHg in people with high BP (about 2 mmHg overall).
+  But most cocoa is ''Dutched'' - treated with alkali for colour and mildness - and that destroys flavanols
+  in proportion to the pH: natural cocoa had 34.6 mg/g, heavily alkalized only 3.9 mg/g. Milk chocolate
+  and drinking-chocolate mixes have little left.'
+benefits:
+- a small BP drop in people with high BP
+- flavanols support blood-vessel function
+swap_from:
+- Dutch-processed or 'alkalized' cocoa
+- drinking-chocolate and malt mixes
+- milk chocolate
+how_to_use: 'Read the label: buy cocoa that says natural or non-alkalized, with no ''processed with alkali''
+  or ''acidity regulator (potassium carbonate)''. 1-2 tsp a day in a hot milk or plant-milk drink with
+  no sugar, or in a smoothie; or 1-2 squares of 70%+ dark chocolate.'
+cautions:
+- sugar in chocolate cancels the benefit for diabetes and weight
+- 'caffeine and theobromine: not late in the day for poor sleepers; can trigger reflux and migraine'
+- high in oxalate for kidney-stone formers
+linked_to_topics:
+- hypertension
+- essential-hypertension
+- blood-pressure-management
+- prehypertension
+- endothelial-dysfunction
+linked_to_mechanisms:
+- nitric-oxide-bioavailability
+- endothelial-no-insufficiency
+sources:
+- id: miller-2008-jafc-cocoa-alkalization-flavanols
+  location: Results
+- id: ried-2017-cochrane-cocoa-bp
+  location: Main results
+buy_links:
+- label: Organic Mandya cocoa powder (non-alkalized), 100 g
+  url: https://organicmandya.com/products/organic-mandya-cocoa-powder
+  note: Indian-made, stated non-alkalized. Hershey's '100% Natural Unsweetened' (Swiggy Instamart, Zepto)
+    is the other natural option; avoid packs that say 'processed with alkali'.
+- label: Hershey's Cocoa, 100% Natural Unsweetened (Swiggy Instamart)
+  url: https://www.swiggy.com/instamart/p/hershey-s-cocoa-powder-100-natural-unsweetened-7MRIPDXA1X
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

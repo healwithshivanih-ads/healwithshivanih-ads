@@ -1,0 +1,21 @@
+id: neal-2021-nejm-salt-substitute-stroke
+title: Effect of Salt Substitution on Cardiovascular Events and Death
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Neal B
+- Wu Y
+- Feng X
+- Zhang J
+year: 2021
+publisher: New England Journal of Medicine 2021;385(12):1067-1077
+url: https://pubmed.ncbi.nlm.nih.gov/34459569/
+doi: 10.1056/NEJMoa2105675
+notes: 'PMID 34459569. Abstract checked 2026-12-18. SSaSS: 20,995 people in rural China, past stroke or
+  60+ with high BP, 4.7 years. 75% NaCl / 25% KCl salt: stroke rate ratio 0.86, major CV events and death
+  also lower; hyperkalaemia not more common - but people with kidney disease, potassium supplements or
+  potassium-sparing diuretics were excluded.'
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
