@@ -43,6 +43,18 @@ notes_for_coach: |-
   excretion of airborne pollutants. Food-first (fresh sprouts, raw or lightly cooked
   crucifers with mustard seed) is usually enough; supplements vary widely in actual
   sulforaphane yield.
+
+  Cancer treatment (added 18 Dec 2026, cl-912): broccoli-sprout capsules and powders are
+  concentrated Nrf2 activators, i.e. antioxidant inducers. Oncology guidance (ASCO, Society
+  for Integrative Oncology) is to avoid concentrated antioxidant supplements during
+  radiotherapy and chemotherapy. Human breast trials are small and short (biomarker changes
+  in breast tissue, no outcome data). During treatment use FOOD: a cooked crucifer daily, raw
+  radish or mustard sprouts, and either chop the crucifer 30-40 minutes before cooking
+  (sulforaphane forms while it sits and survives the heat) or stir a pinch of RAW mustard
+  powder in after cooking (its myrosinase restores the yield). A mustard-seed tadka does
+  not do this: sizzling the seed destroys the enzyme. See cooking adjustment
+  raw-mustard-on-cooked-crucifers. After treatment ends, a supplement is a question for the
+  oncologist, and a separate one if the client is on tamoxifen.
 evidence_tier: strong
 linked_to_topics:
 - estrogen-dominance
@@ -82,16 +94,26 @@ sources:
   quote: Clinically, broccoli sprouts (70 g/day; containing 420 mmol of SF precursor) for 8 weeks
     decreased levels of urease (urea breath test and H. pylori stool antigen, biomarkers of H. pylori
     colonization) and serum pepsinogens I and II (biomarkers of gastric inflammation).
-version: 6
+version: 7
 status: active
-updated_at: '2026-10-07'
+updated_at: '2026-12-18'
 updated_by: shivani
 contraindications:
-  conditions: []
-  medications: []
+  conditions:
+  - Active cancer during radiotherapy or chemotherapy — concentrated sulforaphane switches on the
+    cell's own antioxidant defences (Nrf2) and may protect cancer cells from treatment; capsules and
+    sprout powders wait until treatment ends and the oncologist agrees. Crucifers and home-grown
+    sprouts as FOOD are fine
+  medications:
+  - Tamoxifen — sulforaphane induces the phase 2 enzymes that clear tamoxifen's active forms; no human
+    data, so supplements only with the oncologist's agreement (food amounts are fine)
   life_stages: []
 interactions:
-  with_medications: []
+  with_medications:
+  - medication: tamoxifen
+    type: monitor
+    reason: Induces glucuronidation / sulfation enzymes that clear endoxifen and 4-OH-tamoxifen;
+      no human data. Supplement doses only with the oncologist's agreement; food is fine.
   with_supplements: []
   with_foods: []
 aliases:

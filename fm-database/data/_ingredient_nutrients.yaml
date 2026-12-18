@@ -2132,6 +2132,38 @@ corn:
     g_per_cup: 145
     g_per_piece: 90
     g_per_leaf: null
+maize-flour:
+  category: grain
+  basis: dry
+  aliases:
+  - maize flour
+  - maize (corn) flour
+  - maize (corn) flour, makki
+  - makki
+  - makki atta
+  - makki ka atta
+  - cornmeal
+  - corn flour (makki)
+  per_100g:
+    kcal: 362
+    protein_g: 8.1
+    carbs_g: 76.9
+    fat_g: 3.6
+    fibre_g: 7.3
+    iron_mg: 3.5
+    calcium_mg: 6
+    magnesium_mg: 127
+    zinc_mg: 1.8
+    potassium_mg: 287
+    folate_ug: 25
+    b12_ug: 0
+    vit_d_ug: 0
+    vit_c_mg: 0
+    omega3_mg: 30
+  density:
+    g_per_cup: 122
+    g_per_piece: null
+    g_per_leaf: null
 corn-tortilla:
   category: grain
   basis: as_consumed

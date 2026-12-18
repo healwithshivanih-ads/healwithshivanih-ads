@@ -172,9 +172,9 @@ sources:
   location: Chapter 9 — Balancing Your Sulfur
   quote: Cut back on any sulfur-based supplements you're taking, such as MSM (methylsulfonylmethane)
     or NAC (N-acetyl cysteine).
-version: 12
+version: 13
 status: active
-updated_at: '2026-10-07'
+updated_at: '2026-12-18'
 updated_by: shivani
 pregnancy_safety: caution
 lactation_safety: caution
@@ -187,7 +187,10 @@ aliases:
 - n-acetyl-cysteine
 - acetylcysteine
 contraindications:
-  conditions: []
+  conditions:
+  - Active cancer during radiotherapy or chemotherapy — a concentrated antioxidant (glutathione
+    precursor) may protect cancer cells from the oxidative damage the treatment relies on; avoid
+    from surgery until treatment ends, and after that only with the oncologist's agreement
   medications:
   - Nitroglycerin / nitrates — NAC potentiates nitrate vasodilation; risk of severe hypotension
     and headache

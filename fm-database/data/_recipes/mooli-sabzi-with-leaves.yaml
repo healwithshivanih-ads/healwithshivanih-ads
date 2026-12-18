@@ -1,0 +1,163 @@
+slug: mooli-sabzi-with-leaves
+name: Mooli sabzi with its leaves
+meal_type:
+- lunch
+- dinner
+diet:
+- vegetarian
+- vegan
+- gluten_free
+region: Indian
+seasons:
+- winter
+balances_dosha:
+- kapha
+- vata
+rasa:
+- pungent
+- bitter
+main_ingredients:
+- radish
+- radish leaves
+- onion
+- turmeric
+- mustard powder
+contains_allergens:
+- mustard
+ingredients:
+- item: radish (mooli), peeled and diced small
+  qty: '2'
+  unit: piece
+- item: radish leaves, washed and chopped
+  qty: '2'
+  unit: cup
+- item: mustard oil
+  qty: '2'
+  unit: tsp
+- item: ajwain (carom seeds)
+  qty: '0.5'
+  unit: tsp
+- item: hing (asafoetida)
+  qty: 1 pinch
+  unit: ''
+- item: onion, finely chopped
+  qty: '1'
+  unit: piece
+- item: green chilli, chopped
+  qty: '1'
+  unit: piece
+- item: turmeric
+  qty: '0.5'
+  unit: tsp
+- item: coriander powder
+  qty: '1'
+  unit: tsp
+- item: salt
+  qty: to taste
+  unit: ''
+- item: raw mustard powder (rai powder)
+  qty: '0.5'
+  unit: tsp
+- item: lemon juice
+  qty: '1'
+  unit: tsp
+steps:
+- 'Chop the radish and its leaves and leave them on the board for 30–40 minutes before
+  cooking: cut radish makes its active compound while it sits, and that part survives
+  the heat.'
+- Warm the oil, add ajwain and hing, then soften the onion and green chilli.
+- Add the diced radish with turmeric, coriander powder and salt. Cover and cook on
+  low for 8 minutes; the radish gives its own water.
+- Add the chopped leaves and cook uncovered for 4–5 minutes until the leaves wilt
+  and the sabzi is dry.
+- 'Off the heat, let it cool for a minute, then stir in the raw mustard powder (rai
+  powder). Do not cook it: heat kills the enzyme in mustard that turns the vegetable''s
+  goodness into its active form.'
+- Finish with lemon juice.
+servings: '2'
+prep_time_min: 10
+cook_time_min: 15
+approx_kcal_per_serving: 99
+protein_g: 2.2
+good_for:
+- estrogen-metabolism
+- bone-health
+- hypertension
+- detoxification
+one_line: Winter mooli and its leaves, cooked dry with ajwain and finished with raw
+  mustard.
+headnote: 'The leaves are the best part: they carry more calcium than the root. The
+  ajwain keeps radish from causing gas, and the pinch of raw mustard at the end brings
+  back what cooking takes away.'
+sources:
+- id: shivani-hari-original
+  location: Mooli sabzi with its leaves
+aggravates_dosha: []
+kcal_is_estimate: true
+attribution:
+  author: Shivani Hari
+  source_id: shivani-hari-original
+version: 1
+kitchen_tested: false
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
+nutrients_per_serving:
+  kcal: 99.4
+  protein_g: 2.2
+  carbs_g: 11.9
+  fat_g: 5.5
+  fibre_g: 4.0
+  iron_mg: 1.6
+  calcium_mg: 69.1
+  magnesium_mg: 29.6
+  zinc_mg: 0.7
+  potassium_mg: 436
+  folate_ug: 44.9
+  b12_ug: 0.0
+  vit_d_ug: 0.0
+  vit_c_mg: 27.1
+  omega3_mg: 49.8
+nutrient_coverage_pct: 100.0
+rich_in:
+- vitamin-c
+nutrient_basis: ingredient_table_v1
+nutrients_computed_at: '2026-12-18'
+nutrient_lines:
+- i: 0
+  key: radish
+  g: 20.0
+- i: 1
+  key: radish
+  g: 232.0
+- i: 2
+  key: sunflower-oil
+  g: 9.083333333333334
+- i: 3
+  key: ajwain
+  g: 1.0416666666666667
+- i: 4
+  key: asafoetida
+  g: 1.0
+- i: 5
+  key: onion
+  g: 110.0
+- i: 6
+  key: green-chilli
+  g: 5.0
+- i: 7
+  key: turmeric
+  g: 1.5625
+- i: 8
+  key: coriander-powder
+  g: 2.5
+- i: 9
+  key: salt
+  g: 0.0
+- i: 10
+  key: mustard-seeds
+  g: 2.0833333333333335
+- i: 11
+  key: lemon-juice
+  g: 5.083333333333333
+nutrient_servings: 2.0

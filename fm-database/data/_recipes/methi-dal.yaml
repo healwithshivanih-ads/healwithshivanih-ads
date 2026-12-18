@@ -1,0 +1,161 @@
+slug: methi-dal
+name: Methi dal
+meal_type:
+- lunch
+- dinner
+diet:
+- vegetarian
+- vegan
+- gluten_free
+region: Indian
+seasons:
+- winter
+- autumn
+balances_dosha:
+- kapha
+- vata
+rasa:
+- bitter
+- sweet
+main_ingredients:
+- toor dal
+- fenugreek leaves
+- tomato
+- garlic
+- cumin
+contains_allergens: []
+ingredients:
+- item: toor dal, washed
+  qty: '0.5'
+  unit: cup
+- item: fresh methi (fenugreek) leaves, chopped
+  qty: '1.5'
+  unit: cup
+- item: tomato, chopped
+  qty: '1'
+  unit: piece
+- item: turmeric
+  qty: '0.5'
+  unit: tsp
+- item: water
+  qty: '2.5'
+  unit: cup
+- item: ghee or oil
+  qty: '1'
+  unit: tsp
+- item: cumin seeds
+  qty: '0.5'
+  unit: tsp
+- item: garlic, sliced
+  qty: '3'
+  unit: piece
+- item: hing (asafoetida)
+  qty: 1 pinch
+  unit: ''
+- item: red chilli powder
+  qty: '0.25'
+  unit: tsp
+- item: salt
+  qty: to taste
+  unit: ''
+- item: lemon juice
+  qty: '1'
+  unit: tsp
+steps:
+- Pressure-cook the toor dal with turmeric and water for 3 whistles, then whisk smooth.
+- Heat the ghee, crackle the cumin, add garlic and hing and cook until the garlic
+  is just golden.
+- Add the tomato and cook until soft, then add the methi leaves and cook for 3–4 minutes
+  until they wilt.
+- Pour in the dal, add salt and red chilli powder, and simmer for 5 minutes.
+- Finish with lemon juice.
+servings: '2'
+prep_time_min: 10
+cook_time_min: 25
+approx_kcal_per_serving: 220
+protein_g: 12.9
+good_for:
+- hypertension
+- bone-health
+- blood-sugar-regulation
+one_line: Everyday toor dal with a big handful of fresh methi leaves.
+headnote: Fresh methi brings iron, calcium and potassium and a pleasant bitterness
+  that the lemon softens.
+sources:
+- id: shivani-hari-original
+  location: Methi dal
+aggravates_dosha: []
+kcal_is_estimate: true
+attribution:
+  author: Shivani Hari
+  source_id: shivani-hari-original
+version: 1
+kitchen_tested: false
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
+nutrients_per_serving:
+  kcal: 220
+  protein_g: 12.9
+  carbs_g: 35.9
+  fat_g: 3.7
+  fibre_g: 7.1
+  iron_mg: 4.9
+  calcium_mg: 132
+  magnesium_mg: 73.2
+  zinc_mg: 1.7
+  potassium_mg: 813
+  folate_ug: 99.9
+  b12_ug: 0.0
+  vit_d_ug: 0.0
+  vit_c_mg: 22.0
+  omega3_mg: 98.1
+nutrient_coverage_pct: 100.0
+rich_in:
+- protein
+- fibre
+- iron
+- magnesium
+- potassium
+- folate
+- vitamin-c
+nutrient_basis: ingredient_table_v1
+nutrients_computed_at: '2026-12-18'
+nutrient_lines:
+- i: 0
+  key: toor-dal
+  g: 100.0
+- i: 1
+  key: methi-leaves
+  g: 52.5
+- i: 2
+  key: tomato
+  g: 100.0
+- i: 3
+  key: turmeric
+  g: 1.5625
+- i: 4
+  key: water
+  g: 0.0
+- i: 5
+  key: ghee
+  g: 4.541666666666667
+- i: 6
+  key: cumin-seeds
+  g: 1.0416666666666667
+- i: 7
+  key: garlic
+  g: 9.0
+- i: 8
+  key: asafoetida
+  g: 1.0
+- i: 9
+  key: chilli-powder
+  g: 0.625
+- i: 10
+  key: salt
+  g: 0.0
+- i: 11
+  key: lemon-juice
+  g: 5.083333333333333
+nutrient_servings: 2.0
