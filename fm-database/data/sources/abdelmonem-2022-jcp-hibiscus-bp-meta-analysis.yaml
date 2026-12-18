@@ -1,0 +1,21 @@
+id: abdelmonem-2022-jcp-hibiscus-bp-meta-analysis
+title: 'Efficacy of Hibiscus sabdariffa on Reducing Blood Pressure in Patients With Mild-to-Moderate Hypertension:
+  A Systematic Review and Meta-Analysis of Published Randomized Controlled Trials'
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Abdelmonem M
+- Ebada MA
+- Diab S
+- Ahmed MM
+year: 2022
+publisher: Journal of Cardiovascular Pharmacology 2022;79(1):e64-e74
+url: https://pubmed.ncbi.nlm.nih.gov/34694241/
+doi: 10.1097/FJC.0000000000001161
+notes: PMID 34694241. Abstract checked 2026-12-18. 13 RCTs, 1205 people. vs placebo SBP -6.7, DBP -4.4
+  mmHg in mild-moderate hypertension; not significant when hypertension came with metabolic syndrome;
+  not better than BP drugs.
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

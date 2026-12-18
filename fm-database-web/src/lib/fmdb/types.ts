@@ -134,6 +134,8 @@ export interface CookingAdjustment extends BaseEntity {
   cautions?: string[];
   linked_to_topics?: string[];
   linked_to_mechanisms?: string[];
+  /** Where a client can buy what the swap needs; shown on their kitchen card. */
+  buy_links?: { label: string; url: string; note?: string }[];
 }
 
 export interface HomeRemedy extends BaseEntity {

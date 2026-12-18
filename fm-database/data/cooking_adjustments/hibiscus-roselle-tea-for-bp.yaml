@@ -1,0 +1,47 @@
+slug: hibiscus-roselle-tea-for-bp
+display_name: Roselle (lal ambadi / gongura flower) tea for BP
+aliases:
+- hibiscus-sabdariffa-tea
+- roselle-tea
+- sour-tea
+category: other
+summary: Hibiscus sabdariffa - roselle, the plant whose leaves are gongura and whose red calyces are sold
+  as lal ambadi or 'sorrel' - is rich in anthocyanins, which inhibit ACE (the same enzyme many BP medicines
+  block) and act as a mild diuretic. In 13 trials (1205 people) with mild-to-moderate hypertension it
+  lowered BP by 6.7/4.4 mmHg against placebo. It was not better than BP medicines, and did not work when
+  hypertension came with metabolic syndrome.
+benefits:
+- a meaningful BP drop in mild-to-moderate hypertension without metabolic syndrome
+- a caffeine-free hot or cold drink
+swap_from:
+- sweetened tea or coffee in the afternoon
+how_to_use: Steep 1-2 tsp dried roselle calyces (or 1 tea bag of pure Hibiscus sabdariffa, not the ornamental
+  gudhal/China rose) in a cup of just-boiled water for 10 minutes; 1-2 cups a day, no sugar. Check BP
+  at home after 4 weeks.
+cautions:
+- 'on BP medicines: adds to them - check for dizziness and tell the doctor; reported to change hydrochlorothiazide
+  levels'
+- not in pregnancy
+- 'sour and acidic: can bother reflux and tooth enamel; rinse after'
+- it is NOT the ornamental red gudhal (Hibiscus rosa-sinensis) flower
+linked_to_topics:
+- hypertension
+- essential-hypertension
+- blood-pressure-management
+- prehypertension
+linked_to_mechanisms:
+- sodium-volume-retention
+- endothelial-dysfunction
+sources:
+- id: abdelmonem-2022-jcp-hibiscus-bp-meta-analysis
+  location: Results
+buy_links:
+- label: Bio Basics organic dried roselle calyx (ambadi), 100 g
+  url: https://www.biobasics.org/products/organic-dried-roselle-calyx
+  note: Hibiscus sabdariffa calyces, shade-dried, no additives. Avoid 'hibiscus' teas that are rosa-sinensis
+    (gudhal).
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

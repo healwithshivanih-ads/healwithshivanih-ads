@@ -1,0 +1,30 @@
+slug: green-chilli-capsaicin-small-thermogenic-effect
+display_name: 'Green chilli in food: a small boost to calorie burn'
+aliases:
+- capsaicin-thermogenesis
+- chilli-for-weight
+category: other
+summary: Capsaicin, the heat in chillies, acts on the TRPV1 receptor and slightly raises energy expenditure
+  and fat burning. A meta-analysis found about 70 kcal a day more burned in people with a BMI over 25
+  and no effect below 25. It is a small helper, never a strategy.
+benefits:
+- a small rise in calorie burn and fat use in overweight people
+- may slightly reduce appetite
+swap_from: []
+how_to_use: Keep fresh green chilli in sabzi, dal and chutney as the client tolerates. No need for capsules.
+cautions:
+- not for reflux, hiatal hernia, gastritis, ulcers, IBS-D or haemorrhoid flares
+- never present it as a weight-loss method on its own
+linked_to_topics:
+- visceral-adiposity
+- midlife-weight-gain
+linked_to_mechanisms:
+- hunger-satiety-signaling
+sources:
+- id: zsiboras-2018-crfsn-capsaicin-meta-analysis
+  location: Results
+evidence_tier: plausible_emerging
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

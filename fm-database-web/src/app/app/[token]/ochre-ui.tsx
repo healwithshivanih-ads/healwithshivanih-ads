@@ -245,7 +245,11 @@ export function Tile({
   );
 }
 
-export function Accordion({ items }: { items: { t?: string; q?: string; b?: string; a?: string }[] }) {
+export function Accordion({
+  items,
+}: {
+  items: { t?: string; q?: string; b?: string; a?: string; links?: { label: string; url: string }[] }[];
+}) {
   const [open, setOpen] = useState(-1);
   return (
     <div className="card" style={{ overflow: "hidden" }}>
@@ -260,6 +264,15 @@ export function Accordion({ items }: { items: { t?: string; q?: string; b?: stri
           <div className={"acc-body" + (open === i ? " open" : "")}>
             <div>
               <p>{it.b ?? it.a}</p>
+              {it.links && it.links.length > 0 && (
+                <p>
+                  {it.links.map((l, j) => (
+                    <a key={j} href={l.url} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
+                      Where to buy: {l.label} ↗
+                    </a>
+                  ))}
+                </p>
+              )}
             </div>
           </div>
         </div>

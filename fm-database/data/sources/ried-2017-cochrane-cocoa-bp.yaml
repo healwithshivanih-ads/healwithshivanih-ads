@@ -1,0 +1,19 @@
+id: ried-2017-cochrane-cocoa-bp
+title: Effect of cocoa on blood pressure
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Ried K
+- Fakler P
+- Stocks NP
+year: 2017
+publisher: Cochrane Database of Systematic Reviews 2017;4:CD008893
+url: https://pubmed.ncbi.nlm.nih.gov/28439881/
+doi: 10.1002/14651858.CD008893.pub3
+notes: 'PMID 28439881. Abstract checked 2026-12-18. 35 trials, 1804 mainly healthy people, mean 670 mg
+  flavanols/day for 2-18 weeks: BP -1.8/-1.8 mmHg overall; about -4 mmHg systolic in hypertensives, none
+  in normotensives. Moderate quality; some industry bias.'
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

@@ -1,0 +1,39 @@
+slug: oats-intact-not-instant
+display_name: 'Oats: whole rolled or bran, never instant'
+aliases:
+- oat-beta-glucan-molecular-weight
+- instant-oats-swap
+category: food_prep
+summary: Oat beta-glucan lowers the sugar spike by making the gut contents thick, so starch is absorbed
+  slowly. Across 103 trial comparisons it cut post-meal glucose by 23% and insulin by 22%, in people with
+  and without diabetes - but only when the beta-glucan molecules were large (over 300 kg/mol). Heavy processing
+  (instant oats, quick-cook flakes, long boiling) breaks them down and the effect goes.
+benefits:
+- lower glucose and insulin from the meal the oats are added to
+- more soluble fibre, which also lowers LDL
+swap_from:
+- instant and quick-cook oats
+- flavoured oat packets
+how_to_use: Buy whole rolled oats or oat bran. Grind and mix 2-3 tbsp into roti or paratha dough, cheela
+  or dosa batter, or tikki mixtures. Cook briefly rather than boiling for long. More grams of beta-glucan
+  means more effect.
+cautions:
+- 'oats are often cross-contaminated with wheat: use certified gluten-free for coeliac clients'
+- add gradually if bloating
+linked_to_topics:
+- insulin-resistance
+- prediabetes
+- type-2-diabetes
+- blood-sugar-regulation
+- metabolic-syndrome
+linked_to_mechanisms:
+- postprandial-glucose-spike
+- glycemic-load-reduction
+sources:
+- id: zurbau-2021-ejcn-oat-beta-glucan-meta-analysis
+  location: Results
+evidence_tier: strong
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

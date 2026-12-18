@@ -1,0 +1,21 @@
+id: zurbau-2021-ejcn-oat-beta-glucan-meta-analysis
+title: 'The effect of oat beta-glucan on postprandial blood glucose and insulin responses: a systematic
+  review and meta-analysis'
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Zurbau A
+- Noronha JC
+- Khan TA
+- Wolever TMS
+year: 2021
+publisher: European Journal of Clinical Nutrition 2021;75(11):1540-1554
+url: https://pubmed.ncbi.nlm.nih.gov/33608654/
+doi: 10.1038/s41430-021-00875-9
+notes: PMID 33608654. Abstract checked 2026-12-18. 103 trial comparisons. Oat beta-glucan with a carbohydrate
+  meal cut glucose iAUC 23% and insulin 22%; dose-dependent; only molecular weight >300 kg/mol worked.
+  High certainty. Same in people with and without diabetes.
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

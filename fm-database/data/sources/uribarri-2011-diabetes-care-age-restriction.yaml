@@ -1,0 +1,21 @@
+id: uribarri-2011-diabetes-care-age-restriction
+title: 'Restriction of advanced glycation end products improves insulin resistance in human type 2 diabetes:
+  potential role of AGER1 and SIRT1'
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Uribarri J
+- Cai W
+- Ramdas M
+- Vlassara H
+year: 2011
+publisher: Diabetes Care 2011;34(7):1610-1616
+url: https://pubmed.ncbi.nlm.nih.gov/21709297/
+doi: 10.2337/dc11-0091
+notes: 'PMID 21709297. Abstract checked 2026-12-18. RCT, 18 T2D + 18 healthy, 4 months isocaloric low-AGE
+  (<10 Eq/day) vs standard diet. In T2D: insulin, HOMA, leptin, TNF-alpha, serum AGEs and 8-isoprostanes
+  fell; adiponectin rose; AGER1 and SIRT1 normalised. Small.'
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani

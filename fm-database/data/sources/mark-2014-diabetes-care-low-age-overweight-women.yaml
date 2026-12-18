@@ -1,0 +1,21 @@
+id: mark-2014-diabetes-care-low-age-overweight-women
+title: Consumption of a diet low in advanced glycation end products for 4 weeks improves insulin sensitivity
+  in overweight women
+source_type: peer_reviewed_paper
+quality: high
+authors:
+- Mark AB
+- Poulsen MW
+- Andersen S
+- Bügel SG
+year: 2014
+publisher: Diabetes Care 2014;37(1):88-95
+url: https://pubmed.ncbi.nlm.nih.gov/23959566/
+doi: 10.2337/dc13-0842
+notes: PMID 23959566. Abstract checked 2026-12-18. RCT, 74 overweight women, 4 weeks high- vs low-AGE
+  cooking methods. Low-AGE lowered urinary AGEs, fasting insulin and HOMA-IR (after adjusting for anthropometric
+  change).
+version: 1
+status: active
+updated_at: '2026-12-18'
+updated_by: Shivani
