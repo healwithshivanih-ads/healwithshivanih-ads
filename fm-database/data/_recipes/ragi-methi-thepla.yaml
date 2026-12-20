@@ -87,6 +87,13 @@ good_for:
 one_line: Soft methi thepla made half with ragi, with til and flax in the dough.
 headnote: Ragi is the grain richest in calcium, and til adds more. Theplas keep for
   a day, so they work for travel and long hospital days.
+image:
+  file: images/web/ragi-methi-thepla.jpg
+  credit: web reference (auto-sourced)
+  source_url: https://upload.wikimedia.org/wikipedia/commons/1/14/Roti_machine_and_rotis_at_an_Indian-American_grocery_store.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
+  rights_status: web_reference_uncleared
+  note: auto-sourced + cropped for internal-app reference; replace with
+    licensed or original photo before any external/commercial use
 sources:
 - id: shivani-hari-original
   location: Ragi-methi thepla
