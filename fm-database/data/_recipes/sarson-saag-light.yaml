@@ -88,6 +88,13 @@ one_line: Punjabi winter greens with a light mustard-oil tadka and no butter on 
 headnote: Sarson saag is one of the best calcium and folate dishes of winter. Made
   without the white butter it is light enough for anyone avoiding heavy fat. Have
   it with jowar or ragi roti.
+image:
+  file: images/web/sarson-saag-light.jpg
+  credit: web reference (auto-sourced)
+  source_url: https://upload.wikimedia.org/wikipedia/commons/4/49/Makki_Di_Roti.JPG
+  rights_status: web_reference_uncleared
+  note: auto-sourced + cropped for internal-app reference; replace with
+    licensed or original photo before any external/commercial use
 sources:
 - id: shivani-hari-original
   location: Sarson saag (light)
