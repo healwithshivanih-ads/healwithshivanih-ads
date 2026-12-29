@@ -7,6 +7,7 @@
  */
 
 import type { AppWeekMenu, WeekMenuSlot } from "@/lib/fmdb/client-app";
+import { shortDateLabel, type MenuDay } from "@/lib/fmdb/menu-dates";
 
 export interface SqDay {
   /** "Today", or "Sun 22 Nov" / "Sun" */
@@ -24,8 +25,35 @@ export interface SqDay {
  *  next, so a client can plan and swap next week's meals and shop for them.
  *  Before the plan starts there is no "today": the row starts on the plan's
  *  first day and stays put until the start date (coach, 7 Dec 2026). */
-export function upcomingDays(menus: AppWeekMenu[], max = 14, notStarted = false): SqDay[] {
+export function upcomingDays(
+  menus: AppWeekMenu[],
+  max = 14,
+  notStarted = false,
+  menuDays?: readonly MenuDay[] | null,
+): SqDay[] {
   const out: SqDay[] = [];
+  // The dated list (menu-dates.ts) is the rule: each date on the menu cell
+  // Today shows for it. A Friday start's plan week runs Fri..Thu, so walking
+  // the stored Mon..Sun weeks would show next week's Monday (cl-911).
+  if (menuDays?.length) {
+    for (const md of menuDays) {
+      if (out.length >= max) break;
+      const w = menus.find((m) => m.week === md.week);
+      const d = w?.days[md.di];
+      if (!w || !d || d.slots.length === 0) continue;
+      const isToday = !notStarted && out.length === 0 && md === menuDays[0];
+      const date = d.dateLabel ?? shortDateLabel(md.ymd);
+      out.push({
+        label: isToday ? "Today" : `${d.dow} ${date}`,
+        chip: isToday ? "Today" : `${d.dow} ${date.split(" ")[0]}`,
+        isToday,
+        week: w.week,
+        dow: d.dow,
+        slots: d.slots,
+      });
+    }
+    return out;
+  }
   const start = notStarted ? (menus.length ? 0 : -1) : menus.findIndex((w) => w.current);
   if (start < 0) return out;
   for (let wi = start; wi < menus.length && out.length < max; wi++) {

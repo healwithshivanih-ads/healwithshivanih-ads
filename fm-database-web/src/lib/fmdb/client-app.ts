@@ -90,7 +90,7 @@ import { shows } from "@/lib/fmdb/app-surfaces";
 import { resolveAppMode, resolveFinalStretch, GRACE_DAYS, REVIEW_LEAD_DAYS, SHORT_PLAN_MAX_WEEKS, type AppMode, type AppModePlan } from "@/lib/fmdb/app-mode";
 import { parseAppShell } from "@/lib/fmdb/app-shell";
 import { loadTickRows } from "@/lib/fmdb/daily-ticks";
-import { fallbackWeekFor } from "@/lib/fmdb/menu-weeks";
+import { menuDaysFrom, pickMenuCell, type MenuDay } from "@/lib/fmdb/menu-dates";
 import { dedupeRecipePack } from "@/lib/fmdb/recipe-pack-dedup";
 import { MAINTENANCE_PRICING, latestPaidMaintenanceThrough } from "@/lib/fmdb/maintenance-orders";
 import { hasLiveSubscription } from "@/lib/fmdb/maintenance-subscription";
@@ -1477,6 +1477,11 @@ export interface ClientAppData {
   /** full-week menu grid(s) for the current fortnight — drives the
    *  "This week's menu" view + grocery shopping window */
   weekMenus: AppWeekMenu[];
+  /** Today (or the start date, before the plan starts) and the next 13
+   *  dates, each with the menu cell it shows (menu-dates.ts). Every surface
+   *  that lists days by date reads this, so a date shows the same meals on
+   *  Today, the day row and the print. */
+  menuDays?: MenuDay[];
   /** hybrid/principle plans carry ONE illustrative week — label it
    *  "Sample menu" (mix-and-match), never "This week's menu" */
   menuIsSample: boolean;
@@ -4121,6 +4126,7 @@ async function buildDiscoveryAppData(
     weekStrip: [],
     meals: [],
     weekMenus: [],
+    menuDays: [],
     menuIsSample: false,
     recipePack: [],
     grocery: null,
@@ -4446,9 +4452,10 @@ export async function loadClientAppData(
   // and the coach's strip cannot drift the way the recheck date once did.
   // (Travel/illness pauses freeze the counter — she resumes at the same week on
   // return — which the helper handles the same way it extends the recheck.)
+  const tenurePlans = [plan as unknown as TenurePlanLike, ...(await priorPlansForClient(clientId))];
   const tenure = buildTenure(
     plan as unknown as TenurePlanLike,
-    [plan as unknown as TenurePlanLike, ...(await priorPlansForClient(clientId))],
+    tenurePlans,
     refUTC.toISOString().slice(0, 10),
     { overrides: travelOverrides, weightLossEnabled },
   );
@@ -4490,32 +4497,27 @@ export async function loadClientAppData(
 
   const sampleWeekNote = "";
 
-  // Pick today's column: REAL DATE match first (format-B tables carry dates
-  // per day, e.g. "Mon 8 Jun"); otherwise weekday within the rotation week.
-  const todayLabel = `${refUTC.getUTCDate()} ${refUTC.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}`;
-  let table = undefined as WeekTable | undefined;
-  let colIdx = (todayDow + 6) % 7; // table columns are Mon..Sun
-  for (const t of weekTables) {
-    const di = (t.dayDates ?? []).findIndex((d) => d && d.toLowerCase() === todayLabel.toLowerCase());
-    if (di >= 0) {
-      table = t;
-      colIdx = di;
-      break;
-    }
-  }
-  // Weekly cadence (2026-06-12): approved weeks carry ABSOLUTE week numbers
-  // — prefer the table for the client's actual plan week before falling
-  // back to the legacy fortnight rotation.
-  if (!table) table = weekTables.find((t) => t.week === week);
-  if (!table) {
-    // No menu for this exact week (client frozen past her last approval, or a
-    // successor plan still carrying its predecessor's weeks): stay on the most
-    // recent loaded week. This replaced a fortnight rotation that, now every
-    // approved week stays live (menu-weeks.ts), would have sent a client on
-    // week 6 with weeks 1–5 loaded back to week 1.
-    const fb = fallbackWeekFor(weekTables.map((t) => t.week), week);
-    table = weekTables.find((t) => t.week === fb) ?? weekTables[weekTables.length - 1];
-  }
+  // Pick today's column (menu-dates.ts — the one rule every surface uses):
+  // REAL DATE match first (format-B tables carry dates per day), else the
+  // weekday column of the client's plan week, else the nearest loaded week
+  // before it (client frozen past her last approval, or a successor plan
+  // still carrying its predecessor's weeks).
+  const planWeekOn = (ymd: string): number =>
+    startDate
+      ? buildTenure(
+          plan as unknown as TenurePlanLike,
+          tenurePlans,
+          ymd,
+          { overrides: travelOverrides, weightLossEnabled },
+        ).weekOfPhase
+      : 1;
+  const todayCell = pickMenuCell(weekTables, refUTC, week);
+  const table: WeekTable | undefined = todayCell ? weekTables[todayCell.index] : undefined;
+  const colIdx = todayCell ? todayCell.di : (todayDow + 6) % 7; // table columns are Mon..Sun
+  // Today and the next 13 dates, each with the cell it shows. The day row,
+  // the "next 7 days" print and the recipes attached below all walk THIS list,
+  // never the stored Mon..Sun weeks: a Friday start's plan week runs Fri..Thu.
+  const menuDays: MenuDay[] = menuDaysFrom(weekTables, refUTC, planWeekOn, 14);
   // The client's own swaps (menu-swaps.ts): a day's meal they swapped for
   // another meal on their plan reads as the swapped-in meal everywhere that
   // day is shown — Today, the day row, its "You need", the shopping list and
@@ -4694,23 +4696,23 @@ export async function loadClientAppData(
     })),
   }));
 
-  // Recipes for the day row: today and the next six days, in menu order
-  // (current week from today, then the weeks after it). The print page asks
-  // for every day of every week instead.
+  // Recipes for the day row: today and the next thirteen dates (menuDays),
+  // so a client can plan (and swap) next week's meals too. The print page
+  // asks for every day of every week instead.
   {
-    const all = !!opts?.allRecipes;
-    const start = all ? 0 : weekMenus.findIndex((w) => w.current);
-    // Two weeks, so a client can plan (and swap) next week's meals too.
-    let left = all ? Number.POSITIVE_INFINITY : 14;
-    for (let wi = Math.max(0, start); wi < weekMenus.length && left > 0; wi++) {
-      const days = weekMenus[wi].days;
-      const from = !all && wi === start ? Math.max(0, days.findIndex((d) => d.today)) : 0;
-      for (let di = from; di < days.length && left > 0; di++, left--) {
-        for (const slot of days[di].slots) {
-          const recipe = slotRecipeFor(slot.dish);
-          if (recipe) slot.recipe = recipe;
-        }
+    const attach = (wi: number, di: number) => {
+      const day = weekMenus[wi]?.days[di];
+      if (!day) return;
+      for (const slot of day.slots) {
+        if (slot.recipe) continue;
+        const recipe = slotRecipeFor(slot.dish);
+        if (recipe) slot.recipe = recipe;
       }
+    };
+    if (opts?.allRecipes) {
+      weekMenus.forEach((w, wi) => w.days.forEach((_, di) => attach(wi, di)));
+    } else {
+      for (const md of menuDays) attach(weekMenus.findIndex((w) => w.week === md.week), md.di);
     }
     // A swapped-in meal always carries its recipe, whichever week it is in:
     // the shopping list lists what it needs.
@@ -6961,6 +6963,7 @@ export async function loadClientAppData(
     meals: shows(appMode, "menu") ? meals : [],
     mealExtra: shows(appMode, "menu") ? mealExtra : {},
     weekMenus: shows(appMode, "menu") ? weekMenus : [],
+    menuDays: shows(appMode, "menu") ? menuDays : [],
     menuIsSample,
     recipePack,
     // Maintenance has no shopping list (coach, 8 Dec 2026): stage table.

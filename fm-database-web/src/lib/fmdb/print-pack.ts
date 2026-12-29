@@ -10,6 +10,7 @@
  * the phone shows. Pure: no I/O, so it is unit-tested directly.
  */
 import type { AppGrocery, AppWeekMenu, GroceryItem } from "./client-app";
+import { shortDateLabel, type MenuDay } from "./menu-dates";
 
 export type PrintSection = "menu" | "recipes" | "grocery";
 export const PRINT_SECTIONS: readonly PrintSection[] = ["menu", "recipes", "grocery"];
@@ -98,15 +99,30 @@ export function swappedMeals(weekMenus: AppWeekMenu[], weeks: readonly number[])
 }
 
 /** The days to print. With a menu week asked for (`?week=2`), every day of
- *  that week. Otherwise the seven days the app attaches recipes to: from today
- *  in the current week (or that week's first day, before the plan has
- *  started), running on into the following weeks. Mirrors client-app.ts. */
-export function printDays(weekMenus: AppWeekMenu[], week?: number | null): { wi: number; di: number }[] {
-  const out: { wi: number; di: number }[] = [];
+ *  that week. Otherwise the next seven DATES the app lists (`menuDays`, from
+ *  menu-dates.ts): today, or the start date before the plan starts, and the
+ *  six dates after it, each on the menu cell the app shows for that date. A
+ *  plan week runs from the client's own start day, so a Friday start prints
+ *  Fri..Thu of the same menu week — never the next week's Monday. */
+export function printDays(
+  weekMenus: AppWeekMenu[],
+  week?: number | null,
+  menuDays?: readonly MenuDay[] | null,
+): { wi: number; di: number; ymd?: string }[] {
   if (week != null) {
     const wi = weekMenus.findIndex((w) => w.week === week);
     if (wi >= 0) return weekMenus[wi].days.map((_, di) => ({ wi, di }));
   }
+  const out: { wi: number; di: number; ymd?: string }[] = [];
+  if (menuDays?.length) {
+    for (const md of menuDays) {
+      if (out.length >= 7) break;
+      const wi = weekMenus.findIndex((w) => w.week === md.week);
+      if (wi >= 0 && weekMenus[wi].days[md.di]) out.push({ wi, di: md.di, ymd: md.ymd });
+    }
+    return out;
+  }
+  // No dated list (an older payload): the stored weeks from today, in order.
   const start = Math.max(0, weekMenus.findIndex((w) => w.current));
   for (let wi = start; wi < weekMenus.length && out.length < 7; wi++) {
     const days = weekMenus[wi].days;
@@ -123,8 +139,9 @@ export function buildPrintPack(
   weekMenus: AppWeekMenu[],
   grocery: AppGrocery | null,
   week?: number | null,
+  menuDays?: readonly MenuDay[] | null,
 ): PrintPack {
-  const picked = printDays(weekMenus, week);
+  const picked = printDays(weekMenus, week, menuDays);
   const days: PrintDay[] = [];
   const recipes: PrintRecipe[] = [];
   const seen = new Set<string>();
@@ -135,13 +152,14 @@ export function buildPrintPack(
     recipes.push(r);
   };
 
-  for (const { wi, di } of picked) {
+  for (const { wi, di, ymd } of picked) {
     const wm = weekMenus[wi];
     const day = wm.days[di];
     days.push({
       week: wm.week,
       dow: day.dow,
-      dateLabel: day.dateLabel,
+      // the real date, so a printed Monday can be checked against the app
+      dateLabel: ymd ? shortDateLabel(ymd) : day.dateLabel,
       slots: day.slots.map((s) => ({ slot: s.slot, dish: s.dish })),
     });
     for (const s of day.slots) {
