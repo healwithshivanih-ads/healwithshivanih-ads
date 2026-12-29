@@ -227,8 +227,8 @@ export default function SqApp({ data, state }: { data: ClientAppData; state: SqS
   // The day row on Today: 0 is today, then the next days; THREE (-1) lists
   // the next three days together.
   const days = useMemo(
-    () => upcomingDays(data.weekMenus ?? [], 14, data.client.notStarted),
-    [data.weekMenus, data.client.notStarted],
+    () => upcomingDays(data.weekMenus ?? [], 14, data.client.notStarted, data.menuDays),
+    [data.weekMenus, data.client.notStarted, data.menuDays],
   );
   // A saved swap changes the menu, the day's "You need" and the shopping
   // list: fetch the app's data again so every screen follows it.

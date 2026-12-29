@@ -218,7 +218,7 @@ export default async function PrintPage({
   }
 
   const week = parseWeek(weekRaw, data.weekMenus);
-  const pack = buildPrintPack(data.weekMenus, data.grocery, week);
+  const pack = buildPrintPack(data.weekMenus, data.grocery, week, data.menuDays);
   const sections = parseSections(show);
   // No `show` yet: ask what to print before showing any of it, so nobody
   // prints all ~15 pages when they wanted the 2-page shopping list (8 Dec 2026).
