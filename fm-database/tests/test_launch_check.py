@@ -166,6 +166,31 @@ def _menu(*dishes, slot="Evening snack"):
 HIGH_BP = {"active_conditions": ["High blood pressure"]}
 
 
+def _cell(dish, recipe=True):
+    s = {"slot": "Breakfast", "dish": dish}
+    if recipe:
+        s["recipe"] = {"title": dish}
+    return {"slots": [s]}
+
+
+def test_next7_follows_the_apps_dated_days_for_a_friday_start(tmp_path):
+    # cl-911, 30 Dec 2026: plan started Friday. Stored weeks run Mon..Sun, so
+    # week 1's Fri-Sun columns are already past on a Wednesday; recipes were
+    # attached only to the cells the next 7 dates actually show.
+    week1 = [_cell(d, recipe=d in ("Wed1", "Thu1")) for d in ("Mon1", "Tue1", "Wed1", "Thu1", "Fri1", "Sat1", "Sun1")]
+    week1[2]["today"] = True
+    week2 = [_cell(d) for d in ("Mon2", "Tue2", "Wed2", "Thu2", "Fri2", "Sat2", "Sun2")]
+    dated = [{"ymd": "2026-12-30", "week": 1, "di": 2}, {"ymd": "2026-12-31", "week": 1, "di": 3}] + [
+        {"ymd": f"2027-01-0{i + 1}", "week": 2, "di": di} for i, di in enumerate((4, 5, 6, 0, 1))]
+    app = app_with(weekMenus=[{"week": 1, "days": week1}, {"week": 2, "days": week2}],
+                   menuDays=dated, recipePack=[{"title": "x"}])
+    ctx = make_ctx(tmp_path, plan={"app_menu": {"weeks": [{"week": 1}, {"week": 2}]}}, app=app)
+    assert statuses(lc.check_menu(ctx), "menu.next7") == ["PASS"]
+    # an old page without menuDays still walks the grid, and so still flags the gap
+    app.pop("menuDays")
+    assert "LOOK" in statuses(lc.check_menu(ctx), "menu.next7")
+
+
 def test_high_bp_salt_in_menu_fails_but_unsalted_and_negated_pass(tmp_path):
     ctx = make_ctx(tmp_path, client=HIGH_BP, plan={"app_menu": _menu(
         "Masala roasted chana (small handful)",

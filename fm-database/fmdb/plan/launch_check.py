@@ -1002,13 +1002,28 @@ def check_menu(ctx: Ctx) -> list[Result]:
             r.append(fail("menu.app_weeks", "the app shows no menu weeks (weekMenus empty)", "loadClientAppData"))
         if ctx.app.get("menuIsSample"):
             r.append(fail("menu.app_weeks", "the app is showing a SAMPLE menu"))
-        # recipes on the next 7 days
-        days = []
-        for w in wm:
-            for d in w.get("days") or []:
-                days.append(d)
-        idx = next((i for i, d in enumerate(days) if d.get("today")), 0)
-        nxt = days[idx:idx + 7]
+        # recipes on the next 7 days. The app's own dated list (menuDays,
+        # menu-dates.ts) says which menu cell each real date shows. Stored weeks
+        # run Mon..Sun but a plan week runs from the start day, so walking the
+        # grid in storage order reads past days as upcoming for a Friday start
+        # (cl-911, 30 Dec 2026: Fri-Sun of week 1 had no recipe because they
+        # were already gone). The grid walk stays as the fallback for old pages.
+        nxt = []
+        for md in ctx.app.get("menuDays") or []:
+            if len(nxt) == 7:
+                break
+            w = next((w for w in wm if w.get("week") == md.get("week")), None)
+            wdays = (w or {}).get("days") or []
+            di = md.get("di")
+            if isinstance(di, int) and 0 <= di < len(wdays):
+                nxt.append(wdays[di])
+        if not nxt:
+            days = []
+            for w in wm:
+                for d in w.get("days") or []:
+                    days.append(d)
+            idx = next((i for i, d in enumerate(days) if d.get("today")), 0)
+            nxt = days[idx:idx + 7]
         slots = [s for d in nxt for s in d.get("slots") or []]
         with_recipe = [s for s in slots if isinstance(s.get("recipe"), dict) and s["recipe"].get("title")]
         if not slots:
