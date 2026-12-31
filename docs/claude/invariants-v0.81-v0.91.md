@@ -565,3 +565,19 @@ transition": `compute_ratios` ran one women's block for everybody.
 - Sumita (cl-912) wrote BP 140/90 on her intake (stored in `measurements`). A lab list written in an ordinary chat went to her four hours later without aldosterone + renin; she had the draw the next morning. The rule existed (6 Dec) but only on the assessment path, and even there "high BP" meant a diagnosis or a hypertension topic: the assessment gate ignored readings, and the launch check read only `bp_systolic`.
 - `fmdb/plan/blood_pressure.py` is the one reader: `bp_readings` (intake `bp_*`, `measurements`, `measurements_log`, `health_snapshots`), `high_bp_reading` (≥ 140 or ≥ 90), `BP_TOPICS` (now including `blood-pressure-management`), `aldo_renin_on_file`. `author_gate._has_high_bp` and `launch_check.implied_conditions` / `check_bp_gate` read it. A measured high reading now also triggers the gate's salt + potassium check.
 - `fm-database-web/scripts/lab-list-check.py <id|name>` (list on stdin or `--list`) is the $0 check for ANY lab list: exit 1 + MUST ADD when a required test is missing (high BP from the record, a BP medicine or a reading → aldosterone + renin with the 9-10 am draw note); LOOK lines list the monitoring labs of the client's medicines. Pinned in `tests/test_bp_aldosterone_screen.py`.
+
+### 31 Dec 2026 — One date, one set of meals; and a publish watchdog
+
+**Why:** Sanjay (cl-911, plan started Friday 25 Dec) saw different meals in Today's day-by-day schedule and in the Everything tab's "Your week's menu". Menu weeks are stored Mon..Sun, but a plan week runs from the client's own start day. PR #353 fixed the download and the day row. The menu screen, the kitchen sheet, "print week N", the shopping-list span and the ask box's "tomorrow" still walked the stored weeks. #353 also sat merged but undeployed for two days, because the Fly sign-in had expired and stalled the sync, and nobody was told.
+
+- `fm-database-web/src/lib/fmdb/menu-dates.ts` is the only rule. The server sends `menuDays` (today + 13) and `menuCalendar` (every plan date, start to the end of the last menu week), both built by `pickMenuCell`, the same pick as Today. Screens read them through `menuDayOf`, `appWeekMenusByDate` (the menu by plan week, dated) and `nextMenuDay`. Plan week N's dates always map to stored week N's seven columns, so the shopping list per week stays right; only the order and dates on screen changed.
+- `menu-surfaces.test.ts`: plans starting each weekday, viewed before, on and after the start date. Every surface must equal Today's pick for every date. A new surface that shows meals by date goes into this test.
+- `loadClientAppData(token, { asOf })` replays a past date. It is for checking scripts only.
+- **Publish watchdog** `/api/cron/publish-health` (fm-coach-cron, hourly at :17, logic in `publish-health.ts`) checks:
+  - the Fly sign-in
+  - the sync's SSH cert (warns under 36h)
+  - the `fm-plans` Mutagen session
+  - that `_publish_probe.json`, written into staging, arrives on Fly within 3h
+  - that client-app commits on `origin/main` are deployed within 3h of merge
+
+  It emails `COACH_DIGEST_EMAIL` once a problem survives two runs, again every 12h, and once when it clears. State lives in `~/fm-plans/_publish_health.json`.
