@@ -223,6 +223,18 @@ async function fire(job) {
   }
 }
 
+// Hourly at :17 — can a change on the Mac reach the client app? Checks the Fly
+// sign-in, the sync's SSH cert, the fm-plans Mutagen session, that a probe file
+// actually arrives on Fly, and that client-app changes merged into main are
+// deployed. Emails the coach once a problem survives two runs, then every 12h.
+// (29 Dec 2026: an expired Fly sign-in stalled the sync and left a merged menu
+// fix undeployed; the only signal was a desktop notification nobody saw.)
+cron.schedule(
+  "17 * * * *",
+  () => fire("publish-health"),
+  { timezone: "Asia/Kolkata" },
+);
+
 // 06:30 IST daily — lapse clients whose plan ended and was never renewed.
 //
 // First job of the morning, and the slot is chosen, not spare. This is the only
