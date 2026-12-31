@@ -554,6 +554,7 @@ console.log(
     + "\n  · 10:35 IST  content-status"
     + "\n  · 10:45 IST  discovery-followup"
     + "\n  · 5 * * * *  email-replies"
+    + "\n  · 17 * * * * publish-health (Fly sign-in, sync, undeployed fixes → email)"
     + "\n  · 21:00 IST  revenue-export"
     + "\n  · Sun 05:30  recipe-image-qc (source → commit → deploy)"
     + "\n  · * * * * *  pending-sends"
