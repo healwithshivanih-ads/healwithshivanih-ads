@@ -48,7 +48,7 @@ describe("Today for a course buyer", () => {
     expect(html).toContain("Calm belly");
     // One choice, three ways (Shivani, 14 Dec 2026), never three tasks.
     expect(html).toContain("Your daily practice");
-    for (const [label, min] of [["Short", 7], ["Full", 16], ["At bedtime", 19]]) expect(html).toContain(`Play the daily practice, ${String(label).toLowerCase()}, ${min} minutes`);
+    for (const [label, min] of [["Short", 5], ["Full", 12], ["At bedtime", 13]]) expect(html).toContain(`Play the daily practice, ${String(label).toLowerCase()}, ${min} minutes`);
     expect(html).not.toContain("Every day");
     expect(html).not.toContain("Or replay a session"); // nothing heard yet
     expect(html).toContain("Week 1 of 8");

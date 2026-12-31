@@ -175,10 +175,11 @@ export const CALM_GUT: CourseDef = {
       ...weekReading(7),
     },
     { id: "s8", kind: "session", week: 8, title: "Your calm gut, going forward", subtitle: "Session 8 · keeping it", minutes: { music: 24, voice: 24 }, rev: "d3", hi: { rev: "h1", minutes: { music: 24, voice: 24 } }, ...weekReading(8) },
-    { id: "daily", kind: "practice", title: "Daily practice", subtitle: "For the days without a new session", minutes: { music: 16, voice: 16 }, rev: "d3", hi: { rev: "h1", minutes: { music: 18, voice: 18 } }, reading: null },
-    // A ~7-minute version for busy days (audio: calm-gut/d2/daily-short-{music,voice}.m4a).
-    { id: "daily-short", kind: "practice", title: "Short daily practice", subtitle: "For a busy day", minutes: { music: 7, voice: 7 }, rev: "d2", hi: { rev: "h1", minutes: { music: 6, voice: 6 } }, reading: null },
-    { id: "night", kind: "practice", title: "Night practice", subtitle: "For bed · ends in sleep", minutes: { music: 19, voice: 18 }, rev: "d2", hi: { rev: "h1", minutes: { music: 18, voice: 17 } }, reading: null },
+    { id: "daily", kind: "practice", title: "Daily practice", subtitle: "For the days without a new session", minutes: { music: 12, voice: 12 }, rev: "d6", hi: { rev: "h1", minutes: { music: 18, voice: 18 } }, reading: null },
+    // A ~5-minute version for busy days. Daily, short and night all moved to d6 on 17 Dec 2026:
+    // the same recordings with shorter pauses (Shivani: "the gaps between each sentence feel too long").
+    { id: "daily-short", kind: "practice", title: "Short daily practice", subtitle: "For a busy day", minutes: { music: 5, voice: 5 }, rev: "d6", hi: { rev: "h1", minutes: { music: 6, voice: 6 } }, reading: null },
+    { id: "night", kind: "practice", title: "Night practice", subtitle: "For bed · ends in sleep", minutes: { music: 13, voice: 13 }, rev: "d6", hi: { rev: "h1", minutes: { music: 18, voice: 17 } }, reading: null },
     {
       id: "flare",
       kind: "flare",

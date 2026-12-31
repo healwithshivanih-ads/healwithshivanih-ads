@@ -465,7 +465,7 @@ export function CourseTodayScreen({
 
       <p className="cg-note-line">
         {counts.thisWeek === 0
-          ? "No listening yet this week. The short practice takes 7 minutes."
+          ? "No listening yet this week. The short practice takes 5 minutes."
           : `You listened on ${counts.thisWeek} ${counts.thisWeek === 1 ? "day" : "days"} this week.`}
       </p>
     </div>

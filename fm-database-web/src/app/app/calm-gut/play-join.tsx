@@ -258,7 +258,7 @@ export function PlayJoin({
         <h1 className="cg-h1">8 weeks of gut-directed hypnotherapy, at home.</h1>
         <div className="cg-card">
           <p className="cg-p">A new session opens each week, for 8 weeks, from the day you start. Each is 17 to 25 minutes: lie down, close your eyes and listen.</p>
-          <p className="cg-p">On the other days, one practice, your choice: 7 minutes, 16 minutes, or a 19-minute one for bed that ends in sleep. And a 4-minute flare-up track for a bad moment.</p>
+          <p className="cg-p">On the other days, one practice, your choice: 5 minutes, 12 minutes, or a 13-minute one for bed that ends in sleep. And a 4-minute flare-up track for a bad moment.</p>
           <p className="cg-p">A one-tap daily diary and a short check at the start, halfway and the end, so you can see what has changed.</p>
         </div>
         {price && (
