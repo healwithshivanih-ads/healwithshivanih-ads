@@ -90,7 +90,7 @@ import { shows } from "@/lib/fmdb/app-surfaces";
 import { resolveAppMode, resolveFinalStretch, GRACE_DAYS, REVIEW_LEAD_DAYS, SHORT_PLAN_MAX_WEEKS, type AppMode, type AppModePlan } from "@/lib/fmdb/app-mode";
 import { parseAppShell } from "@/lib/fmdb/app-shell";
 import { loadTickRows } from "@/lib/fmdb/daily-ticks";
-import { menuDaysFrom, pickMenuCell, type MenuDay } from "@/lib/fmdb/menu-dates";
+import { menuCalendar as buildMenuCalendar, menuDaysFrom, pickMenuCell, type MenuDay } from "@/lib/fmdb/menu-dates";
 import { dedupeRecipePack } from "@/lib/fmdb/recipe-pack-dedup";
 import { MAINTENANCE_PRICING, latestPaidMaintenanceThrough } from "@/lib/fmdb/maintenance-orders";
 import { hasLiveSubscription } from "@/lib/fmdb/maintenance-subscription";
@@ -1482,6 +1482,9 @@ export interface ClientAppData {
    *  that lists days by date reads this, so a date shows the same meals on
    *  Today, the day row and the print. */
   menuDays?: MenuDay[];
+  /** every date of the plan with the menu cell it shows (menu-dates.ts
+   *  menuCalendar) — the whole-week screens lay the menu out by these */
+  menuCalendar?: MenuDay[];
   /** hybrid/principle plans carry ONE illustrative week — label it
    *  "Sample menu" (mix-and-match), never "This week's menu" */
   menuIsSample: boolean;
@@ -4127,6 +4130,7 @@ async function buildDiscoveryAppData(
     meals: [],
     weekMenus: [],
     menuDays: [],
+    menuCalendar: [],
     menuIsSample: false,
     recipePack: [],
     grocery: null,
@@ -4218,6 +4222,9 @@ export async function loadClientAppData(
     /** Attach recipes to EVERY day of every menu week, not just the next seven.
      *  Only the print page asks: it prints a whole week on request. */
     allRecipes?: boolean;
+    /** YYYY-MM-DD to render as "today" — checking scripts only (what did the
+     *  app show on 28 Dec?). Never set by a page. */
+    asOf?: string;
   },
 ): Promise<ClientAppData | null> {
   if (!token || token.length < 16) return null;
@@ -4431,7 +4438,9 @@ export async function loadClientAppData(
   });
   const startDate = startStr ? new Date(`${startStr}T00:00:00Z`) : null;
   const now = tzNow(appTz);
-  const todayUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const todayUTC = opts?.asOf && /^\d{4}-\d{2}-\d{2}$/.test(opts.asOf)
+    ? new Date(`${opts.asOf}T00:00:00Z`)
+    : new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   // "Effective today" for plan CONTENT (which day's menu, week number, the
   // header date + week strip). Before the start date we clamp FORWARD to the
   // start date, so the app renders the Day-1 view frozen — exactly as it will
@@ -4518,6 +4527,15 @@ export async function loadClientAppData(
   // the "next 7 days" print and the recipes attached below all walk THIS list,
   // never the stored Mon..Sun weeks: a Friday start's plan week runs Fri..Thu.
   const menuDays: MenuDay[] = menuDaysFrom(weekTables, refUTC, planWeekOn, 14);
+  // Every date of the plan (start date .. end of the last menu week), plus any
+  // of the next fourteen days past it: the whole-week menu screen, the kitchen
+  // sheet and "print week N" lay the menu out by these dates, so the same date
+  // shows the same meals there as on Today and the day row.
+  const menuCalendar: MenuDay[] = startDate ? buildMenuCalendar(weekTables, startDate, planWeekOn) : [];
+  if (menuCalendar.length) {
+    const last = menuCalendar[menuCalendar.length - 1].ymd;
+    for (const md of menuDays) if (md.ymd > last) menuCalendar.push(md);
+  }
   // The client's own swaps (menu-swaps.ts): a day's meal they swapped for
   // another meal on their plan reads as the swapped-in meal everywhere that
   // day is shown — Today, the day row, its "You need", the shopping list and
@@ -6964,6 +6982,7 @@ export async function loadClientAppData(
     mealExtra: shows(appMode, "menu") ? mealExtra : {},
     weekMenus: shows(appMode, "menu") ? weekMenus : [],
     menuDays: shows(appMode, "menu") ? menuDays : [],
+    menuCalendar: shows(appMode, "menu") ? menuCalendar : [],
     menuIsSample,
     recipePack,
     // Maintenance has no shopping list (coach, 8 Dec 2026): stage table.

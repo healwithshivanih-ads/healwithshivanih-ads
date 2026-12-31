@@ -29,6 +29,8 @@ export interface MenuDay {
   week: number;
   /** column, 0 = Mon .. 6 = Sun */
   di: number;
+  /** the client's plan week on this date (tenure clock: pauses carry through) */
+  planWeek?: number;
 }
 
 const DAY_MS = 86_400_000;
@@ -71,15 +73,141 @@ export function menuDaysFrom(
   for (let k = 0; k < count; k++) {
     const d = new Date(fromUTC.getTime() + k * DAY_MS);
     const ymd = ymdOf(d);
-    const cell = pickMenuCell(tables, d, planWeekOn(ymd));
+    const planWeek = planWeekOn(ymd);
+    const cell = pickMenuCell(tables, d, planWeek);
     if (!cell) break;
-    out.push({ ymd, week: tables[cell.index].week, di: cell.di });
+    out.push({ ymd, week: tables[cell.index].week, di: cell.di, planWeek });
   }
   return out;
+}
+
+/** Every date of the plan, from its start date to the last day of the last
+ *  plan week that has a menu, each with the cell it shows. The whole-week
+ *  menu screen (Everything tab), the kitchen sheet and "print week N" read
+ *  this, so a week there is the client's PLAN week (a Friday start: Fri..Thu,
+ *  with dates) built by the same pick as Today and the day row. */
+export function menuCalendar(
+  tables: readonly DatedTable[],
+  startUTC: Date,
+  planWeekOn: (ymd: string) => number,
+): MenuDay[] {
+  if (!tables.length) return [];
+  const lastWeek = Math.max(...tables.map((t) => t.week));
+  // A plan week normally has 7 days; a travel pause freezes the clock, so allow
+  // generous slack, but never loop forever on a clock that does not advance.
+  const cap = lastWeek * 7 + 120;
+  const out: MenuDay[] = [];
+  for (let k = 0; k < cap; k++) {
+    const d = new Date(startUTC.getTime() + k * DAY_MS);
+    const ymd = ymdOf(d);
+    const planWeek = planWeekOn(ymd);
+    if (planWeek > lastWeek) break;
+    const cell = pickMenuCell(tables, d, planWeek);
+    if (!cell) break;
+    out.push({ ymd, week: tables[cell.index].week, di: cell.di, planWeek });
+  }
+  return out;
+}
+
+/* ---- the one lookup every client surface uses ---------------------------- */
+
+interface StoredWeek<D> {
+  week: number;
+  days: D[];
+}
+
+/** The stored menu day a dated entry points at. */
+export function menuDayOf<D>(weekMenus: readonly StoredWeek<D>[], md: MenuDay | undefined | null): D | undefined {
+  if (!md) return undefined;
+  return weekMenus.find((w) => w.week === md.week)?.days[md.di];
+}
+
+const DOW_OF_UTC = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+interface DisplayDay {
+  dow: string;
+  dateLabel?: string;
+  today?: boolean;
+}
+
+/** The menu laid out by PLAN week, in date order, each day dated — what the
+ *  whole-week menu screen and the kitchen sheet show. Same shape as the stored
+ *  weeks (`week` = the plan week), so those screens draw it unchanged. Days
+ *  are copies of the stored days with their real weekday, date and "today".
+ *  With no calendar (sample menu, no start date, older payload) the stored
+ *  weeks come back as they are. */
+export function datedWeekMenus<D extends DisplayDay, W extends StoredWeek<D> & { current: boolean }>(
+  weekMenus: readonly W[],
+  calendar: readonly MenuDay[] | null | undefined,
+  todayYmd: string | null | undefined,
+): W[] {
+  if (!calendar?.length) return weekMenus as W[];
+  const groups = new Map<number, MenuDay[]>();
+  for (const md of calendar) {
+    const pw = md.planWeek ?? md.week;
+    if (!groups.has(pw)) groups.set(pw, []);
+    groups.get(pw)!.push(md);
+  }
+  const out: W[] = [];
+  for (const [pw, mds] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+    const base = weekMenus.find((w) => w.week === mds[0].week);
+    if (!base) continue;
+    const days: D[] = [];
+    for (const md of mds) {
+      const day = menuDayOf(weekMenus, md);
+      if (!day) continue;
+      const date = new Date(`${md.ymd}T00:00:00Z`);
+      days.push({
+        ...day,
+        dow: DOW_OF_UTC[date.getUTCDay()],
+        dateLabel: shortDateLabel(md.ymd),
+        today: md.ymd === todayYmd ? true : undefined,
+      });
+    }
+    if (!days.length) continue;
+    out.push({ ...base, week: pw, current: mds.some((m) => m.ymd === todayYmd), days });
+  }
+  // Before the start date (or past the calendar) nothing is "today": the
+  // first plan week is the one to show.
+  if (out.length && !out.some((w) => w.current)) {
+    const first = calendar[0].ymd;
+    if (!todayYmd || todayYmd <= first) out[0] = { ...out[0], current: true };
+    else out[out.length - 1] = { ...out[out.length - 1], current: true };
+  }
+  return out;
+}
+
+/** The day after `ymd` on the dated list (tomorrow's meals). */
+export function nextMenuDay<D>(
+  weekMenus: readonly StoredWeek<D>[],
+  menuDays: readonly MenuDay[] | null | undefined,
+  ymd: string | null | undefined,
+): D | undefined {
+  if (!menuDays?.length || !ymd) return undefined;
+  const i = menuDays.findIndex((m) => m.ymd === ymd);
+  return i >= 0 ? menuDayOf(weekMenus, menuDays[i + 1]) : undefined;
 }
 
 /** "25 Dec" for a YYYY-MM-DD (the weekday is printed beside it). */
 export function shortDateLabel(ymd: string): string {
   const d = new Date(`${ymd}T00:00:00Z`);
   return `${d.getUTCDate()} ${d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}`;
+}
+
+/** The client app's whole-week menu, by plan week and date — the one call the
+ *  menu screen, the kitchen sheet and print-a-week make. Before the start date
+ *  nothing is "today". */
+export function appWeekMenusByDate<D extends DisplayDay, W extends StoredWeek<D> & { current: boolean }>(data: {
+  weekMenus: readonly W[];
+  menuCalendar?: readonly MenuDay[] | null;
+  menuDays?: readonly MenuDay[] | null;
+  client?: { notStarted?: boolean } | null;
+}): W[] {
+  const todayYmd = data.client?.notStarted ? null : data.menuDays?.[0]?.ymd ?? null;
+  return datedWeekMenus(data.weekMenus, data.menuCalendar, todayYmd);
+}
+
+/** Today's date on the dated list, or null before the plan starts. */
+export function appTodayYmd(data: { menuDays?: readonly MenuDay[] | null; client?: { notStarted?: boolean } | null }): string | null {
+  return data.client?.notStarted ? null : data.menuDays?.[0]?.ymd ?? null;
 }

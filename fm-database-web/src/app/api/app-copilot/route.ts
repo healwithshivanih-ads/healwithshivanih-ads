@@ -18,6 +18,7 @@ import { askHandoff, askUrgent } from "@/lib/fmdb/ask-safety";
 import { inventsAReason, parseModelCard } from "@/lib/fmdb/ask-card";
 import { eatingOutContextFor } from "@/lib/fmdb/eating-out";
 import type { ClientAppData } from "@/lib/fmdb/client-app";
+import { appTodayYmd, nextMenuDay } from "@/lib/fmdb/menu-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,10 @@ function cardContext(data: ClientAppData, question: string): string {
   // and so the cost — of every question.
   const week = data.weekMenus.find((w) => w.current);
   const todayAt = week ? week.days.findIndex((d) => d.today) : -1;
-  const next = week && todayAt >= 0 ? week.days[todayAt + 1] ?? data.weekMenus.find((w) => w.week === week.week + 1)?.days[0] : undefined;
+  // Tomorrow on the dated list (menu-dates.ts), as the day row shows it.
+  const next = data.menuDays?.length
+    ? nextMenuDay(data.weekMenus, data.menuDays, appTodayYmd(data))
+    : week && todayAt >= 0 ? week.days[todayAt + 1] ?? data.weekMenus.find((w) => w.week === week.week + 1)?.days[0] : undefined;
   const tomorrow = next ? `${next.dow} — ${next.slots.map((x) => `${x.slot}: ${x.dish}`).join("; ")}` : "";
   const swaps = data.meals
     .map((m) => {
