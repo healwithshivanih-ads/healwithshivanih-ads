@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { AppGrocery, AppWeekMenu, GroceryItem } from "@/lib/fmdb/client-app";
 import { findSwapMember, type AppSwapGroup } from "@/lib/fmdb/swaps";
 import { swappedMeals } from "@/lib/fmdb/print-pack";
+import { appWeekMenusByDate } from "@/lib/fmdb/menu-dates";
 import { Icon, useOchre } from "./ochre-context";
 import { TravelCard, TravelFlagButton } from "./ochre-travel";
 
@@ -87,7 +88,10 @@ export function WeekMenuSection({
 }) {
   const data = useOchre();
   const [swaps] = useSwaps();
-  const menus = data.weekMenus;
+  // By the client's PLAN week, in date order, each day dated (menu-dates.ts):
+  // the same date shows the same meals here as on Today, the day row and the
+  // print. A Friday start reads Fri..Thu, never the stored Mon..Sun columns.
+  const menus = data.menuIsSample ? data.weekMenus : appWeekMenusByDate(data);
   const currentIdx = Math.max(
     0,
     menus.findIndex((m) => m.current),

@@ -14,6 +14,7 @@ import path from "path";
 import yaml from "js-yaml";
 import { getCataloguePath } from "./paths";
 import { loadClientAppData } from "./client-app";
+import { appWeekMenusByDate } from "./menu-dates";
 import {
   normalizeGlossary,
   buildTermIndex,
@@ -108,7 +109,9 @@ export async function loadKitchenSheet(
 
   const { index, maxWords } = buildTermIndex(glossary, data.recipePack ?? []);
   const coverage: Coverage = { components: 0, translated: 0 };
-  const weeks = (data.weekMenus ?? []).map((w) =>
+  // By plan week and date, as the app's menu screen shows it (menu-dates.ts).
+  const byDate = data.menuIsSample ? (data.weekMenus ?? []) : appWeekMenusByDate(data);
+  const weeks = byDate.map((w) =>
     translateWeek(w, glossary, index, maxWords, coverage),
   );
   const recipes = (data.recipePack ?? []).map((r) => translateRecipe(r, glossary, coverage));

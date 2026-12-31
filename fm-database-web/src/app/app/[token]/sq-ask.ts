@@ -48,6 +48,7 @@ import {
   type SqTicks,
 } from "./sq-day";
 import { inLanguageOf } from "@/lib/fmdb/ask-hinglish";
+import { appTodayYmd, nextMenuDay } from "@/lib/fmdb/menu-dates";
 import { practiceList, type SqPractice } from "./sq-practice-data";
 import type { SqSheet } from "./sq-ui";
 
@@ -330,6 +331,9 @@ function suppAnswer(row: SqRow, supp: AppSupplement): AskResult {
 /** Tomorrow's meals from the week's menu, or null when the menu does not
  *  reach tomorrow. */
 function tomorrowSlots(data: ClientAppData) {
+  // The dated list (menu-dates.ts): the stored week's next column is the
+  // wrong day at the end of a plan week that does not start on a Monday.
+  if (data.menuDays?.length) return nextMenuDay(data.weekMenus, data.menuDays, appTodayYmd(data)) ?? null;
   const current = data.weekMenus.find((w) => w.current);
   if (!current) return null;
   const i = current.days.findIndex((d) => d.today);

@@ -108,7 +108,19 @@ export function printDays(
   weekMenus: AppWeekMenu[],
   week?: number | null,
   menuDays?: readonly MenuDay[] | null,
+  calendar?: readonly MenuDay[] | null,
 ): { wi: number; di: number; ymd?: string }[] {
+  if (week != null && calendar?.length) {
+    // The client's plan week N, in date order (menu-dates.ts menuCalendar):
+    // a Friday start prints Fri..Thu with dates, exactly as the app lists them.
+    const out: { wi: number; di: number; ymd?: string }[] = [];
+    for (const md of calendar) {
+      if ((md.planWeek ?? md.week) !== week) continue;
+      const wi = weekMenus.findIndex((w) => w.week === md.week);
+      if (wi >= 0 && weekMenus[wi].days[md.di]) out.push({ wi, di: md.di, ymd: md.ymd });
+    }
+    if (out.length) return out;
+  }
   if (week != null) {
     const wi = weekMenus.findIndex((w) => w.week === week);
     if (wi >= 0) return weekMenus[wi].days.map((_, di) => ({ wi, di }));
@@ -134,14 +146,17 @@ export function printDays(
 
 const key = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 const dayLabel = (d: { dow: string; dateLabel?: string }) => (d.dateLabel ? `${d.dow} ${d.dateLabel}` : d.dow);
+const UTC_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const datedLabel = (ymd: string) => `${UTC_DOW[new Date(`${ymd}T00:00:00Z`).getUTCDay()]} ${shortDateLabel(ymd)}`;
 
 export function buildPrintPack(
   weekMenus: AppWeekMenu[],
   grocery: AppGrocery | null,
   week?: number | null,
   menuDays?: readonly MenuDay[] | null,
+  calendar?: readonly MenuDay[] | null,
 ): PrintPack {
-  const picked = printDays(weekMenus, week, menuDays);
+  const picked = printDays(weekMenus, week, menuDays, calendar);
   const days: PrintDay[] = [];
   const recipes: PrintRecipe[] = [];
   const seen = new Set<string>();
@@ -193,10 +208,15 @@ export function buildPrintPack(
       if (!groups.has(cat)) groups.set(cat, []);
       groups.get(cat)!.push(line);
     }
+    // The list covers the dates that show this menu week (a Friday start:
+    // Fri..Thu), not the stored Mon..Sun columns.
+    const dated = (calendar ?? []).filter((md) => md.week === wk);
     const wm = weekMenus.find((m) => m.week === wk);
     const first = wm?.days[0];
     const last = wm?.days[wm.days.length - 1];
-    const span = first && last ? `${dayLabel(first)} to ${dayLabel(last)}` : "";
+    const span = dated.length
+      ? `${datedLabel(dated[0].ymd)} to ${datedLabel(dated[dated.length - 1].ymd)}`
+      : first && last ? `${dayLabel(first)} to ${dayLabel(last)}` : "";
     shops.push({ week: wk, span, grocery: [...groups.entries()].map(([category, items]) => ({ category, items })), staples });
   }
 
