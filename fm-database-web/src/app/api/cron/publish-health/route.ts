@@ -37,6 +37,22 @@ const STAGING = process.env.FMDB_STAGING_DIR || path.join(HOME, "fm-plans-stagin
 const FLY_STAGING = process.env.FLY_STAGING_DIR || "/data/fm-plans-staging";
 const REPO = process.env.FMDB_REPO_ROOT || path.resolve(process.cwd(), "..");
 const PROBE = "_publish_probe.json";
+/** What the Fly image serves. Mac-only code (cron runner, scripts, the coach
+ *  pages behind FLY_INTAKE_ONLY), tests and docs are left out, so a coach-only
+ *  change does not read as "a fix waiting to go live". */
+const APP_PATHS = [
+  "fm-database-web/src",
+  "fm-database-web/public",
+  "fm-database-web/package.json",
+  "fm-database-web/next.config.ts",
+  "Dockerfile",
+  "fly.toml",
+  ".dockerignore",
+  ":(exclude,glob)**/*.test.ts",
+  ":(exclude,glob)**/*.test.tsx",
+  ":(exclude,glob)**/__tests__/**",
+  ":(exclude)fm-database-web/src/app/(v2)",
+];
 const STATE_FILE = () => path.join(getPlansRoot(), "_publish_health.json");
 
 function run(cmd: string, args: string[], timeout = 60_000): Promise<{ rc: number | null; out: string }> {
@@ -87,7 +103,7 @@ async function gather(state: { probeSince?: string }): Promise<PublishFacts> {
   await run("/usr/bin/git", ["-C", REPO, "fetch", "-q", "origin", "main"], 60_000);
   const log = await run("/usr/bin/git", [
     "-C", REPO, "log", "origin/main", "--since=21.days", "--format=%H%x09%cI%x09%s",
-    "--", "fm-database-web", "Dockerfile", "fly.toml", ".dockerignore",
+    "--", ...APP_PATHS,
   ]);
   const appCommits =
     log.rc === 0
